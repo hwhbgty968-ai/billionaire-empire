@@ -1,6 +1,7 @@
 # Build outputs (keep the official Studio test place tracked)
 build/*
 !build/billionaire-empire.rbxl
+.tools/
 *.rbxlx
 *.rbxm
 *.rbxmx

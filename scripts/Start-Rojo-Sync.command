@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# BILLIONAIRE EMPIRE — One-Click Mac Auto-Sync & Rojo Live Server
+# Double-click this file in Finder (or run it in Terminal).
+# - Downloads standalone Rojo 7.7.1 automatically (no Homebrew/Cargo needed)
+# - Installs the Rojo Roblox Studio plugin automatically
+# - Safely auto-pulls GitHub updates (`git pull --ff-only`) every 5 seconds
+# - Runs `rojo serve` for live code syncing into Roblox Studio
+
+set -euo pipefail
+
+REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$REPO_DIR"
+
+ROJO_VERSION="7.7.1"
+TOOLS_DIR="$REPO_DIR/.tools"
+ROJO_BIN="$TOOLS_DIR/rojo"
+
+echo "=================================================="
+echo "  BILLIONAIRE EMPIRE — Mac Live Sync Launcher"
+echo "=================================================="
+
+# 1. Install standalone Rojo binary locally if missing (no Homebrew required)
+if [[ ! -x "$ROJO_BIN" ]]; then
+  echo "Downloading Rojo v${ROJO_VERSION} for macOS..."
+  mkdir -p "$TOOLS_DIR"
+  ARCH="$(uname -m)"
+  if [[ "$ARCH" == "arm64" ]]; then
+    ASSET="rojo-${ROJO_VERSION}-macos-aarch64.zip"
+  else
+    ASSET="rojo-${ROJO_VERSION}-macos-x86_64.zip"
+  fi
+  URL="https://github.com/rojo-rbx/rojo/releases/download/v${ROJO_VERSION}/${ASSET}"
+  TMP_ZIP="$TOOLS_DIR/rojo.zip"
+  curl -fL "$URL" -o "$TMP_ZIP"
+  unzip -o "$TMP_ZIP" -d "$TOOLS_DIR" >/dev/null
+  rm -f "$TMP_ZIP"
+  chmod +x "$ROJO_BIN"
+  xattr -dr com.apple.quarantine "$ROJO_BIN" 2>/dev/null || true
+  echo "Rojo installed to $ROJO_BIN"
+fi
+
+# 2. Ensure the Rojo Studio Plugin is installed into Roblox Studio Plugins folder
+echo "Checking Rojo Roblox Studio plugin..."
+"$ROJO_BIN" plugin install || true
+
+# 3. Start safe background GitHub auto-pull loop (fast-forward only, never overwrites local edits)
+(
+  while true; do
+    sleep 5
+    if git diff --quiet && git diff --cached --quiet; then
+      git pull --ff-only origin main >/dev/null 2>&1 || true
+    fi
+  done
+) &
+PULL_PID=$!
+trap 'kill $PULL_PID 2>/dev/null || true' EXIT INT TERM
+
+echo ""
+echo "Auto-sync is ACTIVE (checking GitHub every 5 seconds)."
+echo "Next in Roblox Studio:"
+echo "  1. Open build/billionaire-empire.rbxl (or any blank place)."
+echo "  2. Go to the Plugins tab -> click Rojo -> click Connect."
+echo "Keep this window open while developing. Press Ctrl+C to stop."
+echo ""
+
+"$ROJO_BIN" serve
