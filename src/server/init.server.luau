@@ -32,6 +32,8 @@ local NewsService = require(Services.NewsService)
 local StockExchangeService = require(Services.StockExchangeService)
 local BusinessOpsService = require(Services.BusinessOpsService)
 local RelationshipService = require(Services.RelationshipService)
+local InventoryService = require(Services.InventoryService)
+local ProfileService = require(Services.ProfileService)
 
 -- 1. Initialize networking first so clients can bind immediately
 Remotes.InitServer()
@@ -292,16 +294,64 @@ Remotes.GetFunction(Remotes.Functions.GetNewsFeed).OnServerInvoke = function(_pl
 	return NewsService.GetFeed()
 end
 
+-- AVERON Core Foundations (Schema v9): Inventory, Delivery, Profile/Settings, FinancialHistory & Home Visitors
+Remotes.GetFunction(Remotes.Functions.GetInventoryOverview).OnServerInvoke = function(player: Player)
+	return InventoryService.GetOverview(player)
+end
+
+Remotes.GetFunction(Remotes.Functions.BuyInventoryItem).OnServerInvoke = function(player: Player, itemId: any, qty: any, txId: any)
+	return InventoryService.BuyItem(player, itemId, qty, txId)
+end
+
+Remotes.GetFunction(Remotes.Functions.UseInventoryItem).OnServerInvoke = function(player: Player, itemId: any)
+	return InventoryService.UseItem(player, itemId)
+end
+
+Remotes.GetFunction(Remotes.Functions.StoreItemAtHome).OnServerInvoke = function(player: Player, itemId: any, qty: any)
+	return InventoryService.StoreItemAtHome(player, itemId, qty)
+end
+
+Remotes.GetFunction(Remotes.Functions.TakeItemFromHome).OnServerInvoke = function(player: Player, itemId: any, qty: any)
+	return InventoryService.TakeItemFromHome(player, itemId, qty)
+end
+
+Remotes.GetFunction(Remotes.Functions.PlaceHomeFurniture).OnServerInvoke = function(player: Player, itemId: any, slot: any)
+	return InventoryService.PlaceHomeFurniture(player, itemId, slot)
+end
+
+Remotes.GetFunction(Remotes.Functions.GetProfileOverview).OnServerInvoke = function(player: Player)
+	return ProfileService.GetOverview(player)
+end
+
+Remotes.GetFunction(Remotes.Functions.UpdatePlayerSettings).OnServerInvoke = function(player: Player, patch: any)
+	return ProfileService.UpdateSettings(player, patch)
+end
+
+Remotes.GetFunction(Remotes.Functions.GetFinancialHistory).OnServerInvoke = function(player: Player)
+	return EconomyService.GetFinancialHistory(player)
+end
+
+Remotes.GetFunction(Remotes.Functions.InviteHomeVisitor).OnServerInvoke = function(player: Player, targetUserId: any)
+	return ProfileService.InviteHomeVisitor(player, targetUserId)
+end
+
 Remotes.GetEvent(Remotes.Events.TeleportToPlot).OnServerEvent:Connect(function(player: Player)
-	PlotService.TeleportPlayerToPlot(player)
+	if PlotService.TeleportPlayerToPlot(player) then
+		ProfileService.SetLocation(player, "Business Plot (Starter Blvd)")
+	end
 end)
 
 Remotes.GetEvent(Remotes.Events.TeleportToDistrict).OnServerEvent:Connect(function(player: Player, districtId: any)
 	CityService.TeleportToDistrict(player, districtId)
+	if type(districtId) == "string" then
+		ProfileService.SetLocation(player, districtId)
+	end
 end)
 
 Remotes.GetEvent(Remotes.Events.TeleportToHome).OnServerEvent:Connect(function(player: Player)
-	HousingService.TeleportToHome(player)
+	if HousingService.TeleportToHome(player) then
+		ProfileService.SetLocation(player, "Personal Residence")
+	end
 end)
 
 Remotes.GetEvent(Remotes.Events.ToggleFavourite).OnServerEvent:Connect(function(player: Player, itemId: any)
@@ -334,8 +384,10 @@ local function onPlayerAdded(player: Player)
 		end
 		if hasBusiness then
 			PlotService.TeleportPlayerToPlot(player, true)
+			ProfileService.SetLocation(player, "Business Plot (Starter Blvd)")
 		else
 			HousingService.TeleportToHome(player, true)
+			ProfileService.SetLocation(player, "Oakview Starter Apartments")
 		end
 	end
 
@@ -351,12 +403,13 @@ local function onPlayerAdded(player: Player)
 	EconomyService.SendToast(
 		player,
 		"Welcome to AVERON",
-		"Press TAB or click Phone to open your AVERON Smartphone — Banking, Housing, Careers, ASX Stocks, Business Ops & Relationships!",
+		"Press TAB or click Phone to open your AVERON Smartphone — Banking, Shopping, Delivery, Housing, Careers, ASX Stocks & Family!",
 		"info"
 	)
 end
 
 local function onPlayerRemoving(player: Player)
+	InventoryService.ClearPlayer(player)
 	BusinessOpsService.ClearPlayer(player)
 	CareerService.ClearPlayer(player)
 	EmpireCollectionService.ClearPlayer(player)

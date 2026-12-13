@@ -9,8 +9,8 @@ local GameConfig = {}
 
 GameConfig.GameName = "AVERON"
 GameConfig.Tagline = "AMBITION · VISION · ENTERPRISE · RESILIENCE · OPPORTUNITY · NETWORK"
-GameConfig.Version = "2.1.0-prompt3"
-GameConfig.DataSchemaVersion = 8
+GameConfig.Version = "2.2.0-foundations"
+GameConfig.DataSchemaVersion = 9
 
 -- Visual design palette (RGB 0..255 for Color3.fromRGB)
 GameConfig.Palette = {
@@ -87,6 +87,9 @@ GameConfig.RateLimits = {
 	ResolveChallenge = 3,
 	NpcInteract = 4,
 	FamilyAction = 2,
+	InventoryAction = 5,
+	ProfileAction = 3,
+	WorldInteract = 4,
 }
 
 -- Progression Ranks (based on Net Worth)

@@ -25,12 +25,26 @@ local Theme = require(script.Parent.Theme)
 local StockExchangeApp = require(script.Parent.PhoneApps.StockExchangeApp)
 local BusinessOpsApp = require(script.Parent.PhoneApps.BusinessOpsApp)
 local RelationshipsApp = require(script.Parent.PhoneApps.RelationshipsApp)
+local ShopDeliveryApp = require(script.Parent.PhoneApps.ShopDeliveryApp)
+local ProfileHubApp = require(script.Parent.PhoneApps.ProfileHubApp)
 local AudioController = require(script.Parent.Parent.Controllers.AudioController)
 local ClientState = require(script.Parent.Parent.State.ClientState)
 
 type EconomySnapshot = DataTypes.EconomySnapshot
 
+export type CustomPhoneApp = {
+	Name: string,
+	Color: Color3,
+	Render: (scroll: ScrollingFrame, refresh: () -> ()) -> (),
+}
+
 local SmartphoneUI = {}
+local _customApps: { CustomPhoneApp } = {}
+
+-- Extensible app registry so future prompts can add smartphone apps without modifying core UI
+function SmartphoneUI.RegisterApp(app: CustomPhoneApp)
+	table.insert(_customApps, app)
+end
 
 function SmartphoneUI.Mount(screenGui: ScreenGui, onOpenMainPanel: (string) -> ()): { Toggle: () -> (), IsOpen: () -> boolean }
 	local phone = Theme.CreateCard(screenGui, "AveronSmartphone", UDim2.fromOffset(316, 480), Theme.Colors.DeepNavy)
@@ -173,18 +187,32 @@ function SmartphoneUI.Mount(screenGui: ScreenGui, onOpenMainPanel: (string) -> (
 
 			local apps = {
 				{ Name = "Bank", Color = Theme.Colors.EmeraldGreen, Action = function() openApp("Bank") end },
+				{ Name = "Ledger", Color = Theme.Colors.EmeraldGreen, Action = function() openApp("Ledger") end },
 				{ Name = "Housing", Color = Theme.Colors.ElectricBlue, Action = function() openApp("Housing") end },
 				{ Name = "Careers", Color = Theme.Colors.Gold, Action = function() openApp("Careers") end },
 				{ Name = "Hustles", Color = Theme.Colors.SubtlePurple, Action = function() openApp("Hustles") end },
 				{ Name = "Stocks", Color = Theme.Colors.Gold, Action = function() openApp("Stocks") end },
 				{ Name = "Biz Ops", Color = Theme.Colors.EmeraldGreen, Action = function() openApp("Biz Ops") end },
 				{ Name = "Family", Color = Theme.Colors.ElectricBlue, Action = function() openApp("Family") end },
+				{ Name = "Shop", Color = Theme.Colors.Gold, Action = function() openApp("Shop") end },
+				{ Name = "Delivery", Color = Theme.Colors.EmeraldGreen, Action = function() openApp("Delivery") end },
+				{ Name = "Bag", Color = Theme.Colors.SubtlePurple, Action = function() openApp("Inventory") end },
 				{ Name = "GPS", Color = Theme.Colors.ElectricBlue, Action = function() openApp("GPS") end },
+				{ Name = "News", Color = Theme.Colors.Gold, Action = function() openApp("News") end },
+				{ Name = "Calendar", Color = Theme.Colors.ElectricBlue, Action = function() openApp("Calendar") end },
+				{ Name = "Settings", Color = Theme.Colors.CrispWhite, Action = function() openApp("Settings") end },
 				{ Name = "Business", Color = Theme.Colors.Gold, Action = function() onOpenMainPanel("Businesses") end },
 				{ Name = "Build", Color = Theme.Colors.EmeraldGreen, Action = function() onOpenMainPanel("Build") end },
 				{ Name = "City", Color = Theme.Colors.SubtlePurple, Action = function() onOpenMainPanel("City") end },
 				{ Name = "Vehicles", Color = Theme.Colors.CrispWhite, Action = function() onOpenMainPanel("Vehicles") end },
 			}
+			for _, custom in ipairs(_customApps) do
+				table.insert(apps, {
+					Name = custom.Name,
+					Color = custom.Color,
+					Action = function() openApp(custom.Name) end,
+				})
+			end
 
 			for i, app in ipairs(apps) do
 				local btn = Theme.CreateButton({
@@ -652,13 +680,54 @@ function SmartphoneUI.Mount(screenGui: ScreenGui, onOpenMainPanel: (string) -> (
 				end)
 			end
 			renderFamily(nil)
+		elseif activeApp == "Shop" or activeApp == "Delivery" or activeApp == "Inventory" then
+			local mode = activeApp
+			local function renderShop()
+				task.spawn(function()
+					ShopDeliveryApp.Render(body, mode, renderShop)
+				end)
+			end
+			renderShop()
+		elseif activeApp == "Ledger" or activeApp == "News" or activeApp == "Calendar" or activeApp == "Settings" then
+			local mode = activeApp
+			local function renderHub()
+				task.spawn(function()
+					ProfileHubApp.Render(body, mode, renderHub)
+				end)
+			end
+			renderHub()
+		else
+			for _, custom in ipairs(_customApps) do
+				if custom.Name == activeApp then
+					local function renderCustom()
+						task.spawn(function()
+							custom.Render(body, renderCustom)
+						end)
+					end
+					renderCustom()
+					break
+				end
+			end
 		end
 	end
+
+	local onDemandApps: { [string]: boolean } = {
+		Stocks = true,
+		["Biz Ops"] = true,
+		Family = true,
+		Shop = true,
+		Delivery = true,
+		Inventory = true,
+		Ledger = true,
+		News = true,
+		Calendar = true,
+		Settings = true,
+	}
 
 	ClientState.Changed:Connect(function(snap)
 		balanceMini.Text = "Bank: " .. Formatters.Currency(snap.BankBalance or 0)
 		-- Avoid re-invoking on-demand RemoteFunction apps on every 1s HUD tick
-		if phone.Visible and activeApp ~= "Stocks" and activeApp ~= "Biz Ops" and activeApp ~= "Family" then
+		if phone.Visible and not onDemandApps[activeApp] then
 			renderApp(snap)
 		end
 	end)

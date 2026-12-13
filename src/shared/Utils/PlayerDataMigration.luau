@@ -20,6 +20,7 @@ local CareerCatalog = if script then require(script.Parent.Parent.Config.CareerC
 local NpcCatalog = if script then require(script.Parent.Parent.Config.NpcCatalog) else require("../Config/NpcCatalog")
 local BusinessChallengeCatalog = if script then require(script.Parent.Parent.Config.BusinessChallengeCatalog) else require("../Config/BusinessChallengeCatalog")
 local StockCatalog = if script then require(script.Parent.Parent.Config.StockCatalog) else require("../Config/StockCatalog")
+local ItemCatalog = if script then require(script.Parent.Parent.Config.ItemCatalog) else require("../Config/ItemCatalog")
 local DataTypes = if script then require(script.Parent.Parent.Types.DataTypes) else require("../Types/DataTypes")
 
 type PlayerData = DataTypes.PlayerData
@@ -86,6 +87,34 @@ function PlayerDataMigration.CreateDefaultData(nowOverride: number?): PlayerData
 			TotalDividendsEarned = 0,
 			RecentTrades = {},
 		},
+		Profile = {
+			Bio = "Building my life and empire in AVERON.",
+			AppearancePreset = "Executive",
+			CurrentLocation = "Oakview Starter Apartments",
+			Energy = 100,
+			Skills = {
+				Finance = 1,
+				Leadership = 1,
+				Charisma = 1,
+				Logistics = 1,
+				Tech = 1,
+			},
+			Settings = {
+				SoundEnabled = true,
+				NotificationsEnabled = true,
+				AllowHomeVisitors = true,
+				DoorLocked = false,
+			},
+			EquippedItems = {
+				Electronics = "averon_phone_pro",
+			},
+		},
+		Inventory = {
+			averon_phone_pro = 1,
+		},
+		HomeStorage = {},
+		HomeFurniture = {},
+		FinancialHistory = {},
 		CreatedAt = now,
 		LastSavedAt = now,
 	}
@@ -509,6 +538,121 @@ function PlayerDataMigration.MigrateAndValidate(raw: any, nowOverride: number?):
 						})
 					end
 				end
+			end
+		end
+	end
+
+	-- AVERON Core Foundations (v9 — non-destructively migrated from v8)
+	if type(raw.Profile) == "table" then
+		local p = raw.Profile
+		if type(p.Bio) == "string" and #p.Bio > 0 then
+			data.Profile.Bio = string.sub(p.Bio, 1, 140)
+		end
+		if type(p.AppearancePreset) == "string" and (p.AppearancePreset == "Executive" or p.AppearancePreset == "Casual" or p.AppearancePreset == "Tech" or p.AppearancePreset == "Luxury") then
+			data.Profile.AppearancePreset = p.AppearancePreset
+		end
+		if type(p.CurrentLocation) == "string" and #p.CurrentLocation > 0 then
+			data.Profile.CurrentLocation = string.sub(p.CurrentLocation, 1, 64)
+		end
+		if isFiniteNumber(p.Energy) then
+			data.Profile.Energy = math.clamp(math.floor(p.Energy + 0.5), 0, 100)
+		end
+		if type(p.Skills) == "table" then
+			for _, sk in ipairs({ "Finance", "Leadership", "Charisma", "Logistics", "Tech" }) do
+				local v = (p.Skills :: any)[sk]
+				if isFiniteNumber(v) then
+					(data.Profile.Skills :: any)[sk] = math.clamp(math.floor(v), 1, 100)
+				end
+			end
+		end
+		if type(p.Settings) == "table" then
+			if type(p.Settings.SoundEnabled) == "boolean" then
+				data.Profile.Settings.SoundEnabled = p.Settings.SoundEnabled
+			end
+			if type(p.Settings.NotificationsEnabled) == "boolean" then
+				data.Profile.Settings.NotificationsEnabled = p.Settings.NotificationsEnabled
+			end
+			if type(p.Settings.AllowHomeVisitors) == "boolean" then
+				data.Profile.Settings.AllowHomeVisitors = p.Settings.AllowHomeVisitors
+			end
+			if type(p.Settings.DoorLocked) == "boolean" then
+				data.Profile.Settings.DoorLocked = p.Settings.DoorLocked
+			end
+		end
+		if type(p.EquippedItems) == "table" then
+			for cat, itemId in pairs(p.EquippedItems) do
+				if type(cat) == "string" and type(itemId) == "string" and ItemCatalog.Get(itemId) then
+					data.Profile.EquippedItems[cat] = itemId
+				end
+			end
+		end
+	end
+
+	if type(raw.Inventory) == "table" then
+		local inv: { [string]: number } = { averon_phone_pro = 1 }
+		local slots = 1
+		for itemId, qty in pairs(raw.Inventory) do
+			if slots >= ItemCatalog.MaxInventorySlots then
+				break
+			end
+			local def = if type(itemId) == "string" then ItemCatalog.Get(itemId) else nil
+			if def and isFiniteNumber(qty) then
+				local cleanQty = math.clamp(math.floor(qty), 0, def.MaxStack)
+				if cleanQty > 0 then
+					inv[itemId] = cleanQty
+					slots += 1
+				end
+			end
+		end
+		data.Inventory = inv
+	end
+
+	if type(raw.HomeStorage) == "table" then
+		local slots = 0
+		for itemId, qty in pairs(raw.HomeStorage) do
+			if slots >= ItemCatalog.MaxHomeStorageSlots then
+				break
+			end
+			local def = if type(itemId) == "string" then ItemCatalog.Get(itemId) else nil
+			if def and isFiniteNumber(qty) then
+				local cleanQty = math.clamp(math.floor(qty), 0, def.MaxStack * 2)
+				if cleanQty > 0 then
+					data.HomeStorage[itemId] = cleanQty
+					slots += 1
+				end
+			end
+		end
+	end
+
+	if type(raw.HomeFurniture) == "table" then
+		for _, f in ipairs(raw.HomeFurniture) do
+			if #data.HomeFurniture >= 30 then
+				break
+			end
+			if type(f) == "table" and type(f.Uid) == "string" and type(f.ItemId) == "string" and ItemCatalog.Get(f.ItemId) then
+				table.insert(data.HomeFurniture, {
+					Uid = string.sub(f.Uid, 1, 32),
+					ItemId = f.ItemId,
+					Slot = if type(f.Slot) == "string" then string.sub(f.Slot, 1, 24) else "living_room",
+				})
+			end
+		end
+	end
+
+	if type(raw.FinancialHistory) == "table" then
+		for _, tx in ipairs(raw.FinancialHistory) do
+			if #data.FinancialHistory >= 30 then
+				break
+			end
+			if type(tx) == "table" and type(tx.Id) == "string" and type(tx.Kind) == "string" and isFiniteNumber(tx.Amount) then
+				table.insert(data.FinancialHistory, {
+					Id = string.sub(tx.Id, 1, 32),
+					Kind = string.sub(tx.Kind, 1, 16),
+					Amount = math.clamp(math.floor(tx.Amount + 0.5), -GameConfig.Economy.MaxCashCap, GameConfig.Economy.MaxCashCap),
+					Source = if type(tx.Source) == "string" then string.sub(tx.Source, 1, 48) else "AVERON",
+					Account = if tx.Account == "Bank" then "Bank" else "Cash",
+					Timestamp = if isFiniteNumber(tx.Timestamp) and tx.Timestamp > 0 then math.floor(tx.Timestamp) else now,
+				})
 			end
 		end
 	end

@@ -322,6 +322,13 @@ function EconomyService.GetSnapshot(player: Player): EconomySnapshot?
 		challengeId, challengeTitle, challengeBizId = _getActiveChallenge(player)
 	end
 
+	local invCount = 0
+	if data.Inventory then
+		for _, qty in pairs(data.Inventory) do
+			invCount += qty
+		end
+	end
+
 	return {
 		Cash = math.floor(data.Cash * 100 + 0.5) / 100,
 		BankBalance = math.floor((data.BankBalance or 0) * 100 + 0.5) / 100,
@@ -368,11 +375,47 @@ function EconomyService.GetSnapshot(player: Player): EconomySnapshot?
 		ActiveChallengeTitle = challengeTitle,
 		ActiveChallengeId = challengeId,
 		ActiveChallengeBusinessId = challengeBizId,
+		CurrentLocation = if data.Profile then data.Profile.CurrentLocation else "AVERON City",
+		Energy = if data.Profile then data.Profile.Energy else 100,
+		InventoryCount = invCount,
 		StructureCount = #data.Structures,
 		PlaytimeSeconds = PlayerDataService.GetCurrentPlaytime(player),
 		PlotIndex = plotIndex,
 		PlotOrigin = plotOrigin,
 	}
+end
+
+local _txCounter = 0
+
+function EconomyService.RecordTransaction(player: Player, kind: string, amount: number, source: string, account: string)
+	local data = PlayerDataService.GetData(player)
+	if not data then
+		return
+	end
+	if not data.FinancialHistory then
+		data.FinancialHistory = {}
+	end
+	_txCounter += 1
+	table.insert(data.FinancialHistory, 1, {
+		Id = "TX_" .. tostring(os.time()) .. "_" .. tostring(_txCounter),
+		Kind = string.sub(kind, 1, 16),
+		Amount = math.floor(amount + 0.5),
+		Source = string.sub(source, 1, 48),
+		Account = if account == "Bank" then "Bank" else "Cash",
+		Timestamp = os.time(),
+	})
+	while #data.FinancialHistory > 30 do
+		table.remove(data.FinancialHistory)
+	end
+	PlayerDataService.MarkDirty(player)
+end
+
+function EconomyService.GetFinancialHistory(player: Player): { DataTypes.FinancialTxSave }
+	local data = PlayerDataService.GetData(player)
+	if not data or not data.FinancialHistory then
+		return {}
+	end
+	return data.FinancialHistory
 end
 
 function EconomyService.BroadcastState(player: Player)
@@ -385,6 +428,10 @@ function EconomyService.BroadcastState(player: Player)
 end
 
 function EconomyService.SendToast(player: Player, title: string, message: string, kind: string?)
+	local data = PlayerDataService.GetData(player)
+	if data and data.Profile and data.Profile.Settings and data.Profile.Settings.NotificationsEnabled == false then
+		return
+	end
 	local ev = Remotes.GetEvent(Remotes.Events.ToastNotification)
 	ev:FireClient(player, {
 		Title = title,
@@ -432,6 +479,7 @@ function EconomyService.DepositToBank(player: Player, amount: any): ActionResult
 
 	data.Cash -= clean
 	data.BankBalance = math.min(GameConfig.Economy.MaxCashCap, (data.BankBalance or 0) + clean)
+	EconomyService.RecordTransaction(player, "deposit", clean, "Bank Deposit", "Bank")
 	PlayerDataService.MarkDirty(player)
 	EconomyService.SyncLeaderstats(player)
 	EconomyService.BroadcastState(player)
@@ -454,6 +502,7 @@ function EconomyService.WithdrawFromBank(player: Player, amount: any): ActionRes
 
 	data.BankBalance = math.max(0, (data.BankBalance or 0) - clean)
 	data.Cash = math.min(GameConfig.Economy.MaxCashCap, data.Cash + clean)
+	EconomyService.RecordTransaction(player, "withdraw", clean, "ATM Withdrawal", "Cash")
 	PlayerDataService.MarkDirty(player)
 	EconomyService.SyncLeaderstats(player)
 	EconomyService.BroadcastState(player)

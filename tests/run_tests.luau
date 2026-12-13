@@ -21,6 +21,7 @@ local CareerCatalog = require("../src/shared/Config/CareerCatalog")
 local StockCatalog = require("../src/shared/Config/StockCatalog")
 local BusinessChallengeCatalog = require("../src/shared/Config/BusinessChallengeCatalog")
 local NpcCatalog = require("../src/shared/Config/NpcCatalog")
+local ItemCatalog = require("../src/shared/Config/ItemCatalog")
 local PlayerDataMigration = require("../src/shared/Utils/PlayerDataMigration")
 local Formatters = require("../src/shared/Utils/Formatters")
 local GridMath = require("../src/shared/Utils/GridMath")
@@ -352,10 +353,10 @@ test("RateLimits are positive integers for all registered server actions", funct
 	end
 end)
 
--- 11. AVERON Prompt 2 & 3: Schema v6/v7 -> v8 Migration, Housing, Careers, ASX, Business Ops & Relationships tests
-test("AVERON new player starts with $1,000 Cash, $0 Bank, Starter Apartment, and Schema v8", function()
+-- 11. AVERON Prompt 2, 3 & Core Foundations: Schema v6/v7/v8 -> v9 Migration & Acceptance tests
+test("AVERON new player starts with $1,000 Cash, $0 Bank, Starter Apartment, Phone in Inventory, and Schema v9", function()
 	local fresh = PlayerDataMigration.CreateDefaultData(1700000000)
-	assertEq(fresh.SchemaVersion, 8, "SchemaVersion must be 8")
+	assertEq(fresh.SchemaVersion, 9, "SchemaVersion must be 9")
 	assertEq(fresh.Cash, 1000, "New AVERON player must start with $1,000 Cash")
 	assertEq(fresh.BankBalance, 0, "New player bank starts at $0")
 	assertEq(fresh.Housing.CurrentHomeId, "starter_apartment", "Starts in starter_apartment")
@@ -363,9 +364,11 @@ test("AVERON new player starts with $1,000 Cash, $0 Bank, Starter Apartment, and
 	assertEq(next(fresh.Businesses), nil, "Starts with no businesses")
 	assertEq(fresh.Household.Happiness, 75, "Default household happiness is 75")
 	assertEq(fresh.StockPortfolio.RealizedPnL, 0, "Starts with 0 realized PnL")
+	assertEq(fresh.Inventory.averon_phone_pro, 1, "Starts with AVERON Phone Pro in Inventory")
+	assertEq(fresh.Profile.Energy, 100, "Starts with 100% Energy")
 end)
 
-test("Non-destructive Schema v6 -> v8 migration preserves 100% of existing player progress", function()
+test("Non-destructive Schema v6 -> v9 migration preserves 100% of existing player progress", function()
 	local mockV6 = {
 		SchemaVersion = 6,
 		Cash = 4250,
@@ -398,7 +401,7 @@ test("Non-destructive Schema v6 -> v8 migration preserves 100% of existing playe
 	}
 
 	local migrated = PlayerDataMigration.MigrateAndValidate(mockV6, 1700000000)
-	assertEq(migrated.SchemaVersion, 8, "Upgraded to Schema v8")
+	assertEq(migrated.SchemaVersion, 9, "Upgraded to Schema v9")
 	assertEq(migrated.Cash, 4250, "Existing v6 Cash preserved untouched")
 	assertEq(migrated.LifetimeEarnings, 9800, "LifetimeEarnings preserved")
 	assertEq(migrated.BankBalance, 0, "New BankBalance initialized cleanly to 0")
@@ -418,6 +421,8 @@ test("Non-destructive Schema v6 -> v8 migration preserves 100% of existing playe
 	assertEq(migrated.CreatedAt, 1698000000, "Original CreatedAt preserved")
 	assertTrue(type(migrated.Relationships) == "table", "v8 Relationships initialized")
 	assertTrue(type(migrated.StockPortfolio.Positions) == "table", "v8 StockPortfolio initialized")
+	assertEq(migrated.Inventory.averon_phone_pro, 1, "v9 Inventory initialized with AVERON Phone")
+	assertEq(migrated.Profile.Skills.Finance, 1, "v9 Profile Skills initialized")
 end)
 
 test("PlayerDataMigration safely sanitizes corrupt NaN/negative/invalid v8 fields without crashing", function()
@@ -539,6 +544,75 @@ test("NpcCatalog defines 8 AVERON NPCs with schedules, dialogue options, and saf
 	assertEq(NpcCatalog.GetSchedulePhase(14), "Midday", "14:00 is Midday")
 	assertEq(NpcCatalog.GetSchedulePhase(19), "Evening", "19:00 is Evening")
 	assertEq(NpcCatalog.GetSchedulePhase(2), "Night", "2:00 is Night")
+end)
+
+-- 13. AVERON Core Foundations (Schema v9) Acceptance Tests
+test("ItemCatalog covers all 8 required inventory categories and Food Delivery items", function()
+	local seen: { [string]: boolean } = {}
+	local deliveryCount = 0
+	for _, id in ipairs(ItemCatalog.OrderedIds) do
+		local def = ItemCatalog.Get(id)
+		assertTrue(def ~= nil, "Missing item: " .. id)
+		if def then
+			seen[def.Category] = true
+			if def.FoodDelivery then
+				deliveryCount += 1
+			end
+		end
+	end
+	for _, reqCat in ipairs(ItemCatalog.Categories) do
+		assertTrue(seen[reqCat] == true, "ItemCatalog missing required category: " .. reqCat)
+	end
+	assertTrue(deliveryCount >= 3, "Must define at least 3 Food Delivery items")
+end)
+
+test("10-step Acceptance Test: Join -> Load -> Earn -> Bank -> Inventory -> Leave -> Rejoin -> Persist", function()
+	-- 1-3. Player joins, profile loads, receives correct starting state
+	local p1 = PlayerDataMigration.CreateDefaultData(1700000000)
+	assertEq(p1.Cash, 1000, "Step 3: Correct $1,000 starting Cash")
+	assertEq(p1.BankBalance, 0, "Step 3: Correct $0 starting Bank")
+	assertEq(p1.Inventory.averon_phone_pro, 1, "Step 3: Correct starting Phone")
+
+	-- 4. Player earns fictional money through a test transaction
+	p1.Cash += 350
+	p1.LifetimeEarnings += 350
+	table.insert(p1.FinancialHistory, 1, {
+		Id = "TX_ACCEPT_1",
+		Kind = "income",
+		Amount = 350,
+		Source = "Acceptance Test Shift",
+		Account = "Cash",
+		Timestamp = 1700000010,
+	})
+
+	-- 5. Bank balance updates (deposit $500)
+	p1.Cash -= 500
+	p1.BankBalance += 500
+	table.insert(p1.FinancialHistory, 1, {
+		Id = "TX_ACCEPT_2",
+		Kind = "deposit",
+		Amount = 500,
+		Source = "Bank Deposit",
+		Account = "Bank",
+		Timestamp = 1700000020,
+	})
+
+	-- 6. Inventory changes (buy espresso + store briefcase at home + place sofa)
+	p1.Inventory.artisan_espresso = 2
+	p1.HomeStorage.leather_briefcase = 1
+	table.insert(p1.HomeFurniture, { Uid = "FURN_1", ItemId = "modern_lounge_sofa", Slot = "living_room" })
+	p1.Profile.Skills.Finance = 5
+
+	-- 7-9. Player leaves & rejoins (round-trip through MigrateAndValidate) -> all changes persist!
+	local reloaded = PlayerDataMigration.MigrateAndValidate(p1, 1700000100)
+	assertEq(reloaded.Cash, 850, "Step 9: Cash persisted accurately")
+	assertEq(reloaded.BankBalance, 500, "Step 9: Bank balance persisted accurately")
+	assertEq(reloaded.Inventory.artisan_espresso, 2, "Step 9: Inventory change persisted")
+	assertEq(reloaded.HomeStorage.leather_briefcase, 1, "Step 9: HomeStorage persisted")
+	assertEq(#reloaded.HomeFurniture, 1, "Step 9: HomeFurniture persisted")
+	assertEq(#reloaded.FinancialHistory, 2, "Step 9: FinancialHistory persisted")
+	assertEq(reloaded.Profile.Skills.Finance, 5, "Step 9: Skills persisted")
+	assertEq(reloaded.Housing.CurrentHomeId, "starter_apartment", "Step 10: Existing housing intact")
 end)
 
 print(string.format("\n=== TEST SUMMARY: %d passed, %d failed ===", passed, failed))

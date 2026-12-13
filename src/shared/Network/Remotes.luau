@@ -81,6 +81,17 @@ Remotes.Functions = {
 	RelationshipAction = "RelationshipAction", -- Client -> Server: (npcId, actionId) -> ActionResult
 	FamilyAction = "FamilyAction", -- Client -> Server: (actionId, arg) -> ActionResult
 	GetNewsFeed = "GetNewsFeed", -- Client -> Server -> { NewsItem }
+	-- AVERON Core Foundations (Schema v9): Inventory, Delivery, Profile/Settings, Ledger, Home Storage & Visitors
+	GetInventoryOverview = "GetInventoryOverview", -- Client -> Server -> InventoryOverview
+	BuyInventoryItem = "BuyInventoryItem", -- Client -> Server: (itemId: string, qty: number?, txId: string?) -> ActionResult
+	UseInventoryItem = "UseInventoryItem", -- Client -> Server: (itemId: string) -> ActionResult
+	StoreItemAtHome = "StoreItemAtHome", -- Client -> Server: (itemId: string, qty: number?) -> ActionResult
+	TakeItemFromHome = "TakeItemFromHome", -- Client -> Server: (itemId: string, qty: number?) -> ActionResult
+	PlaceHomeFurniture = "PlaceHomeFurniture", -- Client -> Server: (itemId: string, slot: string) -> ActionResult
+	GetProfileOverview = "GetProfileOverview", -- Client -> Server -> ProfileOverview
+	UpdatePlayerSettings = "UpdatePlayerSettings", -- Client -> Server: (patch: table) -> ActionResult
+	GetFinancialHistory = "GetFinancialHistory", -- Client -> Server -> { FinancialTxSave }
+	InviteHomeVisitor = "InviteHomeVisitor", -- Client -> Server: (targetUserId: number) -> ActionResult
 }
 
 function Remotes.InitServer(): Folder

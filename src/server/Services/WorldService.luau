@@ -485,6 +485,53 @@ function WorldService.Init(): { PlotSlot }
 	buildCivicBuilding("AveronCentralBank", "AVERON CENTRAL BANK\nBanking & Financial Services", Vector3.new(120, 0, 152), Vector3.new(36, 20, 26), Color3.fromRGB(245, 185, 66))
 	buildCivicBuilding("AveronStockExchange", "AVERON STOCK EXCHANGE (ASX)\nFictional Equities & Market Hall", Vector3.new(0, 0, -152), Vector3.new(44, 24, 26), Color3.fromRGB(245, 185, 66))
 
+	-- Furnished Modern Interior inside Oakview Starter Apartments (inspired by skyline apartment moodboard)
+	local InteractionService = require(script.Parent.InteractionService)
+	local aptFolder = Instance.new("Folder")
+	aptFolder.Name = "OakviewApartmentInterior"
+	aptFolder.Parent = worldFolder
+	local aptOrigin = Vector3.new(-45, 0.5, 152)
+
+	-- Warm herringbone-style hardwood flooring
+	createPart({ Name = "HardwoodFloor", Size = Vector3.new(31.5, 0.2, 21.5), Position = aptOrigin + Vector3.new(0, 0.1, 0), Color = Color3.fromRGB(138, 92, 54), Material = Enum.Material.WoodPlanks, Parent = aptFolder })
+	-- Panoramic floor-to-ceiling tinted glass window along front facade
+	createPart({ Name = "PanoramicWindowLeft", Size = Vector3.new(10, 11, 0.4), Position = aptOrigin + Vector3.new(-10, 5.6, -11.6), Color = Color3.fromRGB(140, 195, 235), Material = Enum.Material.Glass, Transparency = 0.65, Parent = aptFolder })
+	createPart({ Name = "PanoramicWindowRight", Size = Vector3.new(10, 11, 0.4), Position = aptOrigin + Vector3.new(10, 5.6, -11.6), Color = Color3.fromRGB(140, 195, 235), Material = Enum.Material.Glass, Transparency = 0.65, Parent = aptFolder })
+	-- Interactive sliding glass entrance door
+	local aptDoor = createPart({ Name = "ApartmentDoor", Size = Vector3.new(6, 9, 0.45), Position = aptOrigin + Vector3.new(0, 4.6, -11.6), Color = Color3.fromRGB(56, 189, 248), Material = Enum.Material.Glass, Transparency = 0.25, Parent = aptFolder })
+	InteractionService.AttachDoor(aptDoor, "Oakview Apartment Door")
+
+	-- Lounge Area: L-Shaped Sofa + Walnut Media Wall & TV
+	local sofaBase = createPart({ Name = "LoungeSofa", Size = Vector3.new(9, 1.8, 3.4), Position = aptOrigin + Vector3.new(-7.5, 1.1, 1.5), Color = Color3.fromRGB(68, 56, 48), Material = Enum.Material.Fabric, Parent = aptFolder })
+	createPart({ Name = "LoungeSofaSide", Size = Vector3.new(3.2, 1.8, 6.2), Position = aptOrigin + Vector3.new(-10.4, 1.1, -1.5), Color = Color3.fromRGB(68, 56, 48), Material = Enum.Material.Fabric, Parent = aptFolder })
+	createPart({ Name = "CoffeeTable", Size = Vector3.new(4.8, 1.1, 2.8), Position = aptOrigin + Vector3.new(-6.2, 0.75, -2.2), Color = Color3.fromRGB(185, 210, 230), Material = Enum.Material.Glass, Transparency = 0.35, Parent = aptFolder })
+	InteractionService.AttachSeatFurniture(sofaBase, "Skyline Lounge Sofa", 20)
+
+	createPart({ Name = "WalnutTvPanel", Size = Vector3.new(8.5, 5.5, 0.5), Position = aptOrigin + Vector3.new(-7.5, 5.2, 10.6), Color = Color3.fromRGB(156, 102, 54), Material = Enum.Material.Wood, Parent = aptFolder })
+	createPart({ Name = "SmartTvScreen", Size = Vector3.new(6.4, 3.6, 0.2), Position = aptOrigin + Vector3.new(-7.5, 5.4, 10.2), Color = Color3.fromRGB(18, 24, 38), Material = Enum.Material.SmoothPlastic, Parent = aptFolder })
+
+	-- Bedroom Suite: Rug + Platform Bed + Warm Pendant Glow
+	createPart({ Name = "SuiteRug", Size = Vector3.new(10, 0.12, 9.5), Position = aptOrigin + Vector3.new(8.5, 0.26, 4.5), Color = Color3.fromRGB(226, 222, 214), Material = Enum.Material.Fabric, Parent = aptFolder })
+	local bedFrame = createPart({ Name = "SuiteKingBed", Size = Vector3.new(7.4, 2.0, 8.2), Position = aptOrigin + Vector3.new(8.5, 1.2, 5.2), Color = Color3.fromRGB(240, 242, 246), Material = Enum.Material.Fabric, Parent = aptFolder })
+	createPart({ Name = "BedHeadboard", Size = Vector3.new(8.2, 4.4, 0.6), Position = aptOrigin + Vector3.new(8.5, 2.4, 9.5), Color = Color3.fromRGB(48, 42, 38), Material = Enum.Material.Wood, Parent = aptFolder })
+	InteractionService.AttachSeatFurniture(bedFrame, "Herringbone Suite Bed", 45)
+
+	-- Home Workstation Desk (Computer interaction) + Personal Storage Closet
+	local desk = createPart({ Name = "HomeWorkstation", Size = Vector3.new(5.5, 2.6, 2.6), Position = aptOrigin + Vector3.new(10.5, 1.5, -5.5), Color = Color3.fromRGB(92, 62, 38), Material = Enum.Material.Wood, Parent = aptFolder })
+	createPart({ Name = "WorkstationMonitor", Size = Vector3.new(3.2, 1.8, 0.2), Position = aptOrigin + Vector3.new(10.5, 3.8, -5.8), Color = Color3.fromRGB(56, 189, 248), Material = Enum.Material.Neon, Parent = aptFolder })
+	InteractionService.AttachComputer(desk, "AVERON Home Workstation")
+
+	local closet = createPart({ Name = "HomeStorageCloset", Size = Vector3.new(4.2, 7.5, 2.2), Position = aptOrigin + Vector3.new(0, 3.9, 10.2), Color = Color3.fromRGB(36, 44, 62), Material = Enum.Material.Wood, Parent = aptFolder })
+	InteractionService.AttachStorage(closet, "Personal Home Storage")
+
+	-- Warm Architectural Ceiling Lighting
+	local ceilingLight = createPart({ Name = "WarmCeilingLight", Size = Vector3.new(4, 0.3, 4), Position = aptOrigin + Vector3.new(0, 16.5, 0), Color = Color3.fromRGB(255, 232, 196), Material = Enum.Material.Neon, Parent = aptFolder })
+	local ptLight = Instance.new("PointLight")
+	ptLight.Color = Color3.fromRGB(255, 228, 190)
+	ptLight.Brightness = 1.6
+	ptLight.Range = 36
+	ptLight.Parent = ceilingLight
+
 	-- Lightweight Social NPC Hubs (anchored CFrame avatars with ProximityPrompt -> opens Smartphone Contacts)
 	local NpcCatalog = require(ReplicatedStorage.Shared.Config.NpcCatalog)
 	local Remotes = require(ReplicatedStorage.Shared.Network.Remotes)

@@ -124,6 +124,46 @@ export type StockPortfolioSave = {
 	RecentTrades: { TradeRecordSave },
 }
 
+export type FinancialTxSave = {
+	Id: string,
+	Kind: string, -- "income" | "expense" | "deposit" | "withdraw" | "transfer" | "purchase"
+	Amount: number,
+	Source: string,
+	Account: string, -- "Cash" | "Bank"
+	Timestamp: number,
+}
+
+export type PlayerSkillsSave = {
+	Finance: number,
+	Leadership: number,
+	Charisma: number,
+	Logistics: number,
+	Tech: number,
+}
+
+export type PlayerSettingsSave = {
+	SoundEnabled: boolean,
+	NotificationsEnabled: boolean,
+	AllowHomeVisitors: boolean,
+	DoorLocked: boolean,
+}
+
+export type PlayerProfileSave = {
+	Bio: string,
+	AppearancePreset: string, -- "Executive" | "Casual" | "Tech" | "Luxury"
+	CurrentLocation: string,
+	Energy: number, -- 0..100
+	Skills: PlayerSkillsSave,
+	Settings: PlayerSettingsSave,
+	EquippedItems: { [string]: string }, -- category -> itemId
+}
+
+export type HomeFurnitureSave = {
+	Uid: string,
+	ItemId: string,
+	Slot: string,
+}
+
 export type PlayerData = {
 	SchemaVersion: number,
 	Cash: number,
@@ -156,6 +196,12 @@ export type PlayerData = {
 	Household: HouseholdSave,
 	BusinessOps: { [string]: BusinessOpsSave },
 	StockPortfolio: StockPortfolioSave,
+	-- AVERON Schema v9 Core Foundations domains (non-destructively migrated from v8)
+	Profile: PlayerProfileSave,
+	Inventory: { [string]: number }, -- itemId -> quantity
+	HomeStorage: { [string]: number }, -- itemId -> quantity stored at home
+	HomeFurniture: { HomeFurnitureSave },
+	FinancialHistory: { FinancialTxSave },
 	CreatedAt: number,
 	LastSavedAt: number,
 }
@@ -207,6 +253,10 @@ export type EconomySnapshot = {
 	ActiveChallengeTitle: string?,
 	ActiveChallengeId: string?,
 	ActiveChallengeBusinessId: string?,
+	-- Lean Core Foundations summary fields (Schema v9)
+	CurrentLocation: string,
+	Energy: number,
+	InventoryCount: number,
 	StructureCount: number,
 	PlaytimeSeconds: number,
 	PlotIndex: number?,
