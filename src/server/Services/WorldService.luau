@@ -333,9 +333,90 @@ local function buildDetailedCivicTower(
 	lbl.Parent = sgui
 end
 
+local function initHybridStudioMap(studioMap: Instance): { PlotSlot }
+	-- Preserve user's custom Studio lighting if they set Attribute CustomLighting = true
+	if studioMap:GetAttribute("CustomLighting") ~= true then
+		setupCinematicLighting()
+	end
+
+	local worldFolder = Instance.new("Folder")
+	worldFolder.Name = "BillionaireWorld"
+	worldFolder.Parent = Workspace
+
+	-- Wire any tagged interactables inside AveronStudioMap (Door, Furniture, Computer, Storage)
+	local InteractionService = require(script.Parent.InteractionService)
+	for _, desc in ipairs(studioMap:GetDescendants()) do
+		if desc:IsA("BasePart") then
+			local kind = desc:GetAttribute("AveronKind")
+			local label = tostring(desc:GetAttribute("AveronLabel") or desc.Name)
+			if kind == "Door" then
+				InteractionService.AttachDoor(desc, label)
+			elseif kind == "Furniture" then
+				InteractionService.AttachSeatFurniture(desc, label, 25)
+			elseif kind == "Computer" then
+				InteractionService.AttachComputer(desc, label)
+			elseif kind == "Storage" then
+				InteractionService.AttachStorage(desc, label)
+			end
+		end
+	end
+
+	-- Bind up to 6 plots from AveronStudioMap.Plots.Plot_1..Plot_6 (or invisible anchors so all services work)
+	local customPlotsFolder = studioMap:FindFirstChild("Plots")
+	for idx = 1, GameConfig.Plots.Count do
+		local customPad = if customPlotsFolder then customPlotsFolder:FindFirstChild("Plot_" .. tostring(idx)) else nil
+		local origin = if customPad and customPad:IsA("BasePart")
+			then customPad.Position
+			else Vector3.new((idx - 3.5) * 110, 0, 70)
+
+		local plotFolder = Instance.new("Folder")
+		plotFolder.Name = "Plot_" .. tostring(idx)
+		plotFolder.Parent = worldFolder
+		local businessesFolder = Instance.new("Folder")
+		businessesFolder.Name = "Businesses"
+		businessesFolder.Parent = plotFolder
+		local structuresFolder = Instance.new("Folder")
+		structuresFolder.Name = "Structures"
+		structuresFolder.Parent = plotFolder
+		local staffFolder = Instance.new("Folder")
+		staffFolder.Name = "Staff"
+		staffFolder.Parent = plotFolder
+		local customersFolder = Instance.new("Folder")
+		customersFolder.Name = "Customers"
+		customersFolder.Parent = plotFolder
+
+		local dummyLabel = Instance.new("TextLabel")
+		dummyLabel.Name = "HiddenSignLabel"
+		dummyLabel.Text = "LOT #" .. tostring(idx)
+
+		table.insert(_plots, {
+			Index = idx,
+			Origin = origin,
+			FacingZSign = -1,
+			SpawnPoint = origin + Vector3.new(0, 3, 0),
+			Folder = plotFolder,
+			BusinessesFolder = businessesFolder,
+			StructuresFolder = structuresFolder,
+			StaffFolder = staffFolder,
+			CustomersFolder = customersFolder,
+			SignLabel = dummyLabel,
+			BorderParts = {},
+		})
+	end
+
+	print("[WorldService] Hybrid Studio Map Mode ACTIVE (using Workspace.AveronStudioMap — procedural placeholder city skipped).")
+	return _plots
+end
+
 function WorldService.Init(): { PlotSlot }
 	if #_plots > 0 then
 		return _plots
+	end
+
+	-- Hybrid Studio Map Mode: if Workspace.AveronStudioMap exists, preserve user's realistic PBR Studio map!
+	local studioMap = Workspace:FindFirstChild("AveronStudioMap")
+	if studioMap then
+		return initHybridStudioMap(studioMap)
 	end
 
 	local existingBaseplate = Workspace:FindFirstChild("Baseplate")

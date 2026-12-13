@@ -41,6 +41,15 @@ function HousingService.TeleportToHome(player: Player, bypassRateLimit: boolean?
 	if hrp and hrp:IsA("BasePart") then
 		local p = def.SpawnPosition
 		local targetPos = Vector3.new(p[1], p[2] + 1.5, p[3])
+
+		-- Hybrid Studio Map override: if user placed a spawn part inside Workspace.AveronStudioMap.Homes.<homeId>, use it!
+		local studioMap = workspace:FindFirstChild("AveronStudioMap")
+		local homesFolder = if studioMap then studioMap:FindFirstChild("Homes") else nil
+		local customHome = if homesFolder then (homesFolder:FindFirstChild(def.Id) or homesFolder:FindFirstChild("starter_apartment")) else nil
+		if customHome and customHome:IsA("BasePart") then
+			targetPos = customHome.Position + Vector3.new(0, 3.5, 0)
+		end
+
 		pcall(function()
 			player:RequestStreamAroundAsync(targetPos)
 		end)
