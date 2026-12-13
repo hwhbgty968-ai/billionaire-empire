@@ -124,7 +124,7 @@ function UIManager.Init()
 	Theme.CreateButton({
 		Parent = modal,
 		Name = "CloseModalBtn",
-		Text = "✕",
+		Text = "X",
 		Size = UDim2.fromOffset(30, 30),
 		Position = UDim2.new(1, -28, 0, -4),
 		Color = Theme.Colors.NavyElevated,
@@ -176,10 +176,11 @@ function UIManager.Init()
 	dockLayout.FillDirection = Enum.FillDirection.Horizontal
 	dockLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	dockLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+	dockLayout.SortOrder = Enum.SortOrder.LayoutOrder
 	dockLayout.Padding = UDim.new(0, 6)
 	dockLayout.Parent = dockScroll
 
-	for _, item in ipairs(NAV_ITEMS) do
+	for idx, item in ipairs(NAV_ITEMS) do
 		local btn = Theme.CreateButton({
 			Parent = dockScroll,
 			Name = "Nav_" .. item.Id,
@@ -192,6 +193,7 @@ function UIManager.Init()
 				openPanel(item.Id)
 			end,
 		})
+		btn.LayoutOrder = idx
 		navButtons[item.Id] = btn
 	end
 

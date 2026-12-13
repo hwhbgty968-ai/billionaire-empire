@@ -36,12 +36,14 @@ function HudView.Mount(screenGui: ScreenGui)
 	list.FillDirection = Enum.FillDirection.Horizontal
 	list.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	list.VerticalAlignment = Enum.VerticalAlignment.Center
+	list.SortOrder = Enum.SortOrder.LayoutOrder
 	list.Padding = UDim.new(0, 14)
 	list.Parent = topBar
 
-	local function makeStatPill(name: string, labelText: string, valueColor: Color3): TextLabel
+	local function makeStatPill(order: number, name: string, labelText: string, valueColor: Color3): TextLabel
 		local pill = Instance.new("Frame")
 		pill.Name = name
+		pill.LayoutOrder = order
 		pill.Size = UDim2.new(0, 136, 0, 40)
 		pill.BackgroundColor3 = Theme.Colors.NavySurface
 		pill.BorderSizePixel = 0
@@ -72,10 +74,10 @@ function HudView.Mount(screenGui: ScreenGui)
 		return val
 	end
 
-	local cashVal = makeStatPill("CashPill", "CASH", Theme.Colors.EmeraldGreen)
-	local profitVal = makeStatPill("ProfitPill", "PROFIT / SEC", Theme.Colors.ElectricBlue)
-	local netWorthVal = makeStatPill("NetWorthPill", "NET WORTH", Theme.Colors.Gold)
-	local rankVal = makeStatPill("RankPill", "EMPIRE RANK", Theme.Colors.SubtlePurple)
+	local cashVal = makeStatPill(1, "CashPill", "CASH", Theme.Colors.EmeraldGreen)
+	local profitVal = makeStatPill(2, "ProfitPill", "PROFIT / SEC", Theme.Colors.ElectricBlue)
+	local netWorthVal = makeStatPill(3, "NetWorthPill", "NET WORTH", Theme.Colors.Gold)
+	local rankVal = makeStatPill(4, "RankPill", "EMPIRE RANK", Theme.Colors.SubtlePurple)
 
 	-- Live World Event & Market Banner
 	local eventBanner = Theme.CreateCard(screenGui, "WorldEventBanner", UDim2.new(0, 380, 0, 26), Theme.Colors.DeepNavy)

@@ -50,6 +50,7 @@ function BusinessPanel.Create(parent: Instance): Frame
 
 	local fLayout = Instance.new("UIListLayout")
 	fLayout.FillDirection = Enum.FillDirection.Horizontal
+	fLayout.SortOrder = Enum.SortOrder.LayoutOrder
 	fLayout.Padding = UDim.new(0, 6)
 	fLayout.Parent = filterBar
 
@@ -67,6 +68,7 @@ function BusinessPanel.Create(parent: Instance): Frame
 	scroll.Parent = frame
 
 	local list = Instance.new("UIListLayout")
+	list.SortOrder = Enum.SortOrder.LayoutOrder
 	list.Padding = UDim.new(0, 10)
 	list.Parent = scroll
 
@@ -96,7 +98,7 @@ function BusinessPanel.Create(parent: Instance): Frame
 		local mult = UpgradeCatalog.GetTotalMultiplier(upgradesMap)
 			* DistrictCatalog.GetTotalRevenueMultiplier(unlockedDistricts)
 
-		for _, businessId in ipairs(BusinessCatalog.Order) do
+		for idx, businessId in ipairs(BusinessCatalog.Order) do
 			local def = BusinessCatalog.Get(businessId)
 			if not def then
 				continue
@@ -110,6 +112,7 @@ function BusinessPanel.Create(parent: Instance): Frame
 			local districtUnlocked = unlockedDistricts[def.DistrictId] == true
 
 			local card = Theme.CreateCard(scroll, businessId, UDim2.new(1, -8, 0, 118), Theme.Colors.NavyElevated)
+			card.LayoutOrder = idx
 			Theme.AddPadding(card, 10, 14, 10, 14)
 
 			local headerText = if bSave
@@ -265,7 +268,7 @@ function BusinessPanel.Create(parent: Instance): Frame
 		end
 	end
 
-	for _, indName in ipairs(BusinessCatalog.Industries) do
+	for idx, indName in ipairs(BusinessCatalog.Industries) do
 		local btn = Theme.CreateButton({
 			Parent = filterBar,
 			Name = "Ind_" .. indName,
@@ -279,6 +282,7 @@ function BusinessPanel.Create(parent: Instance): Frame
 				rebuild(ClientState.Get())
 			end,
 		})
+		btn.LayoutOrder = idx
 		filterBtns[indName] = btn
 	end
 
