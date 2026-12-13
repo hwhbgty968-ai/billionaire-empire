@@ -15,6 +15,8 @@ local BusinessPanel = require(script.Parent.Panels.BusinessPanel)
 local EmployeesPanel = require(script.Parent.Panels.EmployeesPanel)
 local UpgradePanel = require(script.Parent.Panels.UpgradePanel)
 local CityPanel = require(script.Parent.Panels.CityPanel)
+local VehiclesPanel = require(script.Parent.Panels.VehiclesPanel)
+local CollectionsPanel = require(script.Parent.Panels.CollectionsPanel)
 local ProfilePanel = require(script.Parent.Panels.ProfilePanel)
 
 local UIManager = {}
@@ -26,6 +28,8 @@ local NAV_ITEMS = {
 	{ Id = "Employees", Label = "Employees" },
 	{ Id = "Upgrades", Label = "Upgrades" },
 	{ Id = "City", Label = "City" },
+	{ Id = "Vehicles", Label = "Vehicles" },
+	{ Id = "Collections", Label = "Collections" },
 	{ Id = "Profile", Label = "Profile" },
 }
 
@@ -122,35 +126,52 @@ function UIManager.Init()
 	panels.Employees = EmployeesPanel.Create(contentHost)
 	panels.Upgrades = UpgradePanel.Create(contentHost)
 	panels.City = CityPanel.Create(contentHost, closePanel)
-	panels.Profile = ProfilePanel.Create(contentHost)
+	panels.Vehicles = VehiclesPanel.Create(contentHost, closePanel)
+	panels.Collections = CollectionsPanel.Create(contentHost)
+	panels.Profile = ProfilePanel.Create(contentHost, closePanel)
 
 	for _, p in pairs(panels) do
 		p.Visible = false
 	end
 
-	-- Bottom Navigation Dock
-	local dock = Theme.CreateCard(screenGui, "NavDock", UDim2.new(0, 680, 0, 56), Theme.Colors.DeepNavy)
+	-- Bottom Navigation Dock (auto-scrolls smoothly on smaller mobile screens)
+	local dock = Theme.CreateCard(screenGui, "NavDock", UDim2.new(0.92, 0, 0, 56), Theme.Colors.DeepNavy)
 	dock.AnchorPoint = Vector2.new(0.5, 1)
 	dock.Position = UDim2.new(0.5, 0, 1, -14)
 	dock.BackgroundTransparency = 0.06
 	Theme.AddStroke(dock, Theme.Colors.NavyElevated, 1.5, 0.15)
+
+	local dockConstraint = Instance.new("UISizeConstraint")
+	dockConstraint.MaxSize = Vector2.new(860, 56)
+	dockConstraint.MinSize = Vector2.new(300, 52)
+	dockConstraint.Parent = dock
+
+	local dockScroll = Instance.new("ScrollingFrame")
+	dockScroll.Size = UDim2.fromScale(1, 1)
+	dockScroll.BackgroundTransparency = 1
+	dockScroll.BorderSizePixel = 0
+	dockScroll.ScrollBarThickness = 0
+	dockScroll.AutomaticCanvasSize = Enum.AutomaticSize.X
+	dockScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+	dockScroll.Parent = dock
+	Theme.AddPadding(dockScroll, 0, 8, 0, 8)
 
 	local dockLayout = Instance.new("UIListLayout")
 	dockLayout.FillDirection = Enum.FillDirection.Horizontal
 	dockLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	dockLayout.VerticalAlignment = Enum.VerticalAlignment.Center
 	dockLayout.Padding = UDim.new(0, 6)
-	dockLayout.Parent = dock
+	dockLayout.Parent = dockScroll
 
 	for _, item in ipairs(NAV_ITEMS) do
 		local btn = Theme.CreateButton({
-			Parent = dock,
+			Parent = dockScroll,
 			Name = "Nav_" .. item.Id,
 			Text = item.Label,
-			Size = UDim2.fromOffset(88, 38),
+			Size = UDim2.fromOffset(82, 38),
 			Color = Theme.Colors.NavyElevated,
 			TextColor = Theme.Colors.CrispWhite,
-			TextSize = 12,
+			TextSize = 11,
 			OnClick = function()
 				openPanel(item.Id)
 			end,

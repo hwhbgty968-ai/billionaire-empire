@@ -13,6 +13,7 @@ local UpgradeCatalog = require("../src/shared/Config/UpgradeCatalog")
 local EmployeeCatalog = require("../src/shared/Config/EmployeeCatalog")
 local DistrictCatalog = require("../src/shared/Config/DistrictCatalog")
 local BuildTemplates = require("../src/shared/Config/BuildTemplates")
+local CollectionCatalog = require("../src/shared/Config/CollectionCatalog")
 local Formatters = require("../src/shared/Utils/Formatters")
 local GridMath = require("../src/shared/Utils/GridMath")
 local Signal = require("../src/shared/Utils/Signal")
@@ -258,6 +259,23 @@ test("BuildCatalog has 20 items and BuildTemplates parts fit strictly inside plo
 			end
 		end
 	end
+end)
+
+-- 7. Phase 4 CollectionCatalog tests
+test("CollectionCatalog defines vehicles, luxury estates, trophies, and outfits with valid bonuses", function()
+	assertEq(#CollectionCatalog.VehicleOrder, 5, "Must have 5 vehicles including yacht and jet")
+	assertTrue(#CollectionCatalog.CollectionOrder >= 10, "Must have at least 10 luxury collectibles")
+	for _, vid in ipairs(CollectionCatalog.VehicleOrder) do
+		local def = CollectionCatalog.Get(vid)
+		assertTrue(def ~= nil and def.Category == "Vehicle", "Invalid vehicle: " .. vid)
+		if def then
+			assertTrue(def.Cost > 0 and def.Valuation >= def.Cost, "Vehicle valuation check: " .. vid)
+		end
+	end
+	local val = CollectionCatalog.GetTotalValuation({ ev_city_coupe = true, founders_trophy = true })
+	assertEq(val, 4500)
+	local mult = CollectionCatalog.GetTotalRevenueMultiplier({ ev_city_coupe = true, founders_trophy = true })
+	assertTrue(math.abs(mult - 1.04) < 0.0001, "2% + 2% = 1.04x")
 end)
 
 print(string.format("\n=== TEST SUMMARY: %d passed, %d failed ===", passed, failed))

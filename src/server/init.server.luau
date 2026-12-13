@@ -19,6 +19,8 @@ local BuildingService = require(Services.BuildingService)
 local EmployeeService = require(Services.EmployeeService)
 local CustomerService = require(Services.CustomerService)
 local CityService = require(Services.CityService)
+local EmpireCollectionService = require(Services.CollectionService)
+local SocialService = require(Services.SocialService)
 
 -- 1. Initialize networking first so clients can bind immediately
 Remotes.InitServer()
@@ -106,6 +108,34 @@ Remotes.GetFunction(Remotes.Functions.UnlockDistrict).OnServerInvoke = function(
 	return CityService.UnlockDistrict(player, districtId)
 end
 
+Remotes.GetFunction(Remotes.Functions.BuyCollectible).OnServerInvoke = function(player: Player, itemId: any)
+	return EmpireCollectionService.BuyCollectible(player, itemId)
+end
+
+Remotes.GetFunction(Remotes.Functions.SpawnVehicle).OnServerInvoke = function(player: Player, vehicleId: any)
+	return EmpireCollectionService.SpawnVehicle(player, vehicleId)
+end
+
+Remotes.GetFunction(Remotes.Functions.DespawnVehicle).OnServerInvoke = function(player: Player)
+	return EmpireCollectionService.DespawnVehicle(player)
+end
+
+Remotes.GetFunction(Remotes.Functions.GetServerPlayers).OnServerInvoke = function(player: Player)
+	return SocialService.GetServerPlayers(player)
+end
+
+Remotes.GetFunction(Remotes.Functions.VisitPlayerPlot).OnServerInvoke = function(player: Player, targetUserId: any)
+	return SocialService.VisitPlayerPlot(player, targetUserId)
+end
+
+Remotes.GetFunction(Remotes.Functions.LikeShowcase).OnServerInvoke = function(player: Player, targetUserId: any)
+	return SocialService.LikeShowcase(player, targetUserId)
+end
+
+Remotes.GetFunction(Remotes.Functions.TogglePartner).OnServerInvoke = function(player: Player, targetUserId: any)
+	return SocialService.TogglePartner(player, targetUserId)
+end
+
 Remotes.GetEvent(Remotes.Events.TeleportToPlot).OnServerEvent:Connect(function(player: Player)
 	PlotService.TeleportPlayerToPlot(player)
 end)
@@ -145,12 +175,14 @@ local function onPlayerAdded(player: Player)
 	EconomyService.SendToast(
 		player,
 		"Welcome to BILLIONAIRE EMPIRE!",
-		"Found your first business, hire staff to boost satisfaction, and watch customers arrive!",
+		"Found businesses, hire staff, expand across 7 districts, and build your luxury empire!",
 		"info"
 	)
 end
 
 local function onPlayerRemoving(player: Player)
+	EmpireCollectionService.ClearPlayer(player)
+	SocialService.ClearPlayer(player)
 	CustomerService.ClearPlayer(player)
 	BuildingService.ClearPlayer(player)
 	PlotService.ReleasePlot(player)

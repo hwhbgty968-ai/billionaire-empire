@@ -9,8 +9,8 @@ local GameConfig = {}
 
 GameConfig.GameName = "BILLIONAIRE EMPIRE"
 GameConfig.Tagline = "START SMALL. THINK BIG. BUILD EVERYTHING."
-GameConfig.Version = "0.3.0-phase3"
-GameConfig.DataSchemaVersion = 3
+GameConfig.Version = "0.4.0-phase4"
+GameConfig.DataSchemaVersion = 4
 
 -- Visual design palette (RGB 0..255 for Color3.fromRGB)
 GameConfig.Palette = {
@@ -66,6 +66,11 @@ GameConfig.RateLimits = {
 	HireEmployee = 3,
 	TrainEmployee = 4,
 	FireEmployee = 4,
+	BuyCollectible = 3,
+	SpawnVehicle = 1,
+	VisitPlayerPlot = 2,
+	LikeShowcase = 2,
+	TogglePartner = 3,
 }
 
 -- Progression Ranks (based on Net Worth)
