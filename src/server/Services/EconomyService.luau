@@ -12,6 +12,7 @@ local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local BusinessCatalog = require(ReplicatedStorage.Shared.Config.BusinessCatalog)
 local UpgradeCatalog = require(ReplicatedStorage.Shared.Config.UpgradeCatalog)
 local EmployeeCatalog = require(ReplicatedStorage.Shared.Config.EmployeeCatalog)
+local DistrictCatalog = require(ReplicatedStorage.Shared.Config.DistrictCatalog)
 local DataTypes = require(ReplicatedStorage.Shared.Types.DataTypes)
 local Remotes = require(ReplicatedStorage.Shared.Network.Remotes)
 
@@ -48,6 +49,7 @@ function EconomyService.ComputeMetrics(data: PlayerData): {
 }
 	local upgradeMult = UpgradeCatalog.GetTotalMultiplier(data.Upgrades)
 	local upgradeValBonus = UpgradeCatalog.GetTotalValuationBonus(data.Upgrades)
+	local districtMult = DistrictCatalog.GetTotalRevenueMultiplier(data.UnlockedDistricts)
 
 	-- Employee productivity, satisfaction, and payroll
 	local employeeProdPct = 0
@@ -75,7 +77,7 @@ function EconomyService.ComputeMetrics(data: PlayerData): {
 	-- Satisfaction multiplier: 0.75x at 0%, 1.0x at 50%, 1.50x at 100%
 	local satisfactionMult = 0.75 + (customerSatisfaction / 100) * 0.75
 	local employeeMult = 1 + (employeeProdPct / 100)
-	local effectiveMult = upgradeMult * employeeMult * satisfactionMult
+	local effectiveMult = upgradeMult * districtMult * employeeMult * satisfactionMult
 
 	local revenuePerSec = 0
 	local businessExpensePerSec = 0
@@ -236,6 +238,7 @@ function EconomyService.GetSnapshot(player: Player): EconomySnapshot?
 		Businesses = data.Businesses,
 		Employees = data.Employees,
 		Upgrades = data.Upgrades,
+		UnlockedDistricts = data.UnlockedDistricts,
 		FavouriteBuildItems = data.FavouriteBuildItems,
 		StructureCount = #data.Structures,
 		PlaytimeSeconds = PlayerDataService.GetCurrentPlaytime(player),

@@ -14,6 +14,7 @@ local BuildPanel = require(script.Parent.Panels.BuildPanel)
 local BusinessPanel = require(script.Parent.Panels.BusinessPanel)
 local EmployeesPanel = require(script.Parent.Panels.EmployeesPanel)
 local UpgradePanel = require(script.Parent.Panels.UpgradePanel)
+local CityPanel = require(script.Parent.Panels.CityPanel)
 local ProfilePanel = require(script.Parent.Panels.ProfilePanel)
 
 local UIManager = {}
@@ -24,6 +25,7 @@ local NAV_ITEMS = {
 	{ Id = "Businesses", Label = "Businesses" },
 	{ Id = "Employees", Label = "Employees" },
 	{ Id = "Upgrades", Label = "Upgrades" },
+	{ Id = "City", Label = "City" },
 	{ Id = "Profile", Label = "Profile" },
 }
 
@@ -119,6 +121,7 @@ function UIManager.Init()
 	panels.Businesses = BusinessPanel.Create(contentHost)
 	panels.Employees = EmployeesPanel.Create(contentHost)
 	panels.Upgrades = UpgradePanel.Create(contentHost)
+	panels.City = CityPanel.Create(contentHost, closePanel)
 	panels.Profile = ProfilePanel.Create(contentHost)
 
 	for _, p in pairs(panels) do
@@ -126,7 +129,7 @@ function UIManager.Init()
 	end
 
 	-- Bottom Navigation Dock
-	local dock = Theme.CreateCard(screenGui, "NavDock", UDim2.new(0, 620, 0, 56), Theme.Colors.DeepNavy)
+	local dock = Theme.CreateCard(screenGui, "NavDock", UDim2.new(0, 680, 0, 56), Theme.Colors.DeepNavy)
 	dock.AnchorPoint = Vector2.new(0.5, 1)
 	dock.Position = UDim2.new(0.5, 0, 1, -14)
 	dock.BackgroundTransparency = 0.06
@@ -136,7 +139,7 @@ function UIManager.Init()
 	dockLayout.FillDirection = Enum.FillDirection.Horizontal
 	dockLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	dockLayout.VerticalAlignment = Enum.VerticalAlignment.Center
-	dockLayout.Padding = UDim.new(0, 8)
+	dockLayout.Padding = UDim.new(0, 6)
 	dockLayout.Parent = dock
 
 	for _, item in ipairs(NAV_ITEMS) do
@@ -144,10 +147,10 @@ function UIManager.Init()
 			Parent = dock,
 			Name = "Nav_" .. item.Id,
 			Text = item.Label,
-			Size = UDim2.fromOffset(92, 38),
+			Size = UDim2.fromOffset(88, 38),
 			Color = Theme.Colors.NavyElevated,
 			TextColor = Theme.Colors.CrispWhite,
-			TextSize = 13,
+			TextSize = 12,
 			OnClick = function()
 				openPanel(item.Id)
 			end,

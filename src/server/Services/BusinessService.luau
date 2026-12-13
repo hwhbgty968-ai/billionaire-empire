@@ -84,6 +84,10 @@ function BusinessService.FoundBusiness(player: Player, businessId: any): ActionR
 		return { Success = false, Message = "You already own " .. def.Name .. "." }
 	end
 
+	if not data.UnlockedDistricts[def.DistrictId] then
+		return { Success = false, Message = "Unlock the required city district in the City map first!" }
+	end
+
 	if not EconomyService.SpendCash(player, def.FoundCost) then
 		return { Success = false, Message = "Not enough cash to found " .. def.Name .. "." }
 	end

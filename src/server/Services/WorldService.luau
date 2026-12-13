@@ -286,6 +286,87 @@ function WorldService.Init(): { PlotSlot }
 		end
 	end
 
+	-- Outer City District Landmarks & Transport Plazas (6 expansion districts)
+	local DistrictCatalog = require(ReplicatedStorage.Shared.Config.DistrictCatalog)
+	local districtsFolder = Instance.new("Folder")
+	districtsFolder.Name = "CityDistricts"
+	districtsFolder.Parent = worldFolder
+
+	for _, districtId in ipairs(DistrictCatalog.Order) do
+		if districtId ~= "starter_district" then
+			local dDef = DistrictCatalog.Get(districtId)
+			if dDef then
+				local p = dDef.WorldPosition
+				local center = Vector3.new(p[1], p[2], p[3])
+				local accent = Color3.fromRGB(dDef.AccentColor[1], dDef.AccentColor[2], dDef.AccentColor[3])
+
+				local dFolder = Instance.new("Folder")
+				dFolder.Name = dDef.Name
+				dFolder.Parent = districtsFolder
+
+				-- Plaza foundation
+				createPart({
+					Name = "DistrictPlaza",
+					Size = Vector3.new(64, 1, 64),
+					Position = center + Vector3.new(0, -0.5, 0),
+					Color = Color3.fromRGB(18, 28, 48),
+					Material = Enum.Material.Marble,
+					Parent = dFolder,
+				})
+
+				-- Landmark Spire
+				local spire = createPart({
+					Name = "LandmarkSpire",
+					Size = Vector3.new(12, 42, 12),
+					Position = center + Vector3.new(0, 21, -8),
+					Color = Color3.fromRGB(11, 18, 33),
+					Parent = dFolder,
+				})
+				createPart({
+					Name = "SpireCrown",
+					Size = Vector3.new(13, 2, 13),
+					Position = center + Vector3.new(0, 42, -8),
+					Color = accent,
+					Material = Enum.Material.Neon,
+					Parent = dFolder,
+				})
+
+				-- District Billboard Sign
+				local bb = Instance.new("BillboardGui")
+				bb.Size = UDim2.fromOffset(260, 70)
+				bb.StudsOffset = Vector3.new(0, 26, 0)
+				bb.MaxDistance = 350
+				bb.Parent = spire
+
+				local lbl = Instance.new("TextLabel")
+				lbl.Size = UDim2.fromScale(1, 1)
+				lbl.BackgroundColor3 = Color3.fromRGB(11, 18, 33)
+				lbl.BackgroundTransparency = 0.15
+				lbl.Text = string.upper(dDef.Name) .. "\n" .. dDef.LandmarkName
+				lbl.TextColor3 = accent
+				lbl.Font = Enum.Font.GothamBold
+				lbl.TextSize = 15
+				lbl.Parent = bb
+
+				local corner = Instance.new("UICorner")
+				corner.CornerRadius = UDim.new(0, 10)
+				corner.Parent = lbl
+
+				-- Park greenery pads flanking the plaza
+				for _, sideX in ipairs({ -22, 22 }) do
+					createPart({
+						Name = "ParkLawn",
+						Size = Vector3.new(14, 0.8, 36),
+						Position = center + Vector3.new(sideX, 0.2, 4),
+						Color = Color3.fromRGB(16, 185, 129),
+						Material = Enum.Material.Grass,
+						Parent = dFolder,
+					})
+				end
+			end
+		end
+	end
+
 	return _plots
 end
 

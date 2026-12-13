@@ -15,6 +15,7 @@ Remotes.Events = {
 	StateUpdated = "StateUpdated", -- Server -> Client: full/partial EconomySnapshot
 	ToastNotification = "ToastNotification", -- Server -> Client: { Title, Message, Kind }
 	TeleportToPlot = "TeleportToPlot", -- Client -> Server
+	TeleportToDistrict = "TeleportToDistrict", -- Client -> Server: (districtId: string)
 	ToggleFavourite = "ToggleFavourite", -- Client -> Server: (itemId: string)
 }
 
@@ -28,9 +29,11 @@ Remotes.Functions = {
 	DeleteStructure = "DeleteStructure", -- Client -> Server: (uid) -> ActionResult
 	UndoBuild = "UndoBuild", -- Client -> Server -> ActionResult
 	RedoBuild = "RedoBuild", -- Client -> Server -> ActionResult
+	ApplyTemplate = "ApplyTemplate", -- Client -> Server: (templateId: string) -> ActionResult
 	HireEmployee = "HireEmployee", -- Client -> Server: (roleId: string) -> ActionResult
 	TrainEmployee = "TrainEmployee", -- Client -> Server: (uid: string) -> ActionResult
 	FireEmployee = "FireEmployee", -- Client -> Server: (uid: string) -> ActionResult
+	UnlockDistrict = "UnlockDistrict", -- Client -> Server: (districtId: string) -> ActionResult
 }
 
 function Remotes.InitServer(): Folder

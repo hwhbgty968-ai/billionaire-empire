@@ -531,4 +531,89 @@ function BuildingService.ToggleFavourite(player: Player, itemId: any)
 	EconomyService.BroadcastState(player)
 end
 
+function BuildingService.ApplyTemplate(player: Player, templateId: any): ActionResult
+	if not SecurityService.CheckRateLimit(player, "ApplyTemplate") then
+		return { Success = false, Message = "Please wait before applying another template." }
+	end
+	if not SecurityService.IsValidString(templateId, 64) then
+		return { Success = false, Message = "Invalid template ID." }
+	end
+
+	local BuildTemplates = require(ReplicatedStorage.Shared.Config.BuildTemplates)
+	local tpl = BuildTemplates.Get(templateId)
+	if not tpl then
+		return { Success = false, Message = "Template not found." }
+	end
+
+	local data = PlayerDataService.GetData(player)
+	local slot = PlotService.GetPlayerPlot(player)
+	if not data or not slot then
+		return { Success = false, Message = "Your plot is not ready." }
+	end
+
+	if (#data.Structures + #tpl.Parts) > GameConfig.Plots.MaxStructuresPerPlot then
+		return { Success = false, Message = "Not enough structure capacity left on your plot." }
+	end
+
+	local totalCost = BuildTemplates.GetTotalCost(tpl)
+	if not EconomyService.CanAfford(player, totalCost) then
+		return { Success = false, Message = "Not enough cash for " .. tpl.Name .. "." }
+	end
+
+	-- Validate every part fits inside plot bounds and outside owned business footprints
+	for _, part in ipairs(tpl.Parts) do
+		local def = BuildCatalog.Get(part.ItemId)
+		if not def then
+			return { Success = false, Message = "Template contains invalid item." }
+		end
+		if
+			not GridMath.IsInsidePlotBounds(
+				part.X,
+				part.Y,
+				part.Z,
+				def.SizeX,
+				def.SizeY,
+				def.SizeZ,
+				part.RotationY,
+				GameConfig.Plots.SizeX,
+				GameConfig.Plots.SizeZ,
+				GameConfig.Plots.MaxBuildHeight
+			)
+		then
+			return { Success = false, Message = "Template exceeds plot bounds." }
+		end
+		if overlapsOwnedBusiness(data.Businesses, part.X, part.Y, part.Z, def.SizeX, def.SizeY, def.SizeZ, part.RotationY) then
+			return { Success = false, Message = "Template overlaps an owned business building." }
+		end
+	end
+
+	if not EconomyService.SpendCash(player, totalCost) then
+		return { Success = false, Message = "Not enough cash." }
+	end
+
+	for _, part in ipairs(tpl.Parts) do
+		local def = BuildCatalog.Get(part.ItemId)
+		if def then
+			local save: StructureSave = {
+				Uid = HttpService:GenerateGUID(false),
+				ItemId = def.Id,
+				X = part.X,
+				Y = part.Y,
+				Z = part.Z,
+				RotationY = GridMath.NormalizeRotation(part.RotationY),
+				CostPaid = def.Cost,
+			}
+			table.insert(data.Structures, save)
+			spawnStructureModel(player, save)
+		end
+	end
+
+	PlayerDataService.MarkDirty(player)
+	EconomyService.SyncLeaderstats(player)
+	EconomyService.BroadcastState(player)
+	EconomyService.SendToast(player, "Template Built!", tpl.Name .. " has been constructed on your plot!", "success")
+
+	return { Success = true, Message = "Constructed " .. tpl.Name }
+end
+
 return BuildingService

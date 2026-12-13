@@ -11,6 +11,8 @@ local BusinessCatalog = require("../src/shared/Config/BusinessCatalog")
 local BuildCatalog = require("../src/shared/Config/BuildCatalog")
 local UpgradeCatalog = require("../src/shared/Config/UpgradeCatalog")
 local EmployeeCatalog = require("../src/shared/Config/EmployeeCatalog")
+local DistrictCatalog = require("../src/shared/Config/DistrictCatalog")
+local BuildTemplates = require("../src/shared/Config/BuildTemplates")
 local Formatters = require("../src/shared/Utils/Formatters")
 local GridMath = require("../src/shared/Utils/GridMath")
 local Signal = require("../src/shared/Utils/Signal")
@@ -198,6 +200,64 @@ test("UpgradeCatalog includes Phase 2 workforce and customer upgrades", function
 	assertTrue(UpgradeCatalog.Get("loyalty_app") ~= nil)
 	assertTrue(UpgradeCatalog.Get("staff_academy") ~= nil)
 	assertTrue(UpgradeCatalog.Get("express_checkout") ~= nil)
+end)
+
+-- 6. Phase 3 Industries, Districts & Templates tests
+test("BusinessCatalog covers all 8 required industries and maps to valid districts", function()
+	local requiredIndustries = {
+		"Retail", "Food & Restaurants", "Entertainment", "Technology",
+		"Real Estate", "Transport", "Hotels & Hospitality", "Manufacturing",
+	}
+	local found: { [string]: boolean } = {}
+	for _, id in ipairs(BusinessCatalog.Order) do
+		local def = BusinessCatalog.Get(id)
+		assertTrue(def ~= nil, "Missing business: " .. id)
+		if def then
+			found[def.Industry] = true
+			assertTrue(DistrictCatalog.Get(def.DistrictId) ~= nil, "Invalid DistrictId on " .. id)
+		end
+	end
+	for _, ind in ipairs(requiredIndustries) do
+		assertTrue(found[ind] == true, "Missing industry coverage: " .. ind)
+	end
+end)
+
+test("DistrictCatalog defines all 7 districts with stacking revenue multipliers", function()
+	assertEq(#DistrictCatalog.Order, 7, "Must have exactly 7 city districts")
+	assertEq(DistrictCatalog.GetTotalRevenueMultiplier({ starter_district = true }), 1)
+	local mult = DistrictCatalog.GetTotalRevenueMultiplier({
+		starter_district = true,
+		commercial_district = true,
+		industrial_district = true,
+	})
+	assertTrue(math.abs(mult - 1.25) < 0.0001, "Commercial (+10%) + Industrial (+15%) = 1.25x")
+end)
+
+test("BuildCatalog has 20 items and BuildTemplates parts fit strictly inside plot bounds", function()
+	assertEq(#BuildCatalog.Order, 20, "BuildCatalog should have 20 items")
+	assertTrue(#BuildTemplates.Order >= 3, "Should have at least 3 building templates")
+	for _, tplId in ipairs(BuildTemplates.Order) do
+		local tpl = BuildTemplates.Get(tplId)
+		assertTrue(tpl ~= nil, "Missing template: " .. tplId)
+		if tpl then
+			assertTrue(BuildTemplates.GetTotalCost(tpl) > 0, "Template cost must be positive")
+			for _, part in ipairs(tpl.Parts) do
+				local def = BuildCatalog.Get(part.ItemId)
+				assertTrue(def ~= nil, "Template references invalid item: " .. part.ItemId)
+				if def then
+					assertTrue(
+						GridMath.IsInsidePlotBounds(
+							part.X, part.Y, part.Z,
+							def.SizeX, def.SizeY, def.SizeZ,
+							part.RotationY,
+							GameConfig.Plots.SizeX, GameConfig.Plots.SizeZ, GameConfig.Plots.MaxBuildHeight
+						),
+						"Template part out of bounds: " .. tplId .. "/" .. part.ItemId
+					)
+				end
+			end
+		end
+	end
 end)
 
 print(string.format("\n=== TEST SUMMARY: %d passed, %d failed ===", passed, failed))
