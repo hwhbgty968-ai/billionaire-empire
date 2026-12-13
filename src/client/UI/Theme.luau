@@ -31,7 +31,7 @@ Theme.Colors = {
 
 Theme.Fonts = {
 	Heading = Enum.Font.GothamBold,
-	Subheading = Enum.Font.GothamSemibold,
+	Subheading = Enum.Font.GothamMedium,
 	Body = Enum.Font.Gotham,
 	Mono = Enum.Font.RobotoMono,
 }

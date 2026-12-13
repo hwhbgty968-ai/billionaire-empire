@@ -484,7 +484,7 @@ function StructureBuilder.BuildBusinessModel(
 	incomeLbl.BackgroundTransparency = 1
 	incomeLbl.Text = Formatters.CurrencyPerSec(revenuePerSec) .. " Revenue"
 	incomeLbl.TextColor3 = Color3.fromRGB(16, 185, 129)
-	incomeLbl.Font = Enum.Font.GothamSemibold
+	incomeLbl.Font = Enum.Font.GothamMedium
 	incomeLbl.TextSize = 13
 	incomeLbl.Parent = bg
 

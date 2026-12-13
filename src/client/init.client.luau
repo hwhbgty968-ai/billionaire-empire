@@ -4,6 +4,9 @@
 	Client bootstrap for BILLIONAIRE EMPIRE.
 ]]
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+ReplicatedStorage:WaitForChild("Shared", 30)
+
 local ClientState = require(script.State.ClientState)
 local AudioController = require(script.Controllers.AudioController)
 local BuildController = require(script.Controllers.BuildController)
