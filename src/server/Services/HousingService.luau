@@ -20,8 +20,8 @@ type ActionResult = DataTypes.ActionResult
 
 local HousingService = {}
 
-function HousingService.TeleportToHome(player: Player): boolean
-	if not SecurityService.CheckRateLimit(player, "TeleportToHome") then
+function HousingService.TeleportToHome(player: Player, bypassRateLimit: boolean?): boolean
+	if not bypassRateLimit and not SecurityService.CheckRateLimit(player, "TeleportToHome") then
 		return false
 	end
 	local data = PlayerDataService.GetData(player)
@@ -33,11 +33,20 @@ function HousingService.TeleportToHome(player: Player): boolean
 		return false
 	end
 	local char = player.Character
-	local hrp = if char then char:FindFirstChild("HumanoidRootPart") else nil
+	if not char then
+		return false
+	end
+	local hrp = char:FindFirstChild("HumanoidRootPart") or char:WaitForChild("HumanoidRootPart", 5)
 	if hrp and hrp:IsA("BasePart") then
 		local p = def.SpawnPosition
-		hrp.CFrame = CFrame.new(Vector3.new(p[1], p[2], p[3]))
-		return true
+		local targetPos = Vector3.new(p[1], p[2] + 1.5, p[3])
+		pcall(function()
+			player:RequestStreamAroundAsync(targetPos)
+		end)
+		if char.Parent then
+			char:PivotTo(CFrame.new(targetPos))
+			return true
+		end
 	end
 	return false
 end

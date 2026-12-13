@@ -239,21 +239,28 @@ local function onPlayerAdded(player: Player)
 
 	-- New AVERON players with no businesses yet start at their Starter Apartment; returning business owners spawn on their plot
 	local hasBusiness = next(data.Businesses) ~= nil
-	local function placeOnSpawn()
+	local function placeOnSpawn(character: Model?)
+		if not character then
+			return
+		end
+		character:WaitForChild("HumanoidRootPart", 5)
+		task.wait(0.35)
+		if not player.Parent or player.Character ~= character then
+			return
+		end
 		if hasBusiness then
-			PlotService.TeleportPlayerToPlot(player)
+			PlotService.TeleportPlayerToPlot(player, true)
 		else
-			HousingService.TeleportToHome(player)
+			HousingService.TeleportToHome(player, true)
 		end
 	end
 
-	player.CharacterAdded:Connect(function()
-		task.wait(0.25)
-		placeOnSpawn()
+	player.CharacterAdded:Connect(function(character: Model)
+		task.spawn(placeOnSpawn, character)
 	end)
 
 	if player.Character then
-		task.defer(placeOnSpawn)
+		task.spawn(placeOnSpawn, player.Character)
 	end
 
 	EconomyService.BroadcastState(player)
