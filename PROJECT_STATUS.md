@@ -1,25 +1,34 @@
-# PROJECT STATUS — BILLIONAIRE EMPIRE
+# PROJECT STATUS — AVERON (EVOLVING FROM BILLIONAIRE EMPIRE)
 
 **Last Updated:** 2026-12-13  
-**Current Version:** `1.0.0-rc1`  
-**Schema Version:** `v6`  
-**Status:** All 8 Phases Implemented — Ready for Roblox Studio Playtest & Owner Product ID Approval
+**Programme Stage:** **Prompt 1 of 5 Complete** — Master Vision, Technical Architecture & 10-Phase Roadmap Ready for Owner Approval  
+**Repository:** `https://github.com/hwhbgty968-ai/billionaire-empire` *(not renamed without owner approval)*  
+**Baseline Code Version:** `1.0.0-rc1` (Schema `v6`, 53 Luau files, 11,177 lines, 22/22 unit tests passing, Rojo live sync verified)
 
-## Phase Completion Table
+---
 
-| Phase | Scope | Status |
+## 1. Five-Prompt Programme Tracker
+
+| Stage | Scope | Status |
 |---|---|---|
-| **Phase 1** | Project setup, GitHub integration, Starter District, plots, economy, starter businesses, construction, core UI | **Completed** |
-| **Phase 2** | 8 Employee roles, pooled NPC Customers, Customer Satisfaction, payroll, footprint protection, `Employees` UI | **Completed** |
-| **Phase 3** | All 8 industries (11 businesses), 20 build items + 3 templates, 7 city districts + 3D landmarks, `City` UI | **Completed** |
-| **Phase 4** | Multiplayer `SocialService` (tours, likes, partnerships), drivable 3D Vehicles, Luxury Collectibles, `Vehicles`/`Collections` UI | **Completed** |
-| **Phase 5** | Quests, non-punishing Daily Rewards, Prestige, 6 World Events, Dynamic Market, Day/Night, Leaderboards, Photo Mode, `Quests` UI | **Completed** |
-| **Phase 6** | Fair optional `PurchaseService` (`ProcessReceipt` idempotency, placeholder IDs `0`), `Shop` UI (all 11 nav tabs complete) | **Completed** |
-| **Phase 7** | `AudioController` (`M` mute), smooth `TweenService` UI animations, Secret Exploration Area (`Founders Sky Vault`) | **Completed** |
-| **Phase 8** | 53-file Luau compile check, 22-test QA suite (geometry overlap & rate-limit audits), Rojo `.rbxl` build, final docs | **Completed** |
+| **Prompt 1 of 5** | AVERON Master Vision, Existing Project Audit, Technical Architecture, Dependency Map, 10-Phase Roadmap, QA & Security Plans | **Complete (Awaiting Owner Approval)** |
+| **Prompt 2 of 5** | Major implementation wave 1 *(gated on owner approval of Master Plan)* | Pending Approval |
+| **Prompt 3 of 5** | Major implementation wave 2 | Planned |
+| **Prompt 4 of 5** | Major implementation wave 3 | Planned |
+| **Prompt 5 of 5** | Final polish, security/performance QA & release preparation | Planned |
 
-## Pre-Publish Owner Checklist
-1. Open `build/billionaire-empire.rbxl` in Roblox Studio and run Play Solo + 2-player Local Server verification.
-2. Enable **Studio Access to API Services** in Game Settings to test live `DataStoreService` & `OrderedDataStore`.
-3. (Optional) Create GamePasses & Developer Products in Creator Hub and replace the `0` placeholder `AssetId` values in `src/shared/Config/MonetisationCatalog.luau`.
-4. Publish to Roblox when ready (never published automatically).
+## 2. Deliverable Documentation Inventory (All 9 Required Files Aligned)
+1. [AVERON_MASTER_VISION.md](AVERON_MASTER_VISION.md)
+2. [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md)
+3. [TECHNICAL_ARCHITECTURE.md](TECHNICAL_ARCHITECTURE.md)
+4. [SYSTEM_DEPENDENCY_MAP.md](SYSTEM_DEPENDENCY_MAP.md)
+5. [EXISTING_PROJECT_AUDIT.md](EXISTING_PROJECT_AUDIT.md)
+6. [TESTING_AND_QUALITY_PLAN.md](TESTING_AND_QUALITY_PLAN.md)
+7. [PERFORMANCE_AND_SECURITY_PLAN.md](PERFORMANCE_AND_SECURITY_PLAN.md)
+8. [KNOWN_ISSUES.md](KNOWN_ISSUES.md)
+9. [PROJECT_STATUS.md](PROJECT_STATUS.md)
+
+## 3. Active Development Rules
+- Zero code changes made during Prompt 1 planning stage (`src/` and `build/billionaire-empire.rbxl` preserved untouched).
+- Live Rojo workflow (`scripts/Start-Rojo-Sync.command`) preserved intact.
+- No publishing, no Robux spending, no paid dependencies, no repository rename without explicit owner approval.
