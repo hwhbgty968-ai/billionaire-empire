@@ -34,6 +34,13 @@ Remotes.Functions = {
 	TrainEmployee = "TrainEmployee", -- Client -> Server: (uid: string) -> ActionResult
 	FireEmployee = "FireEmployee", -- Client -> Server: (uid: string) -> ActionResult
 	UnlockDistrict = "UnlockDistrict", -- Client -> Server: (districtId: string) -> ActionResult
+	BuyCollectible = "BuyCollectible", -- Client -> Server: (itemId: string) -> ActionResult
+	SpawnVehicle = "SpawnVehicle", -- Client -> Server: (vehicleId: string) -> ActionResult
+	DespawnVehicle = "DespawnVehicle", -- Client -> Server -> ActionResult
+	GetServerPlayers = "GetServerPlayers", -- Client -> Server -> { PlayerSummary }
+	VisitPlayerPlot = "VisitPlayerPlot", -- Client -> Server: (targetUserId: number) -> ActionResult
+	LikeShowcase = "LikeShowcase", -- Client -> Server: (targetUserId: number) -> ActionResult
+	TogglePartner = "TogglePartner", -- Client -> Server: (targetUserId: number) -> ActionResult
 }
 
 function Remotes.InitServer(): Folder

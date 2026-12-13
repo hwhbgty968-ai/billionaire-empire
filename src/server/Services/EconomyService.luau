@@ -13,6 +13,7 @@ local BusinessCatalog = require(ReplicatedStorage.Shared.Config.BusinessCatalog)
 local UpgradeCatalog = require(ReplicatedStorage.Shared.Config.UpgradeCatalog)
 local EmployeeCatalog = require(ReplicatedStorage.Shared.Config.EmployeeCatalog)
 local DistrictCatalog = require(ReplicatedStorage.Shared.Config.DistrictCatalog)
+local CollectionCatalog = require(ReplicatedStorage.Shared.Config.CollectionCatalog)
 local DataTypes = require(ReplicatedStorage.Shared.Types.DataTypes)
 local Remotes = require(ReplicatedStorage.Shared.Network.Remotes)
 
@@ -50,6 +51,8 @@ function EconomyService.ComputeMetrics(data: PlayerData): {
 	local upgradeMult = UpgradeCatalog.GetTotalMultiplier(data.Upgrades)
 	local upgradeValBonus = UpgradeCatalog.GetTotalValuationBonus(data.Upgrades)
 	local districtMult = DistrictCatalog.GetTotalRevenueMultiplier(data.UnlockedDistricts)
+	local collectionMult = CollectionCatalog.GetTotalRevenueMultiplier(data.Collectibles)
+	local collectionVal = CollectionCatalog.GetTotalValuation(data.Collectibles)
 
 	-- Employee productivity, satisfaction, and payroll
 	local employeeProdPct = 0
@@ -77,7 +80,7 @@ function EconomyService.ComputeMetrics(data: PlayerData): {
 	-- Satisfaction multiplier: 0.75x at 0%, 1.0x at 50%, 1.50x at 100%
 	local satisfactionMult = 0.75 + (customerSatisfaction / 100) * 0.75
 	local employeeMult = 1 + (employeeProdPct / 100)
-	local effectiveMult = upgradeMult * districtMult * employeeMult * satisfactionMult
+	local effectiveMult = upgradeMult * districtMult * collectionMult * employeeMult * satisfactionMult
 
 	local revenuePerSec = 0
 	local businessExpensePerSec = 0
@@ -92,7 +95,7 @@ function EconomyService.ComputeMetrics(data: PlayerData): {
 		end
 	end
 
-	local assetValuation = upgradeValBonus
+	local assetValuation = upgradeValBonus + collectionVal
 	for _, s in ipairs(data.Structures) do
 		assetValuation += s.CostPaid
 	end
@@ -231,6 +234,7 @@ function EconomyService.GetSnapshot(player: Player): EconomySnapshot?
 		EmployeeProductivityPct = metrics.EmployeeProductivityPct,
 		CustomerSatisfaction = metrics.CustomerSatisfaction,
 		CustomersServed = data.CustomersServed,
+		ShowcaseLikes = data.ShowcaseLikes,
 		RankId = metrics.RankId,
 		RankName = metrics.RankName,
 		NextRankName = metrics.NextRankName,
@@ -239,6 +243,7 @@ function EconomyService.GetSnapshot(player: Player): EconomySnapshot?
 		Employees = data.Employees,
 		Upgrades = data.Upgrades,
 		UnlockedDistricts = data.UnlockedDistricts,
+		Collectibles = data.Collectibles,
 		FavouriteBuildItems = data.FavouriteBuildItems,
 		StructureCount = #data.Structures,
 		PlaytimeSeconds = PlayerDataService.GetCurrentPlaytime(player),

@@ -16,6 +16,7 @@ local BuildCatalog = require(ReplicatedStorage.Shared.Config.BuildCatalog)
 local UpgradeCatalog = require(ReplicatedStorage.Shared.Config.UpgradeCatalog)
 local EmployeeCatalog = require(ReplicatedStorage.Shared.Config.EmployeeCatalog)
 local DistrictCatalog = require(ReplicatedStorage.Shared.Config.DistrictCatalog)
+local CollectionCatalog = require(ReplicatedStorage.Shared.Config.CollectionCatalog)
 local DataTypes = require(ReplicatedStorage.Shared.Types.DataTypes)
 
 type PlayerData = DataTypes.PlayerData
@@ -55,6 +56,8 @@ function PlayerDataService.CreateDefaultData(): PlayerData
 		UnlockedDistricts = {
 			starter_district = true,
 		},
+		Collectibles = {},
+		ShowcaseLikes = 0,
 		FavouriteBuildItems = {},
 		CreatedAt = now,
 		LastSavedAt = now,
@@ -179,6 +182,18 @@ function PlayerDataService.MigrateAndValidate(raw: any): PlayerData
 				data.UnlockedDistricts[districtId] = true
 			end
 		end
+	end
+
+	-- Validate collectibles & showcase likes (v3 -> v4)
+	if type(raw.Collectibles) == "table" then
+		for itemId, owned in pairs(raw.Collectibles) do
+			if type(itemId) == "string" and owned == true and CollectionCatalog.Get(itemId) then
+				data.Collectibles[itemId] = true
+			end
+		end
+	end
+	if isFiniteNumber(raw.ShowcaseLikes) and raw.ShowcaseLikes >= 0 then
+		data.ShowcaseLikes = math.floor(raw.ShowcaseLikes)
 	end
 
 	-- Validate favourites
