@@ -22,6 +22,9 @@ local Remotes = require(ReplicatedStorage.Shared.Network.Remotes)
 local DataTypes = require(ReplicatedStorage.Shared.Types.DataTypes)
 
 local Theme = require(script.Parent.Theme)
+local StockExchangeApp = require(script.Parent.PhoneApps.StockExchangeApp)
+local BusinessOpsApp = require(script.Parent.PhoneApps.BusinessOpsApp)
+local RelationshipsApp = require(script.Parent.PhoneApps.RelationshipsApp)
 local AudioController = require(script.Parent.Parent.Controllers.AudioController)
 local ClientState = require(script.Parent.Parent.State.ClientState)
 
@@ -173,6 +176,9 @@ function SmartphoneUI.Mount(screenGui: ScreenGui, onOpenMainPanel: (string) -> (
 				{ Name = "Housing", Color = Theme.Colors.ElectricBlue, Action = function() openApp("Housing") end },
 				{ Name = "Careers", Color = Theme.Colors.Gold, Action = function() openApp("Careers") end },
 				{ Name = "Hustles", Color = Theme.Colors.SubtlePurple, Action = function() openApp("Hustles") end },
+				{ Name = "Stocks", Color = Theme.Colors.Gold, Action = function() openApp("Stocks") end },
+				{ Name = "Biz Ops", Color = Theme.Colors.EmeraldGreen, Action = function() openApp("Biz Ops") end },
+				{ Name = "Family", Color = Theme.Colors.ElectricBlue, Action = function() openApp("Family") end },
 				{ Name = "GPS", Color = Theme.Colors.ElectricBlue, Action = function() openApp("GPS") end },
 				{ Name = "Business", Color = Theme.Colors.Gold, Action = function() onOpenMainPanel("Businesses") end },
 				{ Name = "Build", Color = Theme.Colors.EmeraldGreen, Action = function() onOpenMainPanel("Build") end },
@@ -625,15 +631,71 @@ function SmartphoneUI.Mount(screenGui: ScreenGui, onOpenMainPanel: (string) -> (
 					btn.LayoutOrder = idx + 10
 				end
 			end
+		elseif activeApp == "Stocks" then
+			local function renderStocks(ticker: string?)
+				task.spawn(function()
+					StockExchangeApp.Render(body, ticker, renderStocks)
+				end)
+			end
+			renderStocks(nil)
+		elseif activeApp == "Biz Ops" then
+			local function renderOps()
+				task.spawn(function()
+					BusinessOpsApp.Render(body, renderOps)
+				end)
+			end
+			renderOps()
+		elseif activeApp == "Family" then
+			local function renderFamily(npcId: string?)
+				task.spawn(function()
+					RelationshipsApp.Render(body, npcId, renderFamily, nil)
+				end)
+			end
+			renderFamily(nil)
 		end
 	end
 
 	ClientState.Changed:Connect(function(snap)
-		if phone.Visible then
+		balanceMini.Text = "Bank: " .. Formatters.Currency(snap.BankBalance or 0)
+		-- Avoid re-invoking on-demand RemoteFunction apps on every 1s HUD tick
+		if phone.Visible and activeApp ~= "Stocks" and activeApp ~= "Biz Ops" and activeApp ~= "Family" then
 			renderApp(snap)
-		else
-			balanceMini.Text = "Bank: " .. Formatters.Currency(snap.BankBalance or 0)
 		end
+	end)
+
+	-- Live 15s ASX tick refresh when Stocks app is open
+	Remotes.GetEvent(Remotes.Events.StockMarketUpdated).OnClientEvent:Connect(function()
+		if phone.Visible and activeApp == "Stocks" then
+			renderApp(ClientState.Get())
+		end
+	end)
+
+	-- Live Business Challenge alert refresh when Biz Ops app is open
+	Remotes.GetEvent(Remotes.Events.BusinessChallengeAlert).OnClientEvent:Connect(function()
+		if phone.Visible and activeApp == "Biz Ops" then
+			renderApp(ClientState.Get())
+		end
+	end)
+
+	-- In-world NPC ProximityPrompt -> opens Smartphone directly to that NPC!
+	Remotes.GetEvent(Remotes.Events.NpcPromptInteract).OnClientEvent:Connect(function(npcId: string)
+		AudioController.Play("click")
+		phone.Visible = true
+		activeApp = "Family"
+		backBtn.Visible = true
+		appTitle.Position = UDim2.fromOffset(74, 0)
+		appTitle.Text = "Family"
+		clearBody()
+		local list = Instance.new("UIListLayout")
+		list.SortOrder = Enum.SortOrder.LayoutOrder
+		list.Padding = UDim.new(0, 8)
+		list.Parent = body
+		local function renderFamily(selectedId: string?)
+			task.spawn(function()
+				RelationshipsApp.Render(body, selectedId, renderFamily, nil)
+			end)
+		end
+		renderFamily(npcId)
 	end)
 
 	local function toggle()

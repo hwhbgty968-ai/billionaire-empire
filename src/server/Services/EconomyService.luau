@@ -17,6 +17,7 @@ local DistrictCatalog = require(ReplicatedStorage.Shared.Config.DistrictCatalog)
 local CollectionCatalog = require(ReplicatedStorage.Shared.Config.CollectionCatalog)
 local QuestCatalog = require(ReplicatedStorage.Shared.Config.QuestCatalog)
 local HousingCatalog = require(ReplicatedStorage.Shared.Config.HousingCatalog)
+local NpcCatalog = require(ReplicatedStorage.Shared.Config.NpcCatalog)
 local DataTypes = require(ReplicatedStorage.Shared.Types.DataTypes)
 local Remotes = require(ReplicatedStorage.Shared.Network.Remotes)
 
@@ -31,6 +32,9 @@ local EconomyService = {}
 
 local _getPlotMeta: ((Player) -> (number?, { number }?))? = nil
 local _getWorldModifiers: (() -> (string?, number, number))? = nil
+local _getPortfolioValuation: ((PlayerData) -> number)? = nil
+local _getBusinessOpsModifiers: ((PlayerData, string) -> (number, number, number))? = nil -- revMult, expMult, valMult
+local _getActiveChallenge: ((Player) -> (string?, string?, string?))? = nil -- challengeId, title, businessId
 
 function EconomyService.SetPlotMetaProvider(fn: (Player) -> (number?, { number }?))
 	_getPlotMeta = fn
@@ -40,6 +44,18 @@ function EconomyService.SetWorldModifierProvider(fn: () -> (string?, number, num
 	_getWorldModifiers = fn
 end
 
+function EconomyService.SetPortfolioValuationProvider(fn: (PlayerData) -> number)
+	_getPortfolioValuation = fn
+end
+
+function EconomyService.SetBusinessOpsProvider(fn: (PlayerData, string) -> (number, number, number))
+	_getBusinessOpsModifiers = fn
+end
+
+function EconomyService.SetActiveChallengeProvider(fn: (Player) -> (string?, string?, string?))
+	_getActiveChallenge = fn
+end
+
 function EconomyService.ComputeMetrics(data: PlayerData): {
 	RevenuePerSec: number,
 	ExpensePerSec: number,
@@ -47,6 +63,7 @@ function EconomyService.ComputeMetrics(data: PlayerData): {
 	ProfitPerSec: number,
 	BusinessValuation: number,
 	AssetValuation: number,
+	StockPortfolioValue: number,
 	EmployeeProductivityPct: number,
 	CustomerSatisfaction: number,
 	EffectiveRevenueMultiplier: number,
@@ -116,9 +133,13 @@ function EconomyService.ComputeMetrics(data: PlayerData): {
 	for businessId, bSave in pairs(data.Businesses) do
 		local def = BusinessCatalog.Get(businessId)
 		if def then
-			revenuePerSec += BusinessCatalog.GetRevenuePerSec(def, bSave.Level, effectiveMult)
-			businessExpensePerSec += BusinessCatalog.GetExpensePerSec(def, bSave.Level)
-			businessValuation += BusinessCatalog.GetValuation(def, bSave.Level)
+			local opsRevMult, opsExpMult, opsValMult = 1.0, 1.0, 1.0
+			if _getBusinessOpsModifiers then
+				opsRevMult, opsExpMult, opsValMult = _getBusinessOpsModifiers(data, businessId)
+			end
+			revenuePerSec += BusinessCatalog.GetRevenuePerSec(def, bSave.Level, effectiveMult * opsRevMult)
+			businessExpensePerSec += BusinessCatalog.GetExpensePerSec(def, bSave.Level) * opsExpMult
+			businessValuation += math.floor(BusinessCatalog.GetValuation(def, bSave.Level) * opsValMult + 0.5)
 		end
 	end
 
@@ -139,10 +160,12 @@ function EconomyService.ComputeMetrics(data: PlayerData): {
 		assetValuation += s.CostPaid
 	end
 
+	local stockPortfolioValue = if _getPortfolioValuation then _getPortfolioValuation(data) else 0
+
 	local totalExpensePerSec = businessExpensePerSec + payrollPerSec
 	local profitPerSec = revenuePerSec - totalExpensePerSec
 	local bankBal = data.BankBalance or 0
-	local netWorth = math.floor(data.Cash + bankBal + businessValuation + assetValuation + 0.5)
+	local netWorth = math.floor(data.Cash + bankBal + businessValuation + assetValuation + stockPortfolioValue + 0.5)
 	local currentRank, nextRank = GameConfig.GetRankForNetWorth(netWorth)
 
 	return {
@@ -152,6 +175,7 @@ function EconomyService.ComputeMetrics(data: PlayerData): {
 		ProfitPerSec = math.floor(profitPerSec * 10 + 0.5) / 10,
 		BusinessValuation = businessValuation,
 		AssetValuation = assetValuation,
+		StockPortfolioValue = stockPortfolioValue,
 		EmployeeProductivityPct = math.floor(employeeProdPct * 10 + 0.5) / 10,
 		CustomerSatisfaction = customerSatisfaction,
 		EffectiveRevenueMultiplier = effectiveMult,
@@ -279,6 +303,25 @@ function EconomyService.GetSnapshot(player: Player): EconomySnapshot?
 		end
 	end
 
+	local spouseName: string? = nil
+	local familyCount = 0
+	local householdHappiness = 75
+	if data.Household then
+		if data.Household.SpouseNpcId then
+			local spDef = NpcCatalog.Get(data.Household.SpouseNpcId)
+			spouseName = if spDef then spDef.Name else nil
+		end
+		familyCount = if data.Household.FamilyMembers then #data.Household.FamilyMembers else 0
+		householdHappiness = data.Household.Happiness or 75
+	end
+
+	local challengeId: string? = nil
+	local challengeTitle: string? = nil
+	local challengeBizId: string? = nil
+	if _getActiveChallenge then
+		challengeId, challengeTitle, challengeBizId = _getActiveChallenge(player)
+	end
+
 	return {
 		Cash = math.floor(data.Cash * 100 + 0.5) / 100,
 		BankBalance = math.floor((data.BankBalance or 0) * 100 + 0.5) / 100,
@@ -290,6 +333,7 @@ function EconomyService.GetSnapshot(player: Player): EconomySnapshot?
 		ProfitPerSec = metrics.ProfitPerSec,
 		BusinessValuation = metrics.BusinessValuation,
 		AssetValuation = metrics.AssetValuation,
+		StockPortfolioValue = metrics.StockPortfolioValue,
 		EmployeeProductivityPct = metrics.EmployeeProductivityPct,
 		CustomerSatisfaction = metrics.CustomerSatisfaction,
 		CustomersServed = data.CustomersServed,
@@ -318,6 +362,12 @@ function EconomyService.GetSnapshot(player: Player): EconomySnapshot?
 		ActiveCareerId = data.ActiveCareerId,
 		CareerProgress = data.CareerProgress,
 		SideHustles = data.SideHustles,
+		SpouseName = spouseName,
+		FamilyCount = familyCount,
+		HouseholdHappiness = householdHappiness,
+		ActiveChallengeTitle = challengeTitle,
+		ActiveChallengeId = challengeId,
+		ActiveChallengeBusinessId = challengeBizId,
 		StructureCount = #data.Structures,
 		PlaytimeSeconds = PlayerDataService.GetCurrentPlaytime(player),
 		PlotIndex = plotIndex,

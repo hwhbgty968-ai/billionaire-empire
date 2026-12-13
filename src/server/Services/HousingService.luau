@@ -10,6 +10,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local HousingCatalog = require(ReplicatedStorage.Shared.Config.HousingCatalog)
+local NpcCatalog = require(ReplicatedStorage.Shared.Config.NpcCatalog)
 local DataTypes = require(ReplicatedStorage.Shared.Types.DataTypes)
 
 local PlayerDataService = require(script.Parent.PlayerDataService)
@@ -218,15 +219,24 @@ function HousingService.Init()
 
 					if def and def.RentPerCycle > 0 and not isOwned then
 						if (now - data.Housing.LastRentPaidAt) >= HousingCatalog.RentCycleSeconds then
+							-- If married, spouse contributes toward shared household rent
+							local effectiveRent = def.RentPerCycle
+							if data.Household and data.Household.SpouseNpcId then
+								local spDef = NpcCatalog.Get(data.Household.SpouseNpcId)
+								if spDef then
+									effectiveRent = math.max(0, def.RentPerCycle - spDef.SpouseIncomePerCycle)
+									data.Household.SharedHomeId = homeId
+								end
+							end
 							-- Try automatic payment from Cash or Bank first
-							if EconomyService.SpendFromCashOrBank(player, def.RentPerCycle) then
+							if effectiveRent <= 0 or EconomyService.SpendFromCashOrBank(player, effectiveRent) then
 								data.Housing.LastRentPaidAt = now
 								data.Housing.MissedRentCycles = 0
 								data.Housing.InHardship = false
 								EconomyService.SendToast(
 									player,
 									"Rent Auto-Paid",
-									string.format("Paid $%d rent for %s.", def.RentPerCycle, def.Name),
+									string.format("Paid $%d rent for %s.", effectiveRent, def.Name),
 									"info"
 								)
 							else

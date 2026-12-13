@@ -10,6 +10,7 @@ local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 
 local EconomyService = require(script.Parent.EconomyService)
+local NewsService = require(script.Parent.NewsService)
 
 export type WorldEventDef = {
 	Id: string,
@@ -69,6 +70,10 @@ EventService.Catalog = {
 local _activeEvent: WorldEventDef? = nil
 local _marketIndex = 1.00
 
+function EventService.GetActiveEventId(): string?
+	return if _activeEvent then _activeEvent.Id else nil
+end
+
 function EventService.GetWorldModifiers(): (string?, number, number)
 	local evName = if _activeEvent then _activeEvent.Name else nil
 	local evMult = if _activeEvent then _activeEvent.RevenueMultiplier else 1.0
@@ -94,6 +99,7 @@ function EventService.Init()
 			idx = (idx % #EventService.Catalog) + 1
 			local ev = EventService.Catalog[idx]
 			_activeEvent = ev
+			NewsService.Publish("World", "WORLD EVENT: " .. ev.Name, ev.Description)
 			for _, p in ipairs(Players:GetPlayers()) do
 				EconomyService.SendToast(p, "WORLD EVENT: " .. ev.Name, ev.Description, "warning")
 				EconomyService.BroadcastState(p)

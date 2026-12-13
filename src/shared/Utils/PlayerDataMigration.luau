@@ -17,6 +17,9 @@ local QuestCatalog = if script then require(script.Parent.Parent.Config.QuestCat
 local MonetisationCatalog = if script then require(script.Parent.Parent.Config.MonetisationCatalog) else require("../Config/MonetisationCatalog")
 local HousingCatalog = if script then require(script.Parent.Parent.Config.HousingCatalog) else require("../Config/HousingCatalog")
 local CareerCatalog = if script then require(script.Parent.Parent.Config.CareerCatalog) else require("../Config/CareerCatalog")
+local NpcCatalog = if script then require(script.Parent.Parent.Config.NpcCatalog) else require("../Config/NpcCatalog")
+local BusinessChallengeCatalog = if script then require(script.Parent.Parent.Config.BusinessChallengeCatalog) else require("../Config/BusinessChallengeCatalog")
+local StockCatalog = if script then require(script.Parent.Parent.Config.StockCatalog) else require("../Config/StockCatalog")
 local DataTypes = if script then require(script.Parent.Parent.Types.DataTypes) else require("../Types/DataTypes")
 
 type PlayerData = DataTypes.PlayerData
@@ -64,6 +67,25 @@ function PlayerDataMigration.CreateDefaultData(nowOverride: number?): PlayerData
 		ActiveCareerId = nil,
 		CareerProgress = {},
 		SideHustles = {},
+		Relationships = {},
+		Household = {
+			SpouseNpcId = nil,
+			EngagedNpcId = nil,
+			MarriageAt = nil,
+			SharedHomeId = nil,
+			FamilyMembers = {},
+			Happiness = 75,
+			LastFamilyActivityAt = 0,
+		},
+		BusinessOps = {},
+		StockPortfolio = {
+			Positions = {},
+			LimitOrders = {},
+			Watchlist = { AVRN = true, BANK = true },
+			RealizedPnL = 0,
+			TotalDividendsEarned = 0,
+			RecentTrades = {},
+		},
 		CreatedAt = now,
 		LastSavedAt = now,
 	}
@@ -317,6 +339,176 @@ function PlayerDataMigration.MigrateAndValidate(raw: any, nowOverride: number?):
 					CompletedCount = cnt,
 					TotalEarned = earned,
 				}
+			end
+		end
+	end
+
+	-- AVERON Relationships & Family (v8 — non-destructively migrated from v7)
+	if type(raw.Relationships) == "table" then
+		for npcId, rel in pairs(raw.Relationships) do
+			if type(npcId) == "string" and NpcCatalog.Get(npcId) and type(rel) == "table" then
+				local aff = if isFiniteNumber(rel.Affinity) then math.clamp(math.floor(rel.Affinity + 0.5), -100, 100) else 0
+				local tr = if isFiniteNumber(rel.Trust) then math.clamp(math.floor(rel.Trust + 0.5), 0, 100) else 50
+				local rawStage = if type(rel.Stage) == "string" then rel.Stage else nil
+				local stage = NpcCatalog.GetStageForAffinity(aff, rawStage)
+				local lastAt = if isFiniteNumber(rel.LastInteractedAt) and rel.LastInteractedAt >= 0 then math.floor(rel.LastInteractedAt) else 0
+				local memories = {}
+				if type(rel.Memories) == "table" then
+					for _, m in ipairs(rel.Memories) do
+						if #memories >= NpcCatalog.MaxMemoriesPerNpc then
+							break
+						end
+						if type(m) == "table" and type(m.Tag) == "string" and #m.Tag > 0 then
+							table.insert(memories, {
+								Tag = string.sub(m.Tag, 1, 64),
+								Timestamp = if isFiniteNumber(m.Timestamp) and m.Timestamp > 0 then math.floor(m.Timestamp) else now,
+								Impact = if isFiniteNumber(m.Impact) then math.clamp(math.floor(m.Impact + 0.5), -25, 25) else 0,
+							})
+						end
+					end
+				end
+				data.Relationships[npcId] = {
+					Affinity = aff,
+					Trust = tr,
+					Stage = stage,
+					LastInteractedAt = lastAt,
+					Memories = memories,
+				}
+			end
+		end
+	end
+
+	if type(raw.Household) == "table" then
+		if type(raw.Household.SpouseNpcId) == "string" and NpcCatalog.Get(raw.Household.SpouseNpcId) then
+			data.Household.SpouseNpcId = raw.Household.SpouseNpcId
+		end
+		if type(raw.Household.EngagedNpcId) == "string" and NpcCatalog.Get(raw.Household.EngagedNpcId) then
+			data.Household.EngagedNpcId = raw.Household.EngagedNpcId
+		end
+		if isFiniteNumber(raw.Household.MarriageAt) and raw.Household.MarriageAt > 0 then
+			data.Household.MarriageAt = math.floor(raw.Household.MarriageAt)
+		end
+		if type(raw.Household.SharedHomeId) == "string" and HousingCatalog.Get(raw.Household.SharedHomeId) then
+			data.Household.SharedHomeId = raw.Household.SharedHomeId
+		end
+		if isFiniteNumber(raw.Household.Happiness) then
+			data.Household.Happiness = math.clamp(math.floor(raw.Household.Happiness + 0.5), 0, 100)
+		end
+		if isFiniteNumber(raw.Household.LastFamilyActivityAt) and raw.Household.LastFamilyActivityAt >= 0 then
+			data.Household.LastFamilyActivityAt = math.floor(raw.Household.LastFamilyActivityAt)
+		end
+		if type(raw.Household.FamilyMembers) == "table" then
+			for _, fm in ipairs(raw.Household.FamilyMembers) do
+				if #data.Household.FamilyMembers >= NpcCatalog.MaxFamilyMembers then
+					break
+				end
+				if type(fm) == "table" and type(fm.Id) == "string" and type(fm.Name) == "string" and #fm.Name > 0 then
+					local kind = if fm.Kind == "Pet" then "Pet" else "Child"
+					table.insert(data.Household.FamilyMembers, {
+						Id = string.sub(fm.Id, 1, 32),
+						Name = string.sub(fm.Name, 1, 24),
+						Kind = kind,
+						JoinedAt = if isFiniteNumber(fm.JoinedAt) and fm.JoinedAt > 0 then math.floor(fm.JoinedAt) else now,
+					})
+				end
+			end
+		end
+	end
+
+	-- AVERON Advanced Business Operations (v8)
+	if type(raw.BusinessOps) == "table" then
+		for bId, ops in pairs(raw.BusinessOps) do
+			if type(bId) == "string" and BusinessCatalog.Get(bId) and type(ops) == "table" then
+				local tier = if type(ops.PricingTier) == "string" and BusinessChallengeCatalog.GetPricingTier(ops.PricingTier)
+					then ops.PricingTier
+					else "standard"
+				data.BusinessOps[bId] = {
+					Reputation = if isFiniteNumber(ops.Reputation) then math.clamp(math.floor(ops.Reputation + 0.5), 0, 100) else 60,
+					SupplyPct = if isFiniteNumber(ops.SupplyPct) then math.clamp(math.floor(ops.SupplyPct + 0.5), 0, 100) else 100,
+					PricingTier = tier,
+					Branches = if isFiniteNumber(ops.Branches) then math.clamp(math.floor(ops.Branches), 0, BusinessChallengeCatalog.MaxBranchesPerBusiness) else 0,
+					StaffMorale = if isFiniteNumber(ops.StaffMorale) then math.clamp(math.floor(ops.StaffMorale + 0.5), 0, 100) else 75,
+					AutoRestock = (ops.AutoRestock == true),
+				}
+			end
+		end
+	end
+
+	-- AVERON Stock Exchange Portfolio (v8)
+	if type(raw.StockPortfolio) == "table" then
+		local sp = raw.StockPortfolio
+		if type(sp.Positions) == "table" then
+			for ticker, pos in pairs(sp.Positions) do
+				local sDef = if type(ticker) == "string" then StockCatalog.Get(ticker) else nil
+				if sDef and type(pos) == "table" and isFiniteNumber(pos.Shares) then
+					local shares = math.clamp(math.floor(pos.Shares), 0, StockCatalog.MaxSharesPerPosition)
+					if shares > 0 then
+						local avgCost = if isFiniteNumber(pos.AvgCost) and pos.AvgCost > 0
+							then math.clamp(StockCatalog.RoundPrice(pos.AvgCost), sDef.MinPrice * 0.25, sDef.MaxPrice * 4)
+							else sDef.BasePrice
+						data.StockPortfolio.Positions[ticker] = {
+							Shares = shares,
+							AvgCost = avgCost,
+						}
+					end
+				end
+			end
+		end
+		if type(sp.LimitOrders) == "table" then
+			for _, ord in ipairs(sp.LimitOrders) do
+				if #data.StockPortfolio.LimitOrders >= StockCatalog.MaxOpenLimitOrders then
+					break
+				end
+				if type(ord) == "table" and type(ord.Id) == "string" and type(ord.Ticker) == "string" then
+					local sDef = StockCatalog.Get(ord.Ticker)
+					local sideValid = (ord.Side == "buy" or ord.Side == "sell")
+					if sDef and sideValid and isFiniteNumber(ord.Shares) and isFiniteNumber(ord.TargetPrice) then
+						local sh = math.clamp(math.floor(ord.Shares), 1, StockCatalog.MaxSharesPerOrder)
+						local tp = math.clamp(StockCatalog.RoundPrice(ord.TargetPrice), sDef.MinPrice, sDef.MaxPrice)
+						table.insert(data.StockPortfolio.LimitOrders, {
+							Id = string.sub(ord.Id, 1, 32),
+							Ticker = ord.Ticker,
+							Side = ord.Side,
+							Shares = sh,
+							TargetPrice = tp,
+							CreatedAt = if isFiniteNumber(ord.CreatedAt) and ord.CreatedAt > 0 then math.floor(ord.CreatedAt) else now,
+						})
+					end
+				end
+			end
+		end
+		if type(sp.Watchlist) == "table" then
+			local wl: { [string]: boolean } = {}
+			for ticker, watched in pairs(sp.Watchlist) do
+				if type(ticker) == "string" and watched == true and StockCatalog.Get(ticker) then
+					wl[ticker] = true
+				end
+			end
+			data.StockPortfolio.Watchlist = wl
+		end
+		if isFiniteNumber(sp.RealizedPnL) then
+			data.StockPortfolio.RealizedPnL = math.clamp(math.floor(sp.RealizedPnL + 0.5), -GameConfig.Economy.MaxCashCap, GameConfig.Economy.MaxCashCap)
+		end
+		if isFiniteNumber(sp.TotalDividendsEarned) and sp.TotalDividendsEarned >= 0 then
+			data.StockPortfolio.TotalDividendsEarned = math.clamp(math.floor(sp.TotalDividendsEarned + 0.5), 0, GameConfig.Economy.MaxCashCap)
+		end
+		if type(sp.RecentTrades) == "table" then
+			for _, tr in ipairs(sp.RecentTrades) do
+				if #data.StockPortfolio.RecentTrades >= StockCatalog.MaxTradeHistory then
+					break
+				end
+				if type(tr) == "table" and type(tr.Ticker) == "string" and StockCatalog.Get(tr.Ticker) then
+					if isFiniteNumber(tr.Shares) and isFiniteNumber(tr.Price) and isFiniteNumber(tr.Total) then
+						table.insert(data.StockPortfolio.RecentTrades, {
+							Ticker = tr.Ticker,
+							Side = if tr.Side == "sell" or tr.Side == "dividend" then tr.Side else "buy",
+							Shares = math.max(0, math.floor(tr.Shares)),
+							Price = math.max(0, StockCatalog.RoundPrice(tr.Price)),
+							Total = math.max(0, math.floor(tr.Total + 0.5)),
+							Timestamp = if isFiniteNumber(tr.Timestamp) and tr.Timestamp > 0 then math.floor(tr.Timestamp) else now,
+						})
+					end
+				end
 			end
 		end
 	end

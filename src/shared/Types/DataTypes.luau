@@ -52,6 +52,78 @@ export type SideHustleSave = {
 	TotalEarned: number,
 }
 
+export type NpcMemorySave = {
+	Tag: string,
+	Timestamp: number,
+	Impact: number,
+}
+
+export type NpcRelationshipSave = {
+	Affinity: number, -- -100..100
+	Trust: number, -- 0..100
+	Stage: string, -- "estranged"|"rival"|"stranger"|"acquaintance"|"friend"|"close_friend"|"dating"|"engaged"|"spouse"
+	LastInteractedAt: number,
+	Memories: { NpcMemorySave },
+}
+
+export type FamilyMemberSave = {
+	Id: string,
+	Name: string,
+	Kind: string, -- "Child" | "Pet"
+	JoinedAt: number,
+}
+
+export type HouseholdSave = {
+	SpouseNpcId: string?,
+	EngagedNpcId: string?,
+	MarriageAt: number?,
+	SharedHomeId: string?,
+	FamilyMembers: { FamilyMemberSave },
+	Happiness: number, -- 0..100
+	LastFamilyActivityAt: number,
+}
+
+export type BusinessOpsSave = {
+	Reputation: number, -- 0..100
+	SupplyPct: number, -- 0..100
+	PricingTier: string, -- "value" | "standard" | "premium"
+	Branches: number, -- 0..3
+	StaffMorale: number, -- 0..100
+	AutoRestock: boolean,
+}
+
+export type StockPositionSave = {
+	Shares: number,
+	AvgCost: number,
+}
+
+export type LimitOrderSave = {
+	Id: string,
+	Ticker: string,
+	Side: string, -- "buy" | "sell"
+	Shares: number,
+	TargetPrice: number,
+	CreatedAt: number,
+}
+
+export type TradeRecordSave = {
+	Ticker: string,
+	Side: string, -- "buy" | "sell" | "dividend"
+	Shares: number,
+	Price: number,
+	Total: number,
+	Timestamp: number,
+}
+
+export type StockPortfolioSave = {
+	Positions: { [string]: StockPositionSave },
+	LimitOrders: { LimitOrderSave },
+	Watchlist: { [string]: boolean },
+	RealizedPnL: number,
+	TotalDividendsEarned: number,
+	RecentTrades: { TradeRecordSave },
+}
+
 export type PlayerData = {
 	SchemaVersion: number,
 	Cash: number,
@@ -79,6 +151,11 @@ export type PlayerData = {
 	ActiveCareerId: string?,
 	CareerProgress: { [string]: CareerProgressSave },
 	SideHustles: { [string]: SideHustleSave },
+	-- AVERON Schema v8 domains (non-destructively migrated from v7)
+	Relationships: { [string]: NpcRelationshipSave },
+	Household: HouseholdSave,
+	BusinessOps: { [string]: BusinessOpsSave },
+	StockPortfolio: StockPortfolioSave,
 	CreatedAt: number,
 	LastSavedAt: number,
 }
@@ -94,6 +171,7 @@ export type EconomySnapshot = {
 	ProfitPerSec: number,
 	BusinessValuation: number,
 	AssetValuation: number,
+	StockPortfolioValue: number,
 	EmployeeProductivityPct: number,
 	CustomerSatisfaction: number, -- 0..100
 	CustomersServed: number,
@@ -122,6 +200,13 @@ export type EconomySnapshot = {
 	ActiveCareerId: string?,
 	CareerProgress: { [string]: CareerProgressSave },
 	SideHustles: { [string]: SideHustleSave },
+	-- Lean Prompt 3 summary fields (full details fetched on-demand per app)
+	SpouseName: string?,
+	FamilyCount: number,
+	HouseholdHappiness: number,
+	ActiveChallengeTitle: string?,
+	ActiveChallengeId: string?,
+	ActiveChallengeBusinessId: string?,
 	StructureCount: number,
 	PlaytimeSeconds: number,
 	PlotIndex: number?,

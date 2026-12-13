@@ -18,6 +18,9 @@ local QuestCatalog = require("../src/shared/Config/QuestCatalog")
 local MonetisationCatalog = require("../src/shared/Config/MonetisationCatalog")
 local HousingCatalog = require("../src/shared/Config/HousingCatalog")
 local CareerCatalog = require("../src/shared/Config/CareerCatalog")
+local StockCatalog = require("../src/shared/Config/StockCatalog")
+local BusinessChallengeCatalog = require("../src/shared/Config/BusinessChallengeCatalog")
+local NpcCatalog = require("../src/shared/Config/NpcCatalog")
 local PlayerDataMigration = require("../src/shared/Utils/PlayerDataMigration")
 local Formatters = require("../src/shared/Utils/Formatters")
 local GridMath = require("../src/shared/Utils/GridMath")
@@ -349,18 +352,20 @@ test("RateLimits are positive integers for all registered server actions", funct
 	end
 end)
 
--- 11. AVERON Prompt 2: Schema v6 -> v7 Migration, Housing & Career tests
-test("AVERON new player starts with $1,000 Cash, $0 Bank, Starter Apartment, and Schema v7", function()
+-- 11. AVERON Prompt 2 & 3: Schema v6/v7 -> v8 Migration, Housing, Careers, ASX, Business Ops & Relationships tests
+test("AVERON new player starts with $1,000 Cash, $0 Bank, Starter Apartment, and Schema v8", function()
 	local fresh = PlayerDataMigration.CreateDefaultData(1700000000)
-	assertEq(fresh.SchemaVersion, 7, "SchemaVersion must be 7")
+	assertEq(fresh.SchemaVersion, 8, "SchemaVersion must be 8")
 	assertEq(fresh.Cash, 1000, "New AVERON player must start with $1,000 Cash")
 	assertEq(fresh.BankBalance, 0, "New player bank starts at $0")
 	assertEq(fresh.Housing.CurrentHomeId, "starter_apartment", "Starts in starter_apartment")
 	assertEq(fresh.ActiveCareerId, nil, "Starts with no career")
 	assertEq(next(fresh.Businesses), nil, "Starts with no businesses")
+	assertEq(fresh.Household.Happiness, 75, "Default household happiness is 75")
+	assertEq(fresh.StockPortfolio.RealizedPnL, 0, "Starts with 0 realized PnL")
 end)
 
-test("Non-destructive Schema v6 -> v7 migration preserves 100% of existing player progress", function()
+test("Non-destructive Schema v6 -> v8 migration preserves 100% of existing player progress", function()
 	local mockV6 = {
 		SchemaVersion = 6,
 		Cash = 4250,
@@ -393,7 +398,7 @@ test("Non-destructive Schema v6 -> v7 migration preserves 100% of existing playe
 	}
 
 	local migrated = PlayerDataMigration.MigrateAndValidate(mockV6, 1700000000)
-	assertEq(migrated.SchemaVersion, 7, "Upgraded to Schema v7")
+	assertEq(migrated.SchemaVersion, 8, "Upgraded to Schema v8")
 	assertEq(migrated.Cash, 4250, "Existing v6 Cash preserved untouched")
 	assertEq(migrated.LifetimeEarnings, 9800, "LifetimeEarnings preserved")
 	assertEq(migrated.BankBalance, 0, "New BankBalance initialized cleanly to 0")
@@ -411,21 +416,43 @@ test("Non-destructive Schema v6 -> v7 migration preserves 100% of existing playe
 	assertTrue(migrated.ProcessedReceipts["receipt-abc"] == true, "ProcessedReceipt preserved")
 	assertEq(migrated.Housing.CurrentHomeId, "starter_apartment", "Default v7 housing assigned cleanly")
 	assertEq(migrated.CreatedAt, 1698000000, "Original CreatedAt preserved")
+	assertTrue(type(migrated.Relationships) == "table", "v8 Relationships initialized")
+	assertTrue(type(migrated.StockPortfolio.Positions) == "table", "v8 StockPortfolio initialized")
 end)
 
-test("PlayerDataMigration safely sanitizes corrupt NaN/negative/invalid fields without crashing", function()
+test("PlayerDataMigration safely sanitizes corrupt NaN/negative/invalid v8 fields without crashing", function()
 	local corrupt = {
-		SchemaVersion = 6,
+		SchemaVersion = 7,
 		Cash = 0 / 0,
 		BankBalance = -500,
 		Housing = { CurrentHomeId = "nonexistent_mansion", MissedRentCycles = -4 },
 		ActiveCareerId = "fake_job",
+		Relationships = {
+			maya_lin = { Affinity = 999, Trust = -50, Stage = "friend" },
+			ghost_npc = { Affinity = 50, Trust = 50, Stage = "friend" },
+		},
+		BusinessOps = {
+			corner_coffee_kiosk = { Reputation = 999, SupplyPct = -10, PricingTier = "hacked", Branches = 99 },
+		},
+		StockPortfolio = {
+			Positions = {
+				AVRN = { Shares = 50.9, AvgCost = -10 },
+				FAKE = { Shares = 100, AvgCost = 10 },
+			},
+		},
 	}
 	local clean = PlayerDataMigration.MigrateAndValidate(corrupt, 1700000000)
 	assertEq(clean.Cash, 1000, "NaN cash falls back safely")
 	assertEq(clean.BankBalance, 0, "Negative bank balance clamped to 0")
 	assertEq(clean.Housing.CurrentHomeId, "starter_apartment", "Invalid housing falls back safely")
 	assertEq(clean.ActiveCareerId, nil, "Invalid career stripped safely")
+	assertEq(clean.Relationships.maya_lin.Affinity, 100, "Affinity clamped to 100")
+	assertEq(clean.Relationships.maya_lin.Trust, 0, "Trust clamped to 0")
+	assertEq(clean.Relationships.ghost_npc, nil, "Unknown NPC stripped")
+	assertEq(clean.BusinessOps.corner_coffee_kiosk.PricingTier, "standard", "Invalid pricing tier reset to standard")
+	assertEq(clean.BusinessOps.corner_coffee_kiosk.Branches, 3, "Branches clamped to max 3")
+	assertEq(clean.StockPortfolio.Positions.AVRN.Shares, 50, "Shares floored cleanly")
+	assertEq(clean.StockPortfolio.Positions.FAKE, nil, "Unknown stock stripped")
 end)
 
 test("HousingCatalog guarantees free Community Shelter and fair Hardship Recovery Grant", function()
@@ -455,6 +482,63 @@ test("CareerCatalog defines 6 playable careers (5 ranks each) and 4 combinable s
 			assertTrue(CareerCatalog.GetHustlePayout(def, 10) > CareerCatalog.GetHustlePayout(def, 1), "Hustle scales: " .. hId)
 		end
 	end
+end)
+
+-- 12. AVERON Prompt 3: Stock Exchange (ASX), Business Challenges & Relationships tests
+test("StockCatalog defines 10 fictional ASX companies across 6 sectors with valid bounds & fees", function()
+	assertEq(#StockCatalog.OrderedTickers, 10, "Must define 10 ASX companies")
+	local sectors: { [string]: boolean } = {}
+	for _, ticker in ipairs(StockCatalog.OrderedTickers) do
+		local def = StockCatalog.Get(ticker)
+		assertTrue(def ~= nil, "Missing stock: " .. ticker)
+		if def then
+			assertTrue(def.MinPrice > 0 and def.BasePrice > def.MinPrice and def.MaxPrice > def.BasePrice, "Valid price band for " .. ticker)
+			assertTrue(def.Volatility > 0 and def.Volatility <= 0.1, "Valid volatility for " .. ticker)
+			sectors[def.Sector] = true
+		end
+	end
+	local sectorCount = 0
+	for _ in pairs(sectors) do
+		sectorCount += 1
+	end
+	assertEq(sectorCount, 6, "Must span 6 sectors")
+
+	local buyTotal, buyFee = StockCatalog.ComputeBuyTotal(100, 10)
+	assertEq(buyFee, 5, "0.5% fee on $1,000 is $5")
+	assertEq(buyTotal, 1005, "Buy total includes brokerage fee")
+	local sellNet, sellFee = StockCatalog.ComputeSellProceeds(100, 10)
+	assertEq(sellFee, 5, "Sell fee is $5")
+	assertEq(sellNet, 995, "Sell proceeds deduct brokerage fee")
+end)
+
+test("BusinessChallengeCatalog computes ops multipliers, branch scaling, and valid choices", function()
+	assertEq(#BusinessChallengeCatalog.OrderedChallengeIds, 6, "Must define 6 business challenges/opportunities")
+	for _, id in ipairs(BusinessChallengeCatalog.OrderedChallengeIds) do
+		local ch = BusinessChallengeCatalog.GetChallenge(id)
+		assertTrue(ch ~= nil and #ch.Choices >= 2, "Every challenge needs at least 2 choices: " .. id)
+	end
+	local lowSup = BusinessChallengeCatalog.ComputeOpsMultiplier(60, 0, "standard", 0, 75, 1.0)
+	local fullSup = BusinessChallengeCatalog.ComputeOpsMultiplier(60, 100, "standard", 0, 75, 1.0)
+	assertTrue(fullSup > lowSup * 3, "Out-of-stock sharply reduces revenue until restocked")
+
+	local withBranches = BusinessChallengeCatalog.ComputeOpsMultiplier(60, 100, "standard", 2, 75, 1.0)
+	assertTrue(withBranches > fullSup * 1.8, "Branches meaningfully scale revenue")
+end)
+
+test("NpcCatalog defines 8 AVERON NPCs with schedules, dialogue options, and safe stage transitions", function()
+	assertEq(#NpcCatalog.OrderedIds, 8, "Must define 8 named AVERON NPCs")
+	for _, npcId in ipairs(NpcCatalog.OrderedIds) do
+		local def = NpcCatalog.Get(npcId)
+		assertTrue(def ~= nil and #def.DialogueOptions >= 3, "NPC needs 3+ dialogue options: " .. npcId)
+	end
+	assertEq(NpcCatalog.GetStageForAffinity(0, nil), "stranger", "0 affinity is stranger")
+	assertEq(NpcCatalog.GetStageForAffinity(40, nil), "friend", "40 affinity is friend")
+	assertEq(NpcCatalog.GetStageForAffinity(85, "spouse"), "spouse", "Spouse stage preserved at high affinity")
+	assertEq(NpcCatalog.GetStageForAffinity(-20, "spouse"), "estranged", "Severe negative affinity shifts spouse to estranged")
+	assertEq(NpcCatalog.GetSchedulePhase(8), "Morning", "8:00 is Morning")
+	assertEq(NpcCatalog.GetSchedulePhase(14), "Midday", "14:00 is Midday")
+	assertEq(NpcCatalog.GetSchedulePhase(19), "Evening", "19:00 is Evening")
+	assertEq(NpcCatalog.GetSchedulePhase(2), "Night", "2:00 is Night")
 end)
 
 print(string.format("\n=== TEST SUMMARY: %d passed, %d failed ===", passed, failed))

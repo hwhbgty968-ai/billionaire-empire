@@ -14,6 +14,9 @@ Remotes.FolderName = "BillionaireEmpireRemotes"
 Remotes.Events = {
 	StateUpdated = "StateUpdated", -- Server -> Client: full/partial EconomySnapshot
 	ToastNotification = "ToastNotification", -- Server -> Client: { Title, Message, Kind }
+	StockMarketUpdated = "StockMarketUpdated", -- Server -> Client: lightweight 15s ASX tick summary
+	BusinessChallengeAlert = "BusinessChallengeAlert", -- Server -> Client: { BusinessId, ChallengeId, Title }
+	NpcPromptInteract = "NpcPromptInteract", -- Server -> Client: open smartphone to specific NPC
 	TeleportToPlot = "TeleportToPlot", -- Client -> Server
 	TeleportToDistrict = "TeleportToDistrict", -- Client -> Server: (districtId: string)
 	TeleportToHome = "TeleportToHome", -- Client -> Server
@@ -58,6 +61,26 @@ Remotes.Functions = {
 	ApplyCareer = "ApplyCareer", -- Client -> Server: (careerId: string) -> ActionResult
 	WorkCareerShift = "WorkCareerShift", -- Client -> Server -> ActionResult
 	CompleteSideHustle = "CompleteSideHustle", -- Client -> Server: (hustleId: string) -> ActionResult
+	-- AVERON Prompt 3: Stock Exchange (ASX), Business Ops, Relationships & Family, News
+	GetMarketOverview = "GetMarketOverview", -- Client -> Server -> MarketOverview
+	BuyStock = "BuyStock", -- Client -> Server: (ticker: string, shares: number) -> ActionResult
+	SellStock = "SellStock", -- Client -> Server: (ticker: string, shares: number) -> ActionResult
+	PlaceLimitOrder = "PlaceLimitOrder", -- Client -> Server: (ticker, side, shares, targetPrice) -> ActionResult
+	CancelLimitOrder = "CancelLimitOrder", -- Client -> Server: (orderId: string) -> ActionResult
+	ToggleWatchlist = "ToggleWatchlist", -- Client -> Server: (ticker: string) -> ActionResult
+	GetBusinessOpsOverview = "GetBusinessOpsOverview", -- Client -> Server -> BusinessOpsOverview
+	SetBusinessPricing = "SetBusinessPricing", -- Client -> Server: (businessId, tierId) -> ActionResult
+	RestockBusiness = "RestockBusiness", -- Client -> Server: (businessId) -> ActionResult
+	ToggleAutoRestock = "ToggleAutoRestock", -- Client -> Server: (businessId) -> ActionResult
+	OpenBusinessBranch = "OpenBusinessBranch", -- Client -> Server: (businessId) -> ActionResult
+	RunStaffAction = "RunStaffAction", -- Client -> Server: (businessId, actionId) -> ActionResult
+	ResolveBusinessChallenge = "ResolveBusinessChallenge", -- Client -> Server: (choiceId: string) -> ActionResult
+	GetRelationshipsOverview = "GetRelationshipsOverview", -- Client -> Server -> RelationshipsOverview
+	TalkToNpc = "TalkToNpc", -- Client -> Server: (npcId, optionId) -> ActionResult
+	DoSocialActivity = "DoSocialActivity", -- Client -> Server: (npcId, activityId) -> ActionResult
+	RelationshipAction = "RelationshipAction", -- Client -> Server: (npcId, actionId) -> ActionResult
+	FamilyAction = "FamilyAction", -- Client -> Server: (actionId, arg) -> ActionResult
+	GetNewsFeed = "GetNewsFeed", -- Client -> Server -> { NewsItem }
 }
 
 function Remotes.InitServer(): Folder

@@ -28,15 +28,22 @@ local LeaderboardService = require(Services.LeaderboardService)
 local PurchaseService = require(Services.PurchaseService)
 local HousingService = require(Services.HousingService)
 local CareerService = require(Services.CareerService)
+local NewsService = require(Services.NewsService)
+local StockExchangeService = require(Services.StockExchangeService)
+local BusinessOpsService = require(Services.BusinessOpsService)
+local RelationshipService = require(Services.RelationshipService)
 
 -- 1. Initialize networking first so clients can bind immediately
 Remotes.InitServer()
 
 -- 2. Initialize world & core services
+NewsService.Init()
 PlotService.Init()
 PlayerDataService.Init()
 EconomyService.SetPlotMetaProvider(PlotService.GetPlotMeta)
 EventService.Init()
+StockExchangeService.Init()
+BusinessOpsService.Init()
 BusinessService.Init()
 BuildingService.Init()
 CustomerService.Init()
@@ -208,6 +215,83 @@ Remotes.GetFunction(Remotes.Functions.CompleteSideHustle).OnServerInvoke = funct
 	return CareerService.CompleteSideHustle(player, hustleId)
 end
 
+-- AVERON Prompt 3: Stock Exchange (ASX), Business Ops, Relationships & Family, News
+Remotes.GetFunction(Remotes.Functions.GetMarketOverview).OnServerInvoke = function(player: Player)
+	return StockExchangeService.GetMarketOverview(player)
+end
+
+Remotes.GetFunction(Remotes.Functions.BuyStock).OnServerInvoke = function(player: Player, ticker: any, shares: any)
+	return StockExchangeService.BuyStock(player, ticker, shares)
+end
+
+Remotes.GetFunction(Remotes.Functions.SellStock).OnServerInvoke = function(player: Player, ticker: any, shares: any)
+	return StockExchangeService.SellStock(player, ticker, shares)
+end
+
+Remotes.GetFunction(Remotes.Functions.PlaceLimitOrder).OnServerInvoke = function(player: Player, ticker: any, side: any, shares: any, targetPrice: any)
+	return StockExchangeService.PlaceLimitOrder(player, ticker, side, shares, targetPrice)
+end
+
+Remotes.GetFunction(Remotes.Functions.CancelLimitOrder).OnServerInvoke = function(player: Player, orderId: any)
+	return StockExchangeService.CancelLimitOrder(player, orderId)
+end
+
+Remotes.GetFunction(Remotes.Functions.ToggleWatchlist).OnServerInvoke = function(player: Player, ticker: any)
+	return StockExchangeService.ToggleWatchlist(player, ticker)
+end
+
+Remotes.GetFunction(Remotes.Functions.GetBusinessOpsOverview).OnServerInvoke = function(player: Player)
+	return BusinessOpsService.GetOverview(player)
+end
+
+Remotes.GetFunction(Remotes.Functions.SetBusinessPricing).OnServerInvoke = function(player: Player, businessId: any, tierId: any)
+	return BusinessOpsService.SetPricingTier(player, businessId, tierId)
+end
+
+Remotes.GetFunction(Remotes.Functions.RestockBusiness).OnServerInvoke = function(player: Player, businessId: any)
+	return BusinessOpsService.RestockBusiness(player, businessId)
+end
+
+Remotes.GetFunction(Remotes.Functions.ToggleAutoRestock).OnServerInvoke = function(player: Player, businessId: any)
+	return BusinessOpsService.ToggleAutoRestock(player, businessId)
+end
+
+Remotes.GetFunction(Remotes.Functions.OpenBusinessBranch).OnServerInvoke = function(player: Player, businessId: any)
+	return BusinessOpsService.OpenBranch(player, businessId)
+end
+
+Remotes.GetFunction(Remotes.Functions.RunStaffAction).OnServerInvoke = function(player: Player, businessId: any, actionId: any)
+	return BusinessOpsService.RunStaffAction(player, businessId, actionId)
+end
+
+Remotes.GetFunction(Remotes.Functions.ResolveBusinessChallenge).OnServerInvoke = function(player: Player, choiceId: any)
+	return BusinessOpsService.ResolveChallenge(player, choiceId)
+end
+
+Remotes.GetFunction(Remotes.Functions.GetRelationshipsOverview).OnServerInvoke = function(player: Player)
+	return RelationshipService.GetOverview(player)
+end
+
+Remotes.GetFunction(Remotes.Functions.TalkToNpc).OnServerInvoke = function(player: Player, npcId: any, optionId: any)
+	return RelationshipService.TalkToNpc(player, npcId, optionId)
+end
+
+Remotes.GetFunction(Remotes.Functions.DoSocialActivity).OnServerInvoke = function(player: Player, npcId: any, activityId: any)
+	return RelationshipService.DoSocialActivity(player, npcId, activityId)
+end
+
+Remotes.GetFunction(Remotes.Functions.RelationshipAction).OnServerInvoke = function(player: Player, npcId: any, actionId: any)
+	return RelationshipService.RelationshipAction(player, npcId, actionId)
+end
+
+Remotes.GetFunction(Remotes.Functions.FamilyAction).OnServerInvoke = function(player: Player, actionId: any, arg: any)
+	return RelationshipService.FamilyAction(player, actionId, arg)
+end
+
+Remotes.GetFunction(Remotes.Functions.GetNewsFeed).OnServerInvoke = function(_player: Player)
+	return NewsService.GetFeed()
+end
+
 Remotes.GetEvent(Remotes.Events.TeleportToPlot).OnServerEvent:Connect(function(player: Player)
 	PlotService.TeleportPlayerToPlot(player)
 end)
@@ -267,12 +351,13 @@ local function onPlayerAdded(player: Player)
 	EconomyService.SendToast(
 		player,
 		"Welcome to AVERON",
-		"Press TAB or click Phone to open your AVERON Smartphone — manage Banking, Housing, Careers, Side Hustles, and Businesses!",
+		"Press TAB or click Phone to open your AVERON Smartphone — Banking, Housing, Careers, ASX Stocks, Business Ops & Relationships!",
 		"info"
 	)
 end
 
 local function onPlayerRemoving(player: Player)
+	BusinessOpsService.ClearPlayer(player)
 	CareerService.ClearPlayer(player)
 	EmpireCollectionService.ClearPlayer(player)
 	SocialService.ClearPlayer(player)

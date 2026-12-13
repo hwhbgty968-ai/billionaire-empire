@@ -483,6 +483,78 @@ function WorldService.Init(): { PlotSlot }
 	buildCivicBuilding("OakviewStarterApartments", "OAKVIEW STARTER APARTMENTS\nYour AVERON Residence", Vector3.new(-45, 0, 152), Vector3.new(34, 18, 24), Color3.fromRGB(56, 189, 248))
 	buildCivicBuilding("MidtownExecutiveLofts", "MIDTOWN EXECUTIVE LOFTS\nModern City Living", Vector3.new(45, 0, 152), Vector3.new(34, 22, 24), Color3.fromRGB(139, 92, 246))
 	buildCivicBuilding("AveronCentralBank", "AVERON CENTRAL BANK\nBanking & Financial Services", Vector3.new(120, 0, 152), Vector3.new(36, 20, 26), Color3.fromRGB(245, 185, 66))
+	buildCivicBuilding("AveronStockExchange", "AVERON STOCK EXCHANGE (ASX)\nFictional Equities & Market Hall", Vector3.new(0, 0, -152), Vector3.new(44, 24, 26), Color3.fromRGB(245, 185, 66))
+
+	-- Lightweight Social NPC Hubs (anchored CFrame avatars with ProximityPrompt -> opens Smartphone Contacts)
+	local NpcCatalog = require(ReplicatedStorage.Shared.Config.NpcCatalog)
+	local Remotes = require(ReplicatedStorage.Shared.Network.Remotes)
+	local npcFolder = Instance.new("Folder")
+	npcFolder.Name = "AveronSocialNpcs"
+	npcFolder.Parent = worldFolder
+
+	for _, npcId in ipairs(NpcCatalog.OrderedIds) do
+		local npcDef = NpcCatalog.Items[npcId]
+		if npcDef then
+			local pos = Vector3.new(npcDef.HubPosition[1], npcDef.HubPosition[2], npcDef.HubPosition[3])
+			local accent = Color3.fromRGB(npcDef.AccentColor[1], npcDef.AccentColor[2], npcDef.AccentColor[3])
+			local m = Instance.new("Model")
+			m.Name = "NPC_" .. npcId
+			m.Parent = npcFolder
+
+			local torso = createPart({
+				Name = "Torso",
+				Size = Vector3.new(2, 2.6, 1.2),
+				Position = pos + Vector3.new(0, 1.1, 0),
+				Color = accent,
+				Material = Enum.Material.SmoothPlastic,
+				Parent = m,
+			})
+			createPart({
+				Name = "Legs",
+				Size = Vector3.new(1.8, 2.2, 1.1),
+				Position = pos + Vector3.new(0, -1.3, 0),
+				Color = Color3.fromRGB(26, 40, 68),
+				Parent = m,
+			})
+			local head = createPart({
+				Name = "Head",
+				Size = Vector3.new(1.4, 1.4, 1.4),
+				Position = pos + Vector3.new(0, 3.1, 0),
+				Color = Color3.fromRGB(235, 205, 180),
+				Parent = m,
+			})
+			head.Shape = Enum.PartType.Ball
+
+			local bb = Instance.new("BillboardGui")
+			bb.Size = UDim2.fromOffset(170, 42)
+			bb.StudsOffset = Vector3.new(0, 2.4, 0)
+			bb.MaxDistance = 70
+			bb.Parent = head
+
+			local lbl = Instance.new("TextLabel")
+			lbl.Size = UDim2.fromScale(1, 1)
+			lbl.BackgroundColor3 = Color3.fromRGB(11, 18, 33)
+			lbl.BackgroundTransparency = 0.2
+			lbl.Text = npcDef.Name .. "\n" .. npcDef.Role
+			lbl.TextColor3 = Color3.fromRGB(248, 250, 252)
+			lbl.Font = Enum.Font.GothamMedium
+			lbl.TextSize = 11
+			lbl.Parent = bb
+			local c = Instance.new("UICorner")
+			c.CornerRadius = UDim.new(0, 6)
+			c.Parent = lbl
+
+			local prompt = Instance.new("ProximityPrompt")
+			prompt.ActionText = "Talk to " .. npcDef.Name
+			prompt.ObjectText = npcDef.Role
+			prompt.MaxActivationDistance = 12
+			prompt.Parent = torso
+			prompt.Triggered:Connect(function(player: Player)
+				local ev = Remotes.GetEvent(Remotes.Events.NpcPromptInteract)
+				ev:FireClient(player, npcId)
+			end)
+		end
+	end
 
 	-- Secret Exploration Area: Founders Sky Vault
 	local secretFolder = Instance.new("Folder")

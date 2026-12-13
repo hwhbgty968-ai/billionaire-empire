@@ -44,16 +44,22 @@ function PrestigeService.TriggerPrestige(player: Player): ActionResult
 		}
 	end
 
-	-- Increment Prestige Level and reset operational empire while keeping Collectibles & Achievements
+	-- Increment Prestige Level and reset operational empire while keeping Collectibles, Achievements, Relationships & Family
 	data.PrestigeLevel += 1
 	data.Cash = GameConfig.Economy.StartingCash * (1 + data.PrestigeLevel)
+	data.BankBalance = 0
 	data.Businesses = {}
+	data.BusinessOps = {}
 	data.Structures = {}
 	data.Employees = {}
 	data.Upgrades = {}
 	data.UnlockedDistricts = {
 		starter_district = true,
 	}
+	if data.StockPortfolio then
+		data.StockPortfolio.Positions = {}
+		data.StockPortfolio.LimitOrders = {}
+	end
 
 	-- Clear 3D plot visuals cleanly
 	slot.BusinessesFolder:ClearAllChildren()
