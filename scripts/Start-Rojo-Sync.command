@@ -16,7 +16,7 @@ TOOLS_DIR="$REPO_DIR/.tools"
 ROJO_BIN="$TOOLS_DIR/rojo"
 
 echo "=================================================="
-echo "  BILLIONAIRE EMPIRE — Mac Live Sync Launcher"
+echo "  AVERON — Mac Automatic Live Sync Launcher"
 echo "=================================================="
 
 # 1. Install standalone Rojo binary locally if missing (no Homebrew required)
@@ -43,24 +43,33 @@ fi
 echo "Checking Rojo Roblox Studio plugin..."
 "$ROJO_BIN" plugin install || true
 
-# 3. Start safe background GitHub auto-pull loop (fast-forward only, never overwrites local edits)
+# 3. Start safe background GitHub auto-pull loop on the CURRENT branch (fast-forward only, never overwrites local edits)
 (
   while true; do
     sleep 5
     if git diff --quiet && git diff --cached --quiet; then
-      git pull --ff-only origin main >/dev/null 2>&1 || true
+      CUR_BRANCH="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo main)"
+      if [[ "$CUR_BRANCH" != "HEAD" ]]; then
+        OLD_HEAD="$(git rev-parse HEAD 2>/dev/null || true)"
+        git pull --ff-only origin "$CUR_BRANCH" >/dev/null 2>&1 || true
+        NEW_HEAD="$(git rev-parse HEAD 2>/dev/null || true)"
+        if [[ -n "$NEW_HEAD" && "$OLD_HEAD" != "$NEW_HEAD" ]]; then
+          echo "[AVERON Sync] Pulled latest update on $CUR_BRANCH -> $(git log -1 --oneline)"
+        fi
+      fi
     fi
   done
 ) &
 PULL_PID=$!
 trap 'kill $PULL_PID 2>/dev/null || true' EXIT INT TERM
 
+ACTIVE_BRANCH="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo main)"
 echo ""
-echo "Auto-sync is ACTIVE (checking GitHub every 5 seconds)."
+echo "Auto-sync is ACTIVE on branch: $ACTIVE_BRANCH (checking GitHub every 5 seconds)."
 echo "Next in Roblox Studio:"
-echo "  1. Open build/billionaire-empire.rbxl (or any blank place)."
-echo "  2. Go to the Plugins tab -> click Rojo -> click Connect."
-echo "Keep this window open while developing. Press Ctrl+C to stop."
+echo "  1. Go to the Plugins tab -> click Rojo -> click Connect."
+echo "Keep this window open — every push from Antigravity will sync automatically!"
+echo "Press Ctrl+C to stop."
 echo ""
 
 "$ROJO_BIN" serve
