@@ -1,6 +1,6 @@
-# Build outputs
-build/
-*.rbxl
+# Build outputs (keep the official Studio test place tracked)
+build/*
+!build/billionaire-empire.rbxl
 *.rbxlx
 *.rbxm
 *.rbxmx
