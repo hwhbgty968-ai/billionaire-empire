@@ -108,10 +108,10 @@ function EventService.Init()
 		end
 	end)
 
-	-- Smooth Day/Night & atmospheric lighting cycle
+	-- Smooth cinematic Day/Night & atmospheric lighting cycle
 	task.spawn(function()
 		while true do
-			Lighting.ClockTime = (Lighting.ClockTime + 0.03) % 24
+			Lighting.ClockTime = (Lighting.ClockTime + 0.008) % 24
 			task.wait(1)
 		end
 	end)

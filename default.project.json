@@ -33,12 +33,12 @@
     "Lighting": {
       "$className": "Lighting",
       "$properties": {
-        "Ambient": [0.22, 0.25, 0.34],
-        "Brightness": 2.2,
-        "ClockTime": 14.0,
+        "Ambient": [0.23, 0.26, 0.32],
+        "Brightness": 2.6,
+        "ClockTime": 16.75,
         "GlobalShadows": true,
-        "OutdoorAmbient": [0.42, 0.46, 0.56],
-        "Technology": "ShadowMap"
+        "OutdoorAmbient": [0.43, 0.46, 0.53],
+        "Technology": "Future"
       }
     }
   }
