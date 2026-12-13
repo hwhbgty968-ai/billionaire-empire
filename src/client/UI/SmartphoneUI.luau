@@ -200,6 +200,7 @@ function SmartphoneUI.Mount(screenGui: ScreenGui, onOpenMainPanel: (string) -> (
 				{ Name = "GPS", Color = Theme.Colors.ElectricBlue, Action = function() openApp("GPS") end },
 				{ Name = "News", Color = Theme.Colors.Gold, Action = function() openApp("News") end },
 				{ Name = "Calendar", Color = Theme.Colors.ElectricBlue, Action = function() openApp("Calendar") end },
+				{ Name = "Worlds", Color = Theme.Colors.SubtlePurple, Action = function() openApp("Worlds") end },
 				{ Name = "Settings", Color = Theme.Colors.CrispWhite, Action = function() openApp("Settings") end },
 				{ Name = "Business", Color = Theme.Colors.Gold, Action = function() onOpenMainPanel("Businesses") end },
 				{ Name = "Build", Color = Theme.Colors.EmeraldGreen, Action = function() onOpenMainPanel("Build") end },
@@ -688,7 +689,7 @@ function SmartphoneUI.Mount(screenGui: ScreenGui, onOpenMainPanel: (string) -> (
 				end)
 			end
 			renderShop()
-		elseif activeApp == "Ledger" or activeApp == "News" or activeApp == "Calendar" or activeApp == "Settings" then
+		elseif activeApp == "Ledger" or activeApp == "News" or activeApp == "Calendar" or activeApp == "Worlds" or activeApp == "Settings" then
 			local mode = activeApp
 			local function renderHub()
 				task.spawn(function()
@@ -721,6 +722,7 @@ function SmartphoneUI.Mount(screenGui: ScreenGui, onOpenMainPanel: (string) -> (
 		Ledger = true,
 		News = true,
 		Calendar = true,
+		Worlds = true,
 		Settings = true,
 	}
 

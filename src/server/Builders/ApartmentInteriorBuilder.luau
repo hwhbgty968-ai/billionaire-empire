@@ -139,14 +139,28 @@ function ApartmentInteriorBuilder.BuildOakviewApartment(parent: Instance, origin
 	-- Warm area rug under lounge
 	part({ Name = "LoungeRug", Size = Vector3.new(10.8, 0.08, 8.6), Position = origin + Vector3.new(-8.2, 0.28, 3.0), Color = Color3.fromRGB(214, 208, 198), Material = Enum.Material.Fabric, CanCollide = false, Parent = folder })
 
-	-- 4. Walnut Accent TV Feature Wall + Floating White Media Console + Floating Shelves
-	part({ Name = "WalnutFeaturePanel", Size = Vector3.new(9.2, 5.6, 0.35), Position = origin + Vector3.new(-8.2, 5.5, 10.22), Color = Color3.fromRGB(164, 110, 58), Material = Enum.Material.Wood, Parent = folder })
+	-- 4. Architectural Stone/Walnut Backlit TV Wall + Floating Media Console + Floating Shelves
+	part({ Name = "WalnutFeaturePanel", Size = Vector3.new(9.2, 5.6, 0.35), Position = origin + Vector3.new(-8.2, 5.5, 10.22), Color = Color3.fromRGB(92, 88, 84), Material = Enum.Material.Concrete, Parent = folder })
+	-- Warm indirect backlit LED strip behind TV panel (matching moodboard top-right!)
+	part({ Name = "TvBacklightTop", Size = Vector3.new(9.0, 0.14, 0.14), Position = origin + Vector3.new(-8.2, 8.38, 10.35), Color = Color3.fromRGB(255, 220, 168), Material = Enum.Material.Neon, CanCollide = false, Parent = folder })
+	part({ Name = "TvBacklightBot", Size = Vector3.new(9.0, 0.14, 0.14), Position = origin + Vector3.new(-8.2, 2.62, 10.35), Color = Color3.fromRGB(255, 220, 168), Material = Enum.Material.Neon, CanCollide = false, Parent = folder })
 	part({ Name = "SmartTvBezel", Size = Vector3.new(6.8, 3.8, 0.18), Position = origin + Vector3.new(-8.2, 5.6, 9.95), Color = darkCharcoal, Material = Enum.Material.Metal, Parent = folder })
 	part({ Name = "SmartTvDisplay", Size = Vector3.new(6.5, 3.5, 0.08), Position = origin + Vector3.new(-8.2, 5.6, 9.82), Color = Color3.fromRGB(22, 28, 38), Material = Enum.Material.Glass, Reflectance = 0.35, CanCollide = false, Parent = folder })
 	part({ Name = "FloatingConsole", Size = Vector3.new(9.8, 1.1, 1.6), Position = origin + Vector3.new(-8.2, 1.65, 9.6), Color = linenWhite, Material = Enum.Material.SmoothPlastic, Parent = folder })
 	-- Floating wood shelves to right of TV
 	part({ Name = "WallShelf1", Size = Vector3.new(2.8, 0.22, 0.9), Position = origin + Vector3.new(-1.8, 6.8, 9.95), Color = Color3.fromRGB(164, 110, 58), Material = Enum.Material.Wood, CanCollide = false, Parent = folder })
 	part({ Name = "WallShelf2", Size = Vector3.new(2.8, 0.22, 0.9), Position = origin + Vector3.new(-1.8, 4.8, 9.95), Color = Color3.fromRGB(164, 110, 58), Material = Enum.Material.Wood, CanCollide = false, Parent = folder })
+
+	-- 4b. Modern Marble Waterfall Kitchen Island + 3 Minimalist Barstools (Center-Left Kitchenette)
+	part({ Name = "MarbleIslandBase", Size = Vector3.new(5.6, 2.9, 2.4), Position = origin + Vector3.new(0.4, 1.65, 3.2), Color = darkWalnut, Material = Enum.Material.Wood, Parent = folder })
+	part({ Name = "MarbleIslandTop", Size = Vector3.new(6.0, 0.28, 2.8), Position = origin + Vector3.new(0.4, 3.22, 3.2), Color = Color3.fromRGB(244, 242, 238), Material = Enum.Material.Marble, Parent = folder })
+	for i = 0, 2 do
+		local sx = -1.2 + i * 1.6
+		part({ Name = "BarstoolSeat", Size = Vector3.new(1.1, 0.22, 1.1), Position = origin + Vector3.new(sx, 2.25, 1.35), Color = sofaTaupe, Material = Enum.Material.Fabric, Parent = folder })
+		part({ Name = "BarstoolLeg", Size = Vector3.new(0.18, 2.0, 0.18), Position = origin + Vector3.new(sx, 1.2, 1.35), Color = darkCharcoal, Material = Enum.Material.Metal, CanCollide = false, Parent = folder })
+	end
+	-- Linear Recessed Architectural Ceiling LED Strip (matching top-right moodboard!)
+	part({ Name = "LinearCeilingLed", Size = Vector3.new(0.28, 0.14, 16.5), Position = origin + Vector3.new(-4.5, 16.92, 0), Color = Color3.fromRGB(255, 228, 184), Material = Enum.Material.Neon, CanCollide = false, Parent = folder })
 
 	-- 5. Designer Bedroom Suite (Right Zone — modeled directly after bedroom reference!)
 	part({ Name = "SuiteRug", Size = Vector3.new(10.6, 0.08, 9.6), Position = origin + Vector3.new(8.6, 0.28, 4.2), Color = Color3.fromRGB(228, 224, 216), Material = Enum.Material.Fabric, CanCollide = false, Parent = folder })

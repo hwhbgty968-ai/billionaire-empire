@@ -354,9 +354,9 @@ test("RateLimits are positive integers for all registered server actions", funct
 end)
 
 -- 11. AVERON Prompt 2, 3 & Core Foundations: Schema v6/v7/v8 -> v9 Migration & Acceptance tests
-test("AVERON new player starts with $1,000 Cash, $0 Bank, Starter Apartment, Phone in Inventory, and Schema v9", function()
+test("AVERON new player starts with $1,000 Cash, $0 Bank, Starter Apartment, Phone in Inventory, Private World, and Schema v10", function()
 	local fresh = PlayerDataMigration.CreateDefaultData(1700000000)
-	assertEq(fresh.SchemaVersion, 9, "SchemaVersion must be 9")
+	assertEq(fresh.SchemaVersion, 10, "SchemaVersion must be 10")
 	assertEq(fresh.Cash, 1000, "New AVERON player must start with $1,000 Cash")
 	assertEq(fresh.BankBalance, 0, "New player bank starts at $0")
 	assertEq(fresh.Housing.CurrentHomeId, "starter_apartment", "Starts in starter_apartment")
@@ -366,9 +366,11 @@ test("AVERON new player starts with $1,000 Cash, $0 Bank, Starter Apartment, Pho
 	assertEq(fresh.StockPortfolio.RealizedPnL, 0, "Starts with 0 realized PnL")
 	assertEq(fresh.Inventory.averon_phone_pro, 1, "Starts with AVERON Phone Pro in Inventory")
 	assertEq(fresh.Profile.Energy, 100, "Starts with 100% Energy")
+	assertEq(fresh.AccountMeta.MaxWorldSlots, 1, "Default 1 personal world slot")
+	assertEq(fresh.AccountMeta.PersonalWorlds[1].Privacy, "Private", "Personal world is Private by default")
 end)
 
-test("Non-destructive Schema v6 -> v9 migration preserves 100% of existing player progress", function()
+test("Non-destructive Schema v6 -> v10 migration preserves 100% of existing player progress", function()
 	local mockV6 = {
 		SchemaVersion = 6,
 		Cash = 4250,
@@ -401,7 +403,7 @@ test("Non-destructive Schema v6 -> v9 migration preserves 100% of existing playe
 	}
 
 	local migrated = PlayerDataMigration.MigrateAndValidate(mockV6, 1700000000)
-	assertEq(migrated.SchemaVersion, 9, "Upgraded to Schema v9")
+	assertEq(migrated.SchemaVersion, 10, "Upgraded to Schema v10")
 	assertEq(migrated.Cash, 4250, "Existing v6 Cash preserved untouched")
 	assertEq(migrated.LifetimeEarnings, 9800, "LifetimeEarnings preserved")
 	assertEq(migrated.BankBalance, 0, "New BankBalance initialized cleanly to 0")
@@ -423,6 +425,7 @@ test("Non-destructive Schema v6 -> v9 migration preserves 100% of existing playe
 	assertTrue(type(migrated.StockPortfolio.Positions) == "table", "v8 StockPortfolio initialized")
 	assertEq(migrated.Inventory.averon_phone_pro, 1, "v9 Inventory initialized with AVERON Phone")
 	assertEq(migrated.Profile.Skills.Finance, 1, "v9 Profile Skills initialized")
+	assertEq(migrated.AccountMeta.PersonalWorlds[1].Privacy, "Private", "v10 Private-by-default world initialized")
 end)
 
 test("PlayerDataMigration safely sanitizes corrupt NaN/negative/invalid v8 fields without crashing", function()

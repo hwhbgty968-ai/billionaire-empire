@@ -115,6 +115,20 @@ function PlayerDataMigration.CreateDefaultData(nowOverride: number?): PlayerData
 		HomeStorage = {},
 		HomeFurniture = {},
 		FinancialHistory = {},
+		AccountMeta = {
+			ActiveWorldId = "world_primary",
+			MaxWorldSlots = 1,
+			PersonalWorlds = {
+				{
+					WorldId = "world_primary",
+					Name = "My AVERON City",
+					Privacy = "Private",
+					Collaborators = {},
+					CreatedAt = now,
+					LastVisitedAt = now,
+				},
+			},
+		},
 		CreatedAt = now,
 		LastSavedAt = now,
 	}
@@ -654,6 +668,48 @@ function PlayerDataMigration.MigrateAndValidate(raw: any, nowOverride: number?):
 					Timestamp = if isFiniteNumber(tx.Timestamp) and tx.Timestamp > 0 then math.floor(tx.Timestamp) else now,
 				})
 			end
+		end
+	end
+
+	-- AVERON Account-Level vs. Personal World Separation (v10 — private-by-default)
+	if type(raw.AccountMeta) == "table" then
+		local am = raw.AccountMeta
+		if isFiniteNumber(am.MaxWorldSlots) then
+			data.AccountMeta.MaxWorldSlots = math.clamp(math.floor(am.MaxWorldSlots), 1, 10)
+		end
+		if type(am.PersonalWorlds) == "table" and #am.PersonalWorlds > 0 then
+			local worlds = {}
+			for _, w in ipairs(am.PersonalWorlds) do
+				if #worlds >= data.AccountMeta.MaxWorldSlots then
+					break
+				end
+				if type(w) == "table" and type(w.WorldId) == "string" and #w.WorldId > 0 then
+					local priv = if w.Privacy == "Friends" or w.Privacy == "Public" then w.Privacy else "Private"
+					local collabs = {}
+					if type(w.Collaborators) == "table" then
+						for _, uid in ipairs(w.Collaborators) do
+							if #collabs >= 20 then break end
+							if isFiniteNumber(uid) and uid > 0 then
+								table.insert(collabs, math.floor(uid))
+							end
+						end
+					end
+					table.insert(worlds, {
+						WorldId = string.sub(w.WorldId, 1, 32),
+						Name = if type(w.Name) == "string" and #w.Name > 0 then string.sub(w.Name, 1, 40) else "My AVERON City",
+						Privacy = priv,
+						Collaborators = collabs,
+						CreatedAt = if isFiniteNumber(w.CreatedAt) and w.CreatedAt > 0 then math.floor(w.CreatedAt) else now,
+						LastVisitedAt = if isFiniteNumber(w.LastVisitedAt) and w.LastVisitedAt > 0 then math.floor(w.LastVisitedAt) else now,
+					})
+				end
+			end
+			if #worlds > 0 then
+				data.AccountMeta.PersonalWorlds = worlds
+			end
+		end
+		if type(am.ActiveWorldId) == "string" and #am.ActiveWorldId > 0 then
+			data.AccountMeta.ActiveWorldId = string.sub(am.ActiveWorldId, 1, 32)
 		end
 	end
 

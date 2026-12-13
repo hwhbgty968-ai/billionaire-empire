@@ -34,6 +34,7 @@ local BusinessOpsService = require(Services.BusinessOpsService)
 local RelationshipService = require(Services.RelationshipService)
 local InventoryService = require(Services.InventoryService)
 local ProfileService = require(Services.ProfileService)
+local WorldManagementService = require(Services.WorldManagementService)
 
 -- 1. Initialize networking first so clients can bind immediately
 Remotes.InitServer()
@@ -333,6 +334,14 @@ end
 
 Remotes.GetFunction(Remotes.Functions.InviteHomeVisitor).OnServerInvoke = function(player: Player, targetUserId: any)
 	return ProfileService.InviteHomeVisitor(player, targetUserId)
+end
+
+Remotes.GetFunction(Remotes.Functions.GetWorldsOverview).OnServerInvoke = function(player: Player)
+	return WorldManagementService.GetOverview(player)
+end
+
+Remotes.GetFunction(Remotes.Functions.UpdateWorldSettings).OnServerInvoke = function(player: Player, worldId: any, patch: any)
+	return WorldManagementService.UpdateWorldSettings(player, worldId, patch)
 end
 
 Remotes.GetEvent(Remotes.Events.TeleportToPlot).OnServerEvent:Connect(function(player: Player)

@@ -148,6 +148,51 @@ function ProfileHubApp.Render(scroll: ScrollingFrame, mode: string, onRefresh: (
 		return
 	end
 
+	if mode == "Worlds" then
+		local ok, am = pcall(function()
+			return Remotes.GetFunction(Remotes.Functions.GetWorldsOverview):InvokeServer()
+		end)
+		if not ok or type(am) ~= "table" then
+			return
+		end
+		local slotHdr = Theme.CreateCard(scroll, "WorldSlotsHdr", UDim2.new(1, 0, 0, 50), Theme.Colors.NavySurface)
+		slotHdr.LayoutOrder = orderIdx
+		orderIdx += 1
+		Theme.AddPadding(slotHdr, 6, 6, 10, 10)
+		Theme.CreateLabel({ Parent = slotHdr, Text = string.format("Personal World Slots: %d / %d", #(am.PersonalWorlds or {}), am.MaxWorldSlots or 1), Size = UDim2.new(1, 0, 0, 18), Color = Theme.Colors.Gold, Font = Theme.Fonts.Heading, TextSize = 12 })
+		Theme.CreateLabel({ Parent = slotHdr, Text = "Personal worlds are Private by default. Extra slots planned.", Size = UDim2.new(1, 0, 0, 16), Position = UDim2.fromOffset(0, 20), Color = Theme.Colors.MutedSlate, Font = Theme.Fonts.Body, TextSize = 10 })
+
+		for _, w in ipairs(am.PersonalWorlds or {}) do
+			local wc = Theme.CreateCard(scroll, "World_" .. w.WorldId, UDim2.new(1, 0, 0, 88), Theme.Colors.NavySurface)
+			wc.LayoutOrder = orderIdx
+			orderIdx += 1
+			Theme.AddPadding(wc, 8, 8, 8, 8)
+			Theme.CreateLabel({ Parent = wc, Text = string.format("%s [%s]", w.Name, string.upper(w.Privacy)), Size = UDim2.new(1, 0, 0, 18), Color = Theme.Colors.CrispWhite, Font = Theme.Fonts.Heading, TextSize = 12 })
+			Theme.CreateLabel({ Parent = wc, Text = "World ID: " .. w.WorldId, Size = UDim2.new(1, 0, 0, 14), Position = UDim2.fromOffset(0, 20), Color = Theme.Colors.MutedSlate, Font = Theme.Fonts.Body, TextSize = 10 })
+
+			local modes = { "Private", "Friends", "Public" }
+			for mi, priv in ipairs(modes) do
+				local active = (w.Privacy == priv)
+				local pBtn = Theme.CreateButton({
+					Parent = wc,
+					Name = "Priv_" .. priv,
+					Text = priv,
+					Size = UDim2.new(0.32, -2, 0, 26),
+					Position = UDim2.new((mi - 1) * 0.34, 0, 0, 44),
+					Color = if active then Theme.Colors.EmeraldGreen else Theme.Colors.NavyElevated,
+					TextColor = if active then Theme.Colors.DeepNavy else Theme.Colors.CrispWhite,
+					TextSize = 10,
+				})
+				pBtn.MouseButton1Click:Connect(function()
+					AudioController.Play("click")
+					Remotes.GetFunction(Remotes.Functions.UpdateWorldSettings):InvokeServer(w.WorldId, { Privacy = priv })
+					onRefresh()
+				end)
+			end
+		end
+		return
+	end
+
 	-- Settings & Player Identity Profile
 	local ok, prof = pcall(function()
 		return Remotes.GetFunction(Remotes.Functions.GetProfileOverview):InvokeServer()

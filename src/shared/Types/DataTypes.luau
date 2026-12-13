@@ -164,6 +164,21 @@ export type HomeFurnitureSave = {
 	Slot: string,
 }
 
+export type PersonalWorldSlotSave = {
+	WorldId: string,
+	Name: string,
+	Privacy: string, -- "Private" | "Friends" | "Public" (Private by default)
+	Collaborators: { number },
+	CreatedAt: number,
+	LastVisitedAt: number,
+}
+
+export type AccountMetaSave = {
+	ActiveWorldId: string,
+	MaxWorldSlots: number, -- Default 1; future additional slots via owner-approved Robux product
+	PersonalWorlds: { PersonalWorldSlotSave },
+}
+
 export type PlayerData = {
 	SchemaVersion: number,
 	Cash: number,
@@ -202,6 +217,8 @@ export type PlayerData = {
 	HomeStorage: { [string]: number }, -- itemId -> quantity stored at home
 	HomeFurniture: { HomeFurnitureSave },
 	FinancialHistory: { FinancialTxSave },
+	-- AVERON Schema v10 Account-level vs. Personal World separation (non-destructively migrated from v9)
+	AccountMeta: AccountMetaSave,
 	CreatedAt: number,
 	LastSavedAt: number,
 }

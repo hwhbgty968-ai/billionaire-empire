@@ -92,6 +92,8 @@ Remotes.Functions = {
 	UpdatePlayerSettings = "UpdatePlayerSettings", -- Client -> Server: (patch: table) -> ActionResult
 	GetFinancialHistory = "GetFinancialHistory", -- Client -> Server -> { FinancialTxSave }
 	InviteHomeVisitor = "InviteHomeVisitor", -- Client -> Server: (targetUserId: number) -> ActionResult
+	GetWorldsOverview = "GetWorldsOverview", -- Client -> Server -> AccountMetaSave
+	UpdateWorldSettings = "UpdateWorldSettings", -- Client -> Server: (worldId: string, patch: table) -> ActionResult
 }
 
 function Remotes.InitServer(): Folder
