@@ -367,6 +367,123 @@ function WorldService.Init(): { PlotSlot }
 		end
 	end
 
+	-- AVERON Connected City Arterial Roads (links Starter Boulevard to all outer districts)
+	local roadsFolder = Instance.new("Folder")
+	roadsFolder.Name = "AveronConnectedAvenues"
+	roadsFolder.Parent = worldFolder
+
+	-- Extended East-West Grand Avenue connecting Industrial (-260) <-> Starter (0) <-> Commercial (+260)
+	createPart({
+		Name = "GrandAvenueExtension",
+		Size = Vector3.new(600, 0.45, 24),
+		Position = Vector3.new(0, -0.38, 0),
+		Color = Color3.fromRGB(22, 30, 46),
+		Material = Enum.Material.Asphalt,
+		Parent = roadsFolder,
+	})
+	-- North-South Cross Avenues connecting Tech/Entertainment (-210) & International/Luxury (+210)
+	for _, xAve in ipairs({ -180, 0, 180 }) do
+		createPart({
+			Name = "NorthSouthAvenue_" .. tostring(xAve),
+			Size = Vector3.new(20, 0.45, 440),
+			Position = Vector3.new(xAve, -0.4, 0),
+			Color = Color3.fromRGB(22, 30, 46),
+			Material = Enum.Material.Asphalt,
+			Parent = roadsFolder,
+		})
+	end
+
+	-- AVERON Starter Residential Neighbourhood (Z = +148): Community Shelter, Oakview Starter Apartments, Midtown Lofts, Sovereign Villa
+	local resFolder = Instance.new("Folder")
+	resFolder.Name = "AveronResidentialDistrict"
+	resFolder.Parent = worldFolder
+
+	createPart({
+		Name = "ResidentialBoulevard",
+		Size = Vector3.new(360, 0.45, 18),
+		Position = Vector3.new(0, -0.36, 128),
+		Color = Color3.fromRGB(22, 30, 46),
+		Material = Enum.Material.Asphalt,
+		Parent = resFolder,
+	})
+
+	local function buildCivicBuilding(name: string, label: string, pos: Vector3, size: Vector3, accent: Color3)
+		local bFolder = Instance.new("Folder")
+		bFolder.Name = name
+		bFolder.Parent = resFolder
+
+		-- Floor pad
+		createPart({
+			Name = "Floor",
+			Size = Vector3.new(size.X, 0.8, size.Z),
+			Position = pos + Vector3.new(0, 0.1, 0),
+			Color = Color3.fromRGB(241, 245, 249),
+			Material = Enum.Material.Marble,
+			Parent = bFolder,
+		})
+		-- Back & side walls (front open so players can walk inside!)
+		createPart({
+			Name = "BackWall",
+			Size = Vector3.new(size.X, size.Y, 1.2),
+			Position = pos + Vector3.new(0, size.Y / 2 + 0.5, size.Z / 2 - 0.6),
+			Color = Color3.fromRGB(18, 28, 48),
+			Parent = bFolder,
+		})
+		createPart({
+			Name = "LeftWall",
+			Size = Vector3.new(1.2, size.Y, size.Z),
+			Position = pos + Vector3.new(-size.X / 2 + 0.6, size.Y / 2 + 0.5, 0),
+			Color = Color3.fromRGB(248, 250, 252),
+			Parent = bFolder,
+		})
+		createPart({
+			Name = "RightWall",
+			Size = Vector3.new(1.2, size.Y, size.Z),
+			Position = pos + Vector3.new(size.X / 2 - 0.6, size.Y / 2 + 0.5, 0),
+			Color = Color3.fromRGB(248, 250, 252),
+			Parent = bFolder,
+		})
+		local roof = createPart({
+			Name = "Roof",
+			Size = Vector3.new(size.X + 1.5, 1.2, size.Z + 1.5),
+			Position = pos + Vector3.new(0, size.Y + 1.1, 0),
+			Color = Color3.fromRGB(11, 18, 33),
+			Parent = bFolder,
+		})
+		createPart({
+			Name = "NeonTrim",
+			Size = Vector3.new(size.X + 1.7, 0.45, size.Z + 1.7),
+			Position = pos + Vector3.new(0, size.Y + 0.4, 0),
+			Color = accent,
+			Material = Enum.Material.Neon,
+			Parent = bFolder,
+		})
+
+		local bb = Instance.new("BillboardGui")
+		bb.Size = UDim2.fromOffset(240, 56)
+		bb.StudsOffset = Vector3.new(0, 4.5, 0)
+		bb.MaxDistance = 220
+		bb.Parent = roof
+
+		local lbl = Instance.new("TextLabel")
+		lbl.Size = UDim2.fromScale(1, 1)
+		lbl.BackgroundColor3 = Color3.fromRGB(11, 18, 33)
+		lbl.BackgroundTransparency = 0.14
+		lbl.Text = label
+		lbl.TextColor3 = accent
+		lbl.Font = Enum.Font.GothamBold
+		lbl.TextSize = 14
+		lbl.Parent = bb
+		local c = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(0, 8)
+		c.Parent = lbl
+	end
+
+	buildCivicBuilding("AveronCommunityShelter", "AVERON COMMUNITY SHELTER\nFree Transitional Support", Vector3.new(-120, 0, 152), Vector3.new(30, 12, 24), Color3.fromRGB(16, 185, 129))
+	buildCivicBuilding("OakviewStarterApartments", "OAKVIEW STARTER APARTMENTS\nYour AVERON Residence", Vector3.new(-45, 0, 152), Vector3.new(34, 18, 24), Color3.fromRGB(56, 189, 248))
+	buildCivicBuilding("MidtownExecutiveLofts", "MIDTOWN EXECUTIVE LOFTS\nModern City Living", Vector3.new(45, 0, 152), Vector3.new(34, 22, 24), Color3.fromRGB(139, 92, 246))
+	buildCivicBuilding("AveronCentralBank", "AVERON CENTRAL BANK\nBanking & Financial Services", Vector3.new(120, 0, 152), Vector3.new(36, 20, 26), Color3.fromRGB(245, 185, 66))
+
 	-- Secret Exploration Area: Founders Sky Vault
 	local secretFolder = Instance.new("Folder")
 	secretFolder.Name = "SecretFoundersVault"
@@ -393,7 +510,7 @@ function WorldService.Init(): { PlotSlot }
 
 	local vaultPrompt = Instance.new("ProximityPrompt")
 	vaultPrompt.ActionText = "Inspect Secret Vault"
-	vaultPrompt.ObjectText = "Founders Sky Vault"
+	vaultPrompt.ObjectText = "AVERON Founders Sky Vault"
 	vaultPrompt.MaxActivationDistance = 14
 	vaultPrompt.Parent = vaultOrb
 
@@ -402,7 +519,7 @@ function WorldService.Init(): { PlotSlot }
 		EconomyService.SendToast(
 			player,
 			"Secret Area Discovered!",
-			"You found the hidden Founders Sky Vault! Keep exploring BILLIONAIRE EMPIRE.",
+			"You found the hidden AVERON Founders Sky Vault!",
 			"warning"
 		)
 	end)

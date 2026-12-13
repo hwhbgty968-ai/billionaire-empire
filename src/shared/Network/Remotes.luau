@@ -16,6 +16,7 @@ Remotes.Events = {
 	ToastNotification = "ToastNotification", -- Server -> Client: { Title, Message, Kind }
 	TeleportToPlot = "TeleportToPlot", -- Client -> Server
 	TeleportToDistrict = "TeleportToDistrict", -- Client -> Server: (districtId: string)
+	TeleportToHome = "TeleportToHome", -- Client -> Server
 	ToggleFavourite = "ToggleFavourite", -- Client -> Server: (itemId: string)
 }
 
@@ -46,6 +47,17 @@ Remotes.Functions = {
 	TriggerPrestige = "TriggerPrestige", -- Client -> Server -> ActionResult
 	GetGlobalLeaderboard = "GetGlobalLeaderboard", -- Client -> Server -> { LeaderboardEntry }
 	RequestPurchase = "RequestPurchase", -- Client -> Server: (shopItemId: string) -> ActionResult
+	-- AVERON Prompt 2: Banking, Housing, Careers & Side Hustles
+	DepositToBank = "DepositToBank", -- Client -> Server: (amount: number) -> ActionResult
+	WithdrawFromBank = "WithdrawFromBank", -- Client -> Server: (amount: number) -> ActionResult
+	TransferBankFunds = "TransferBankFunds", -- Client -> Server: (targetUserId: number, amount: number) -> ActionResult
+	PayRent = "PayRent", -- Client -> Server -> ActionResult
+	RentHousing = "RentHousing", -- Client -> Server: (housingId: string) -> ActionResult
+	BuyHousing = "BuyHousing", -- Client -> Server: (housingId: string) -> ActionResult
+	ClaimHardshipGrant = "ClaimHardshipGrant", -- Client -> Server -> ActionResult
+	ApplyCareer = "ApplyCareer", -- Client -> Server: (careerId: string) -> ActionResult
+	WorkCareerShift = "WorkCareerShift", -- Client -> Server -> ActionResult
+	CompleteSideHustle = "CompleteSideHustle", -- Client -> Server: (hustleId: string) -> ActionResult
 }
 
 function Remotes.InitServer(): Folder

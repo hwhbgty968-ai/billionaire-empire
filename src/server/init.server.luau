@@ -26,6 +26,8 @@ local QuestService = require(Services.QuestService)
 local PrestigeService = require(Services.PrestigeService)
 local LeaderboardService = require(Services.LeaderboardService)
 local PurchaseService = require(Services.PurchaseService)
+local HousingService = require(Services.HousingService)
+local CareerService = require(Services.CareerService)
 
 -- 1. Initialize networking first so clients can bind immediately
 Remotes.InitServer()
@@ -40,6 +42,7 @@ BuildingService.Init()
 CustomerService.Init()
 LeaderboardService.Init()
 PurchaseService.Init()
+HousingService.Init()
 
 -- 3. Bind RemoteFunctions & RemoteEvents (all server-validated)
 Remotes.GetFunction(Remotes.Functions.GetInitialState).OnServerInvoke = function(player: Player)
@@ -164,6 +167,47 @@ Remotes.GetFunction(Remotes.Functions.RequestPurchase).OnServerInvoke = function
 	return PurchaseService.RequestPurchase(player, shopItemId)
 end
 
+-- AVERON Prompt 2: Banking, Housing, Careers & Side Hustles
+Remotes.GetFunction(Remotes.Functions.DepositToBank).OnServerInvoke = function(player: Player, amount: any)
+	return EconomyService.DepositToBank(player, amount)
+end
+
+Remotes.GetFunction(Remotes.Functions.WithdrawFromBank).OnServerInvoke = function(player: Player, amount: any)
+	return EconomyService.WithdrawFromBank(player, amount)
+end
+
+Remotes.GetFunction(Remotes.Functions.TransferBankFunds).OnServerInvoke = function(player: Player, targetUserId: any, amount: any)
+	return EconomyService.TransferBankFunds(player, targetUserId, amount)
+end
+
+Remotes.GetFunction(Remotes.Functions.PayRent).OnServerInvoke = function(player: Player)
+	return HousingService.PayRent(player)
+end
+
+Remotes.GetFunction(Remotes.Functions.RentHousing).OnServerInvoke = function(player: Player, housingId: any)
+	return HousingService.RentHousing(player, housingId)
+end
+
+Remotes.GetFunction(Remotes.Functions.BuyHousing).OnServerInvoke = function(player: Player, housingId: any)
+	return HousingService.BuyHousing(player, housingId)
+end
+
+Remotes.GetFunction(Remotes.Functions.ClaimHardshipGrant).OnServerInvoke = function(player: Player)
+	return HousingService.ClaimHardshipGrant(player)
+end
+
+Remotes.GetFunction(Remotes.Functions.ApplyCareer).OnServerInvoke = function(player: Player, careerId: any)
+	return CareerService.ApplyCareer(player, careerId)
+end
+
+Remotes.GetFunction(Remotes.Functions.WorkCareerShift).OnServerInvoke = function(player: Player)
+	return CareerService.WorkCareerShift(player)
+end
+
+Remotes.GetFunction(Remotes.Functions.CompleteSideHustle).OnServerInvoke = function(player: Player, hustleId: any)
+	return CareerService.CompleteSideHustle(player, hustleId)
+end
+
 Remotes.GetEvent(Remotes.Events.TeleportToPlot).OnServerEvent:Connect(function(player: Player)
 	PlotService.TeleportPlayerToPlot(player)
 end)
@@ -172,13 +216,17 @@ Remotes.GetEvent(Remotes.Events.TeleportToDistrict).OnServerEvent:Connect(functi
 	CityService.TeleportToDistrict(player, districtId)
 end)
 
+Remotes.GetEvent(Remotes.Events.TeleportToHome).OnServerEvent:Connect(function(player: Player)
+	HousingService.TeleportToHome(player)
+end)
+
 Remotes.GetEvent(Remotes.Events.ToggleFavourite).OnServerEvent:Connect(function(player: Player, itemId: any)
 	BuildingService.ToggleFavourite(player, itemId)
 end)
 
 -- 4. Player join / leave lifecycle
 local function onPlayerAdded(player: Player)
-	PlayerDataService.LoadPlayer(player)
+	local data = PlayerDataService.LoadPlayer(player)
 	PurchaseService.VerifyGamePasses(player)
 	local slot = PlotService.AssignPlot(player)
 	EconomyService.SetupLeaderstats(player)
@@ -189,27 +237,43 @@ local function onPlayerAdded(player: Player)
 		EmployeeService.RestorePlayerEmployees(player)
 	end
 
-	player.CharacterAdded:Connect(function()
-		task.wait(0.25)
-		PlotService.TeleportPlayerToPlot(player)
+	-- New AVERON players with no businesses yet start at their Starter Apartment; returning business owners spawn on their plot
+	local hasBusiness = next(data.Businesses) ~= nil
+	local function placeOnSpawn(character: Model?)
+		if not character then
+			return
+		end
+		character:WaitForChild("HumanoidRootPart", 5)
+		task.wait(0.35)
+		if not player.Parent or player.Character ~= character then
+			return
+		end
+		if hasBusiness then
+			PlotService.TeleportPlayerToPlot(player, true)
+		else
+			HousingService.TeleportToHome(player, true)
+		end
+	end
+
+	player.CharacterAdded:Connect(function(character: Model)
+		task.spawn(placeOnSpawn, character)
 	end)
 
 	if player.Character then
-		task.defer(function()
-			PlotService.TeleportPlayerToPlot(player)
-		end)
+		task.spawn(placeOnSpawn, player.Character)
 	end
 
 	EconomyService.BroadcastState(player)
 	EconomyService.SendToast(
 		player,
-		"Welcome to BILLIONAIRE EMPIRE!",
-		"Found businesses, hire staff, expand across 7 districts, and build your luxury empire!",
+		"Welcome to AVERON",
+		"Press TAB or click Phone to open your AVERON Smartphone — manage Banking, Housing, Careers, Side Hustles, and Businesses!",
 		"info"
 	)
 end
 
 local function onPlayerRemoving(player: Player)
+	CareerService.ClearPlayer(player)
 	EmpireCollectionService.ClearPlayer(player)
 	SocialService.ClearPlayer(player)
 	CustomerService.ClearPlayer(player)

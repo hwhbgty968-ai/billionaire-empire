@@ -56,8 +56,8 @@ function PlotService.GetPlotMeta(player: Player): (number?, { number }?)
 	return slot.Index, { slot.Origin.X, slot.Origin.Y, slot.Origin.Z }
 end
 
-function PlotService.TeleportPlayerToPlot(player: Player): boolean
-	if not SecurityService.CheckRateLimit(player, "TeleportToPlot") then
+function PlotService.TeleportPlayerToPlot(player: Player, bypassRateLimit: boolean?): boolean
+	if not bypassRateLimit and not SecurityService.CheckRateLimit(player, "TeleportToPlot") then
 		return false
 	end
 	local slot = _plotByUserId[player.UserId]
@@ -68,10 +68,16 @@ function PlotService.TeleportPlayerToPlot(player: Player): boolean
 	if not character then
 		return false
 	end
-	local hrp = character:FindFirstChild("HumanoidRootPart")
+	local hrp = character:FindFirstChild("HumanoidRootPart") or character:WaitForChild("HumanoidRootPart", 5)
 	if hrp and hrp:IsA("BasePart") then
-		hrp.CFrame = CFrame.new(slot.SpawnPoint)
-		return true
+		local targetPos = slot.SpawnPoint + Vector3.new(0, 1.5, 0)
+		pcall(function()
+			player:RequestStreamAroundAsync(targetPos)
+		end)
+		if character.Parent then
+			character:PivotTo(CFrame.new(targetPos))
+			return true
+		end
 	end
 	return false
 end

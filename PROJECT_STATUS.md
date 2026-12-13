@@ -1,9 +1,9 @@
 # PROJECT STATUS — AVERON (EVOLVING FROM BILLIONAIRE EMPIRE)
 
 **Last Updated:** 2026-12-13  
-**Programme Stage:** **Prompt 1 of 5 Complete** — Master Vision, Technical Architecture & 10-Phase Roadmap Ready for Owner Approval  
-**Repository:** `https://github.com/hwhbgty968-ai/billionaire-empire` *(not renamed without owner approval)*  
-**Baseline Code Version:** `1.0.0-rc1` (Schema `v6`, 53 Luau files, 11,177 lines, 22/22 unit tests passing, Rojo live sync verified)
+**Programme Stage:** **Prompt 2 of 5 Complete on Branch `feat/averon-prompt-2`** (Awaiting Owner Review & Merge Approval)  
+**Repository:** `https://github.com/hwhbgty968-ai/billionaire-empire` *(name preserved per owner rule)*  
+**Current Branch Version:** `2.0.0-prompt2` (Schema `v7`, 59 Luau files, 27/27 unit tests passing, `build/billionaire-empire.rbxl` 129 KB)
 
 ---
 
@@ -11,24 +11,8 @@
 
 | Stage | Scope | Status |
 |---|---|---|
-| **Prompt 1 of 5** | AVERON Master Vision, Existing Project Audit, Technical Architecture, Dependency Map, 10-Phase Roadmap, QA & Security Plans | **Complete (Awaiting Owner Approval)** |
-| **Prompt 2 of 5** | Major implementation wave 1 *(gated on owner approval of Master Plan)* | Pending Approval |
-| **Prompt 3 of 5** | Major implementation wave 2 | Planned |
-| **Prompt 4 of 5** | Major implementation wave 3 | Planned |
-| **Prompt 5 of 5** | Final polish, security/performance QA & release preparation | Planned |
-
-## 2. Deliverable Documentation Inventory (All 9 Required Files Aligned)
-1. [AVERON_MASTER_VISION.md](AVERON_MASTER_VISION.md)
-2. [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md)
-3. [TECHNICAL_ARCHITECTURE.md](TECHNICAL_ARCHITECTURE.md)
-4. [SYSTEM_DEPENDENCY_MAP.md](SYSTEM_DEPENDENCY_MAP.md)
-5. [EXISTING_PROJECT_AUDIT.md](EXISTING_PROJECT_AUDIT.md)
-6. [TESTING_AND_QUALITY_PLAN.md](TESTING_AND_QUALITY_PLAN.md)
-7. [PERFORMANCE_AND_SECURITY_PLAN.md](PERFORMANCE_AND_SECURITY_PLAN.md)
-8. [KNOWN_ISSUES.md](KNOWN_ISSUES.md)
-9. [PROJECT_STATUS.md](PROJECT_STATUS.md)
-
-## 3. Active Development Rules
-- Zero code changes made during Prompt 1 planning stage (`src/` and `build/billionaire-empire.rbxl` preserved untouched).
-- Live Rojo workflow (`scripts/Start-Rojo-Sync.command`) preserved intact.
-- No publishing, no Robux spending, no paid dependencies, no repository rename without explicit owner approval.
+| **Prompt 1 of 5** | AVERON Master Vision, Audit, Technical Architecture, Dependency Map, 10-Phase Roadmap, QA & Security Plans | **Complete (Merged on `main`)** |
+| **Prompt 2 of 5** | Phase 2 (AVERON branding, `StreamingEnabled` connected city, Starter Apartment, `$1,000` cash, Bank Account, Smartphone UI, non-destructive `v6→v7` migration) + Phase 3 Wave 1 (Housing/Rent/Hardship Recovery, 6 Careers, 4 Side Hustles) | **Complete on `feat/averon-prompt-2` (Awaiting Studio Test & Merge Approval)** |
+| **Prompt 3 of 5** | Relationships & Family, Expanded Business Challenges (10 Industries), AVERON Stock Exchange | Planned |
+| **Prompt 4 of 5** | 3-Tier NPC Intelligence, Physical Interactions, Vehicles & Transit, Sports/Boxing & Memberships | Planned |
+| **Prompt 5 of 5** | Multiplayer Joint Ventures, Fictional Justice, World Intelligence/News, Security/Performance QA & Release Prep | Planned |
