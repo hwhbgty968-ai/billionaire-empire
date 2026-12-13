@@ -8,6 +8,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BuildCatalog = require(ReplicatedStorage.Shared.Config.BuildCatalog)
+local BuildTemplates = require(ReplicatedStorage.Shared.Config.BuildTemplates)
 local Formatters = require(ReplicatedStorage.Shared.Utils.Formatters)
 local Remotes = require(ReplicatedStorage.Shared.Network.Remotes)
 
@@ -94,7 +95,7 @@ function BuildPanel.Create(parent: Instance, onClosePanel: () -> ()): Frame
 	Theme.AddStroke(searchBox, Theme.Colors.NavyElevated, 1.2, 0.2)
 	Theme.AddPadding(searchBox, 0, 10, 0, 10)
 
-	-- Category Tabs
+	-- Category Tabs (includes Templates)
 	local catBar = Instance.new("ScrollingFrame")
 	catBar.Size = UDim2.new(1, 0, 0, 32)
 	catBar.Position = UDim2.fromOffset(0, 76)
@@ -112,6 +113,7 @@ function BuildPanel.Create(parent: Instance, onClosePanel: () -> ()): Frame
 
 	local selectedCategory = "All"
 	local catButtons: { [string]: TextButton } = {}
+	local templateBusy = false
 
 	-- Item Grid
 	local gridScroll = Instance.new("ScrollingFrame")
@@ -149,6 +151,71 @@ function BuildPanel.Create(parent: Instance, onClosePanel: () -> ()): Frame
 		local state = ClientState.Get()
 		local favs = if state then state.FavouriteBuildItems else {}
 		local cash = if state then state.Cash else 0
+
+		if selectedCategory == "Templates" then
+			for _, tplId in ipairs(BuildTemplates.Order) do
+				local tpl = BuildTemplates.Get(tplId)
+				if not tpl then
+					continue
+				end
+				local totalCost = BuildTemplates.GetTotalCost(tpl)
+				local card = Theme.CreateCard(gridScroll, tplId, UDim2.fromOffset(120, 96), Theme.Colors.NavyElevated)
+				Theme.AddPadding(card, 10, 10, 10, 10)
+
+				Theme.CreateLabel({
+					Parent = card,
+					Text = tpl.Name,
+					Size = UDim2.new(1, 0, 0, 18),
+					Color = Theme.Colors.Gold,
+					Font = Theme.Fonts.Heading,
+					TextSize = 13,
+				})
+				Theme.CreateLabel({
+					Parent = card,
+					Text = string.format("%d parts • Instant Build", #tpl.Parts),
+					Size = UDim2.new(1, 0, 0, 16),
+					Position = UDim2.fromOffset(0, 20),
+					Color = Theme.Colors.MutedSlate,
+					TextSize = 11,
+				})
+
+				local canAfford = cash >= totalCost
+				Theme.CreateButton({
+					Parent = card,
+					Name = "BuildTplBtn",
+					Text = "Build  " .. Formatters.Currency(totalCost),
+					Size = UDim2.new(1, 0, 0, 28),
+					Position = UDim2.fromOffset(0, 46),
+					Color = if canAfford then Theme.Colors.Gold else Theme.Colors.NavySurface,
+					TextColor = if canAfford then Theme.Colors.DeepNavy else Theme.Colors.MutedSlate,
+					TextSize = 12,
+					OnClick = function()
+						if templateBusy then
+							return
+						end
+						templateBusy = true
+						task.spawn(function()
+							local fn = Remotes.GetFunction(Remotes.Functions.ApplyTemplate)
+							local ok, res = pcall(function()
+								return fn:InvokeServer(tplId)
+							end)
+							if ok and res and not res.Success then
+								ClientState.ToastReceived:Fire({
+									Title = "Template Failed",
+									Message = res.Message,
+									Kind = "error",
+								})
+							elseif ok and res and res.Success then
+								onClosePanel()
+							end
+							templateBusy = false
+						end)
+					end,
+				})
+			end
+			return
+		end
+
 		local query = string.lower(searchBox.Text)
 
 		for _, itemId in ipairs(BuildCatalog.Order) do
@@ -243,7 +310,8 @@ function BuildPanel.Create(parent: Instance, onClosePanel: () -> ()): Frame
 		end
 	end
 
-	for _, catName in ipairs(BuildCatalog.Categories) do
+	local allCats = { "All", "Templates", "Favourites", "Structure", "Furniture", "Lighting", "Landscaping", "Roads", "Signs" }
+	for _, catName in ipairs(allCats) do
 		local btn = Theme.CreateButton({
 			Parent = catBar,
 			Name = "Cat_" .. catName,

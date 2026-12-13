@@ -15,6 +15,7 @@ local BusinessCatalog = require(ReplicatedStorage.Shared.Config.BusinessCatalog)
 local BuildCatalog = require(ReplicatedStorage.Shared.Config.BuildCatalog)
 local UpgradeCatalog = require(ReplicatedStorage.Shared.Config.UpgradeCatalog)
 local EmployeeCatalog = require(ReplicatedStorage.Shared.Config.EmployeeCatalog)
+local DistrictCatalog = require(ReplicatedStorage.Shared.Config.DistrictCatalog)
 local DataTypes = require(ReplicatedStorage.Shared.Types.DataTypes)
 
 type PlayerData = DataTypes.PlayerData
@@ -51,6 +52,9 @@ function PlayerDataService.CreateDefaultData(): PlayerData
 		Structures = {},
 		Employees = {},
 		Upgrades = {},
+		UnlockedDistricts = {
+			starter_district = true,
+		},
 		FavouriteBuildItems = {},
 		CreatedAt = now,
 		LastSavedAt = now,
@@ -163,6 +167,16 @@ function PlayerDataService.MigrateAndValidate(raw: any): PlayerData
 		for upgradeId, owned in pairs(raw.Upgrades) do
 			if type(upgradeId) == "string" and owned == true and UpgradeCatalog.Get(upgradeId) then
 				data.Upgrades[upgradeId] = true
+			end
+		end
+	end
+
+	-- Validate unlocked districts (v2 -> v3 migration always keeps starter_district unlocked)
+	data.UnlockedDistricts.starter_district = true
+	if type(raw.UnlockedDistricts) == "table" then
+		for districtId, unlocked in pairs(raw.UnlockedDistricts) do
+			if type(districtId) == "string" and unlocked == true and DistrictCatalog.Get(districtId) then
+				data.UnlockedDistricts[districtId] = true
 			end
 		end
 	end

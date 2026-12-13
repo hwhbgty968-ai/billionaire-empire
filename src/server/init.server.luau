@@ -18,6 +18,7 @@ local BusinessService = require(Services.BusinessService)
 local BuildingService = require(Services.BuildingService)
 local EmployeeService = require(Services.EmployeeService)
 local CustomerService = require(Services.CustomerService)
+local CityService = require(Services.CityService)
 
 -- 1. Initialize networking first so clients can bind immediately
 Remotes.InitServer()
@@ -85,6 +86,10 @@ Remotes.GetFunction(Remotes.Functions.RedoBuild).OnServerInvoke = function(playe
 	return BuildingService.Redo(player)
 end
 
+Remotes.GetFunction(Remotes.Functions.ApplyTemplate).OnServerInvoke = function(player: Player, templateId: any)
+	return BuildingService.ApplyTemplate(player, templateId)
+end
+
 Remotes.GetFunction(Remotes.Functions.HireEmployee).OnServerInvoke = function(player: Player, roleId: any)
 	return EmployeeService.HireEmployee(player, roleId)
 end
@@ -97,8 +102,16 @@ Remotes.GetFunction(Remotes.Functions.FireEmployee).OnServerInvoke = function(pl
 	return EmployeeService.FireEmployee(player, uid)
 end
 
+Remotes.GetFunction(Remotes.Functions.UnlockDistrict).OnServerInvoke = function(player: Player, districtId: any)
+	return CityService.UnlockDistrict(player, districtId)
+end
+
 Remotes.GetEvent(Remotes.Events.TeleportToPlot).OnServerEvent:Connect(function(player: Player)
 	PlotService.TeleportPlayerToPlot(player)
+end)
+
+Remotes.GetEvent(Remotes.Events.TeleportToDistrict).OnServerEvent:Connect(function(player: Player, districtId: any)
+	CityService.TeleportToDistrict(player, districtId)
 end)
 
 Remotes.GetEvent(Remotes.Events.ToggleFavourite).OnServerEvent:Connect(function(player: Player, itemId: any)

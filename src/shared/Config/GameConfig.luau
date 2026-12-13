@@ -9,8 +9,8 @@ local GameConfig = {}
 
 GameConfig.GameName = "BILLIONAIRE EMPIRE"
 GameConfig.Tagline = "START SMALL. THINK BIG. BUILD EVERYTHING."
-GameConfig.Version = "0.2.0-phase2"
-GameConfig.DataSchemaVersion = 2
+GameConfig.Version = "0.3.0-phase3"
+GameConfig.DataSchemaVersion = 3
 
 -- Visual design palette (RGB 0..255 for Color3.fromRGB)
 GameConfig.Palette = {
@@ -55,11 +55,14 @@ GameConfig.RateLimits = {
 	MoveStructure = 6,
 	DeleteStructure = 8,
 	UndoRedo = 5,
+	ApplyTemplate = 2,
 	FoundBusiness = 2,
 	UpgradeBusiness = 4,
 	BuyEmpireUpgrade = 3,
 	ToggleFavourite = 10,
 	TeleportToPlot = 1,
+	TeleportToDistrict = 2,
+	UnlockDistrict = 2,
 	HireEmployee = 3,
 	TrainEmployee = 4,
 	FireEmployee = 4,
