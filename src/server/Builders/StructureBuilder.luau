@@ -501,4 +501,170 @@ function StructureBuilder.BuildBusinessModel(
 	return model
 end
 
+--[[
+	Builds a lightweight, anchored stylized NPC model (no heavy Humanoid physics)
+	for employees and visiting customers, with optional overhead badge/bubble.
+]]
+function StructureBuilder.BuildNpcModel(props: {
+	Name: string,
+	CFrame: CFrame,
+	ShirtColor: Color3,
+	PantsColor: Color3?,
+	BadgeText: string?,
+	BadgeColor: Color3?,
+}): Model
+	local model = Instance.new("Model")
+	model.Name = props.Name
+
+	local cf = props.CFrame
+	local pants = props.PantsColor or Color3.fromRGB(26, 40, 68)
+	local skin = Color3.fromRGB(240, 200, 170)
+
+	-- Root anchor at feet
+	local root = makePart({
+		Name = "HumanoidRootPart",
+		Size = Vector3.new(2, 5.2, 1.2),
+		CFrame = cf * CFrame.new(0, 2.6, 0),
+		Color = props.ShirtColor,
+		Transparency = 1,
+		CanCollide = false,
+		Parent = model,
+	})
+	model.PrimaryPart = root
+
+	-- Legs
+	makePart({
+		Name = "LeftLeg",
+		Size = Vector3.new(0.8, 2.1, 0.8),
+		CFrame = cf * CFrame.new(-0.45, 1.05, 0),
+		Color = pants,
+		CanCollide = false,
+		Parent = model,
+	})
+	makePart({
+		Name = "RightLeg",
+		Size = Vector3.new(0.8, 2.1, 0.8),
+		CFrame = cf * CFrame.new(0.45, 1.05, 0),
+		Color = pants,
+		CanCollide = false,
+		Parent = model,
+	})
+
+	-- Torso
+	makePart({
+		Name = "Torso",
+		Size = Vector3.new(1.8, 2.0, 1.0),
+		CFrame = cf * CFrame.new(0, 3.1, 0),
+		Color = props.ShirtColor,
+		CanCollide = false,
+		Parent = model,
+	})
+
+	-- Arms
+	makePart({
+		Name = "LeftArm",
+		Size = Vector3.new(0.6, 1.9, 0.7),
+		CFrame = cf * CFrame.new(-1.25, 3.05, 0),
+		Color = props.ShirtColor,
+		CanCollide = false,
+		Parent = model,
+	})
+	makePart({
+		Name = "RightArm",
+		Size = Vector3.new(0.6, 1.9, 0.7),
+		CFrame = cf * CFrame.new(1.25, 3.05, 0),
+		Color = props.ShirtColor,
+		CanCollide = false,
+		Parent = model,
+	})
+
+	-- Head
+	local head = makePart({
+		Name = "Head",
+		Size = Vector3.new(1.25, 1.25, 1.25),
+		CFrame = cf * CFrame.new(0, 4.75, 0),
+		Color = skin,
+		CanCollide = false,
+		Parent = model,
+	})
+	head.Shape = Enum.PartType.Ball
+
+	if props.BadgeText then
+		local bb = Instance.new("BillboardGui")
+		bb.Name = "NpcBadge"
+		bb.Size = UDim2.fromOffset(150, 32)
+		bb.StudsOffset = Vector3.new(0, 2.2, 0)
+		bb.MaxDistance = 75
+		bb.Parent = head
+
+		local bg = Instance.new("Frame")
+		bg.Size = UDim2.fromScale(1, 1)
+		bg.BackgroundColor3 = Color3.fromRGB(11, 18, 33)
+		bg.BackgroundTransparency = 0.18
+		bg.BorderSizePixel = 0
+		bg.Parent = bb
+
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0, 8)
+		corner.Parent = bg
+
+		local lbl = Instance.new("TextLabel")
+		lbl.Name = "BadgeLabel"
+		lbl.Size = UDim2.fromScale(1, 1)
+		lbl.BackgroundTransparency = 1
+		lbl.Text = props.BadgeText
+		lbl.TextColor3 = props.BadgeColor or Color3.fromRGB(248, 250, 252)
+		lbl.Font = Enum.Font.GothamBold
+		lbl.TextSize = 12
+		lbl.Parent = bg
+	end
+
+	return model
+end
+
+--[[
+	Spawns a brief floating emerald revenue/feedback popup in 3D space.
+]]
+function StructureBuilder.SpawnFloatingPopup(worldPosition: Vector3, text: string, color: Color3, parent: Instance)
+	local anchor = makePart({
+		Name = "RevenuePopup",
+		Size = Vector3.new(0.5, 0.5, 0.5),
+		CFrame = CFrame.new(worldPosition),
+		Color = color,
+		Transparency = 1,
+		CanCollide = false,
+		Parent = parent,
+	})
+
+	local bb = Instance.new("BillboardGui")
+	bb.Size = UDim2.fromOffset(140, 36)
+	bb.AlwaysOnTop = true
+	bb.MaxDistance = 90
+	bb.Parent = anchor
+
+	local lbl = Instance.new("TextLabel")
+	lbl.Size = UDim2.fromScale(1, 1)
+	lbl.BackgroundTransparency = 1
+	lbl.Text = text
+	lbl.TextColor3 = color
+	lbl.TextStrokeTransparency = 0.35
+	lbl.Font = Enum.Font.GothamBold
+	lbl.TextSize = 18
+	lbl.Parent = bb
+
+	task.spawn(function()
+		for step = 1, 16 do
+			if not anchor.Parent then
+				return
+			end
+			anchor.CFrame = anchor.CFrame + Vector3.new(0, 0.22, 0)
+			lbl.TextTransparency = step / 18
+			task.wait(0.06)
+		end
+		if anchor.Parent then
+			anchor:Destroy()
+		end
+	end)
+end
+
 return StructureBuilder

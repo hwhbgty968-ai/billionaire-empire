@@ -14,11 +14,13 @@ local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local BusinessCatalog = require(ReplicatedStorage.Shared.Config.BusinessCatalog)
 local BuildCatalog = require(ReplicatedStorage.Shared.Config.BuildCatalog)
 local UpgradeCatalog = require(ReplicatedStorage.Shared.Config.UpgradeCatalog)
+local EmployeeCatalog = require(ReplicatedStorage.Shared.Config.EmployeeCatalog)
 local DataTypes = require(ReplicatedStorage.Shared.Types.DataTypes)
 
 type PlayerData = DataTypes.PlayerData
 type BusinessSave = DataTypes.BusinessSave
 type StructureSave = DataTypes.StructureSave
+type EmployeeSave = DataTypes.EmployeeSave
 
 local PlayerDataService = {}
 
@@ -44,8 +46,10 @@ function PlayerDataService.CreateDefaultData(): PlayerData
 		Cash = GameConfig.Economy.StartingCash,
 		LifetimeEarnings = GameConfig.Economy.StartingCash,
 		PlaytimeSeconds = 0,
+		CustomersServed = 0,
 		Businesses = {},
 		Structures = {},
+		Employees = {},
 		Upgrades = {},
 		FavouriteBuildItems = {},
 		CreatedAt = now,
@@ -75,6 +79,9 @@ function PlayerDataService.MigrateAndValidate(raw: any): PlayerData
 	if isFiniteNumber(raw.PlaytimeSeconds) and raw.PlaytimeSeconds >= 0 then
 		data.PlaytimeSeconds = math.floor(raw.PlaytimeSeconds)
 	end
+	if isFiniteNumber(raw.CustomersServed) and raw.CustomersServed >= 0 then
+		data.CustomersServed = math.floor(raw.CustomersServed)
+	end
 	if isFiniteNumber(raw.CreatedAt) and raw.CreatedAt > 0 then
 		data.CreatedAt = math.floor(raw.CreatedAt)
 	end
@@ -96,6 +103,32 @@ function PlayerDataService.MigrateAndValidate(raw: any): PlayerData
 					FoundedAt = foundedAt,
 					TotalEarned = earned,
 				}
+			end
+		end
+	end
+
+	-- Validate hired employees against EmployeeCatalog (v1 -> v2 migration defaults to empty)
+	if type(raw.Employees) == "table" then
+		local empCount = 0
+		for _, emp in ipairs(raw.Employees) do
+			if empCount >= EmployeeCatalog.MaxEmployeesBase then
+				break
+			end
+			if type(emp) == "table" and type(emp.Uid) == "string" and type(emp.RoleId) == "string" then
+				local rDef = EmployeeCatalog.Get(emp.RoleId)
+				if rDef then
+					empCount += 1
+					local skill = if isFiniteNumber(emp.SkillLevel)
+						then math.clamp(math.floor(emp.SkillLevel), 1, rDef.MaxSkillLevel)
+						else 1
+					table.insert(data.Employees, {
+						Uid = emp.Uid,
+						RoleId = emp.RoleId,
+						Name = if type(emp.Name) == "string" and #emp.Name > 0 then string.sub(emp.Name, 1, 24) else rDef.Title,
+						SkillLevel = skill,
+						HiredAt = if isFiniteNumber(emp.HiredAt) and emp.HiredAt > 0 then math.floor(emp.HiredAt) else os.time(),
+					})
+				end
 			end
 		end
 	end

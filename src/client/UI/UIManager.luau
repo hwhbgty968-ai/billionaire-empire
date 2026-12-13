@@ -12,6 +12,7 @@ local HudView = require(script.Parent.HudView)
 local HomePanel = require(script.Parent.Panels.HomePanel)
 local BuildPanel = require(script.Parent.Panels.BuildPanel)
 local BusinessPanel = require(script.Parent.Panels.BusinessPanel)
+local EmployeesPanel = require(script.Parent.Panels.EmployeesPanel)
 local UpgradePanel = require(script.Parent.Panels.UpgradePanel)
 local ProfilePanel = require(script.Parent.Panels.ProfilePanel)
 
@@ -21,6 +22,7 @@ local NAV_ITEMS = {
 	{ Id = "Home", Label = "Home" },
 	{ Id = "Build", Label = "Build" },
 	{ Id = "Businesses", Label = "Businesses" },
+	{ Id = "Employees", Label = "Employees" },
 	{ Id = "Upgrades", Label = "Upgrades" },
 	{ Id = "Profile", Label = "Profile" },
 }
@@ -115,6 +117,7 @@ function UIManager.Init()
 	panels.Home = HomePanel.Create(contentHost, openPanel)
 	panels.Build = BuildPanel.Create(contentHost, closePanel)
 	panels.Businesses = BusinessPanel.Create(contentHost)
+	panels.Employees = EmployeesPanel.Create(contentHost)
 	panels.Upgrades = UpgradePanel.Create(contentHost)
 	panels.Profile = ProfilePanel.Create(contentHost)
 
@@ -123,7 +126,7 @@ function UIManager.Init()
 	end
 
 	-- Bottom Navigation Dock
-	local dock = Theme.CreateCard(screenGui, "NavDock", UDim2.new(0, 520, 0, 56), Theme.Colors.DeepNavy)
+	local dock = Theme.CreateCard(screenGui, "NavDock", UDim2.new(0, 620, 0, 56), Theme.Colors.DeepNavy)
 	dock.AnchorPoint = Vector2.new(0.5, 1)
 	dock.Position = UDim2.new(0.5, 0, 1, -14)
 	dock.BackgroundTransparency = 0.06

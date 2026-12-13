@@ -2,8 +2,8 @@
 --[[
 	EconomyService.luau
 	Server-authoritative economy ledger: cash, lifetime earnings, revenue,
-	expenses, net profit, business & asset valuations, net worth, ranks,
-	empire upgrades, and snapshot replication.
+	expenses, staff payroll, net profit, customer satisfaction (0-100%),
+	business & asset valuations, net worth, ranks, empire upgrades, and snapshots.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local BusinessCatalog = require(ReplicatedStorage.Shared.Config.BusinessCatalog)
 local UpgradeCatalog = require(ReplicatedStorage.Shared.Config.UpgradeCatalog)
+local EmployeeCatalog = require(ReplicatedStorage.Shared.Config.EmployeeCatalog)
 local DataTypes = require(ReplicatedStorage.Shared.Types.DataTypes)
 local Remotes = require(ReplicatedStorage.Shared.Network.Remotes)
 
@@ -23,7 +24,6 @@ type ActionResult = DataTypes.ActionResult
 
 local EconomyService = {}
 
--- Optional callback injected by PlotService so snapshots include plot metadata
 local _getPlotMeta: ((Player) -> (number?, { number }?))? = nil
 
 function EconomyService.SetPlotMetaProvider(fn: (Player) -> (number?, { number }?))
@@ -33,9 +33,13 @@ end
 function EconomyService.ComputeMetrics(data: PlayerData): {
 	RevenuePerSec: number,
 	ExpensePerSec: number,
+	PayrollPerSec: number,
 	ProfitPerSec: number,
 	BusinessValuation: number,
 	AssetValuation: number,
+	EmployeeProductivityPct: number,
+	CustomerSatisfaction: number,
+	EffectiveRevenueMultiplier: number,
 	NetWorth: number,
 	RankId: string,
 	RankName: string,
@@ -45,15 +49,43 @@ function EconomyService.ComputeMetrics(data: PlayerData): {
 	local upgradeMult = UpgradeCatalog.GetTotalMultiplier(data.Upgrades)
 	local upgradeValBonus = UpgradeCatalog.GetTotalValuationBonus(data.Upgrades)
 
+	-- Employee productivity, satisfaction, and payroll
+	local employeeProdPct = 0
+	local employeeSat = 0
+	local payrollPerSec = 0
+	for _, emp in ipairs(data.Employees) do
+		local rDef = EmployeeCatalog.Get(emp.RoleId)
+		if rDef then
+			employeeProdPct += EmployeeCatalog.GetEffectiveProductivityPct(rDef, emp.SkillLevel)
+			employeeSat += EmployeeCatalog.GetEffectiveSatisfaction(rDef, emp.SkillLevel)
+			payrollPerSec += EmployeeCatalog.GetEffectiveSalary(rDef, emp.SkillLevel)
+		end
+	end
+
+	-- Decor & architecture bonus to satisfaction (up to +20 pts for designing your plot)
+	local decorSat = math.min(20, #data.Structures * 2)
+	-- Base satisfaction starts at 50% and climbs up to 100% with employees, decor, and business levels
+	local totalBizLevels = 0
+	for _, bSave in pairs(data.Businesses) do
+		totalBizLevels += bSave.Level
+	end
+	local qualitySat = math.min(15, totalBizLevels * 2)
+	local customerSatisfaction = math.clamp(math.floor(50 + employeeSat + decorSat + qualitySat + 0.5), 0, 100)
+
+	-- Satisfaction multiplier: 0.75x at 0%, 1.0x at 50%, 1.50x at 100%
+	local satisfactionMult = 0.75 + (customerSatisfaction / 100) * 0.75
+	local employeeMult = 1 + (employeeProdPct / 100)
+	local effectiveMult = upgradeMult * employeeMult * satisfactionMult
+
 	local revenuePerSec = 0
-	local expensePerSec = 0
+	local businessExpensePerSec = 0
 	local businessValuation = 0
 
 	for businessId, bSave in pairs(data.Businesses) do
 		local def = BusinessCatalog.Get(businessId)
 		if def then
-			revenuePerSec += BusinessCatalog.GetRevenuePerSec(def, bSave.Level, upgradeMult)
-			expensePerSec += BusinessCatalog.GetExpensePerSec(def, bSave.Level)
+			revenuePerSec += BusinessCatalog.GetRevenuePerSec(def, bSave.Level, effectiveMult)
+			businessExpensePerSec += BusinessCatalog.GetExpensePerSec(def, bSave.Level)
 			businessValuation += BusinessCatalog.GetValuation(def, bSave.Level)
 		end
 	end
@@ -63,16 +95,21 @@ function EconomyService.ComputeMetrics(data: PlayerData): {
 		assetValuation += s.CostPaid
 	end
 
-	local profitPerSec = math.max(0, revenuePerSec - expensePerSec)
+	local totalExpensePerSec = businessExpensePerSec + payrollPerSec
+	local profitPerSec = revenuePerSec - totalExpensePerSec
 	local netWorth = math.floor(data.Cash + businessValuation + assetValuation + 0.5)
 	local currentRank, nextRank = GameConfig.GetRankForNetWorth(netWorth)
 
 	return {
 		RevenuePerSec = math.floor(revenuePerSec * 10 + 0.5) / 10,
-		ExpensePerSec = math.floor(expensePerSec * 10 + 0.5) / 10,
+		ExpensePerSec = math.floor(totalExpensePerSec * 10 + 0.5) / 10,
+		PayrollPerSec = math.floor(payrollPerSec * 10 + 0.5) / 10,
 		ProfitPerSec = math.floor(profitPerSec * 10 + 0.5) / 10,
 		BusinessValuation = businessValuation,
 		AssetValuation = assetValuation,
+		EmployeeProductivityPct = math.floor(employeeProdPct * 10 + 0.5) / 10,
+		CustomerSatisfaction = customerSatisfaction,
+		EffectiveRevenueMultiplier = effectiveMult,
 		NetWorth = netWorth,
 		RankId = currentRank.Id,
 		RankName = currentRank.Name,
@@ -185,14 +222,19 @@ function EconomyService.GetSnapshot(player: Player): EconomySnapshot?
 		NetWorth = metrics.NetWorth,
 		RevenuePerSec = metrics.RevenuePerSec,
 		ExpensePerSec = metrics.ExpensePerSec,
+		PayrollPerSec = metrics.PayrollPerSec,
 		ProfitPerSec = metrics.ProfitPerSec,
 		BusinessValuation = metrics.BusinessValuation,
 		AssetValuation = metrics.AssetValuation,
+		EmployeeProductivityPct = metrics.EmployeeProductivityPct,
+		CustomerSatisfaction = metrics.CustomerSatisfaction,
+		CustomersServed = data.CustomersServed,
 		RankId = metrics.RankId,
 		RankName = metrics.RankName,
 		NextRankName = metrics.NextRankName,
 		NextRankMinNetWorth = metrics.NextRankMinNetWorth,
 		Businesses = data.Businesses,
+		Employees = data.Employees,
 		Upgrades = data.Upgrades,
 		FavouriteBuildItems = data.FavouriteBuildItems,
 		StructureCount = #data.Structures,

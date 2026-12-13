@@ -16,6 +16,8 @@ local EconomyService = require(Services.EconomyService)
 local PlotService = require(Services.PlotService)
 local BusinessService = require(Services.BusinessService)
 local BuildingService = require(Services.BuildingService)
+local EmployeeService = require(Services.EmployeeService)
+local CustomerService = require(Services.CustomerService)
 
 -- 1. Initialize networking first so clients can bind immediately
 Remotes.InitServer()
@@ -26,6 +28,7 @@ PlayerDataService.Init()
 EconomyService.SetPlotMetaProvider(PlotService.GetPlotMeta)
 BusinessService.Init()
 BuildingService.Init()
+CustomerService.Init()
 
 -- 3. Bind RemoteFunctions & RemoteEvents (all server-validated)
 Remotes.GetFunction(Remotes.Functions.GetInitialState).OnServerInvoke = function(player: Player)
@@ -82,6 +85,18 @@ Remotes.GetFunction(Remotes.Functions.RedoBuild).OnServerInvoke = function(playe
 	return BuildingService.Redo(player)
 end
 
+Remotes.GetFunction(Remotes.Functions.HireEmployee).OnServerInvoke = function(player: Player, roleId: any)
+	return EmployeeService.HireEmployee(player, roleId)
+end
+
+Remotes.GetFunction(Remotes.Functions.TrainEmployee).OnServerInvoke = function(player: Player, uid: any)
+	return EmployeeService.TrainEmployee(player, uid)
+end
+
+Remotes.GetFunction(Remotes.Functions.FireEmployee).OnServerInvoke = function(player: Player, uid: any)
+	return EmployeeService.FireEmployee(player, uid)
+end
+
 Remotes.GetEvent(Remotes.Events.TeleportToPlot).OnServerEvent:Connect(function(player: Player)
 	PlotService.TeleportPlayerToPlot(player)
 end)
@@ -99,6 +114,7 @@ local function onPlayerAdded(player: Player)
 	if slot then
 		BusinessService.RestorePlayerBusinesses(player)
 		BuildingService.RestorePlayerStructures(player)
+		EmployeeService.RestorePlayerEmployees(player)
 	end
 
 	player.CharacterAdded:Connect(function()
@@ -116,12 +132,13 @@ local function onPlayerAdded(player: Player)
 	EconomyService.SendToast(
 		player,
 		"Welcome to BILLIONAIRE EMPIRE!",
-		"Open Businesses to found your Corner Coffee Kiosk, or Build to design your plot.",
+		"Found your first business, hire staff to boost satisfaction, and watch customers arrive!",
 		"info"
 	)
 end
 
 local function onPlayerRemoving(player: Player)
+	CustomerService.ClearPlayer(player)
 	BuildingService.ClearPlayer(player)
 	PlotService.ReleasePlot(player)
 	PlayerDataService.UnloadPlayer(player)
@@ -131,7 +148,6 @@ end
 Players.PlayerAdded:Connect(onPlayerAdded)
 Players.PlayerRemoving:Connect(onPlayerRemoving)
 
--- Handle players who joined before script finished binding (Studio fast-start)
 for _, player in ipairs(Players:GetPlayers()) do
 	task.spawn(onPlayerAdded, player)
 end

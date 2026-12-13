@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local BuildCatalog = require(ReplicatedStorage.Shared.Config.BuildCatalog)
+local BusinessCatalog = require(ReplicatedStorage.Shared.Config.BusinessCatalog)
 local GridMath = require(ReplicatedStorage.Shared.Utils.GridMath)
 local DataTypes = require(ReplicatedStorage.Shared.Types.DataTypes)
 
@@ -129,6 +130,43 @@ function BuildingService.ClearPlayer(player: Player)
 	_redoStacks[player.UserId] = nil
 end
 
+local function overlapsOwnedBusiness(
+	businesses: { [string]: any },
+	lx: number,
+	ly: number,
+	lz: number,
+	sx: number,
+	sy: number,
+	sz: number,
+	rotY: number
+): boolean
+	local effX, effZ = GridMath.GetRotatedFootprint(sx, sz, rotY)
+	for businessId in pairs(businesses) do
+		local bDef = BusinessCatalog.Get(businessId)
+		if bDef then
+			if
+				GridMath.BoxesOverlap(
+					lx,
+					ly,
+					lz,
+					effX,
+					sy,
+					effZ,
+					bDef.SlotOffset[1],
+					0,
+					bDef.SlotOffset[2],
+					bDef.FootprintX,
+					16,
+					bDef.FootprintZ
+				)
+			then
+				return true
+			end
+		end
+	end
+	return false
+end
+
 function BuildingService.PlaceStructure(
 	player: Player,
 	itemId: any,
@@ -186,6 +224,10 @@ function BuildingService.PlaceStructure(
 		)
 	then
 		return { Success = false, Message = "Placement must stay inside your plot boundaries." }
+	end
+
+	if overlapsOwnedBusiness(data.Businesses, snappedX, snappedY, snappedZ, def.SizeX, def.SizeY, def.SizeZ, normRot) then
+		return { Success = false, Message = "Cannot place structures inside an active business building." }
 	end
 
 	if not EconomyService.SpendCash(player, def.Cost) then
@@ -274,6 +316,10 @@ function BuildingService.MoveStructure(
 		)
 	then
 		return { Success = false, Message = "Cannot move outside your plot boundaries." }
+	end
+
+	if overlapsOwnedBusiness(data.Businesses, snappedX, snappedY, snappedZ, def.SizeX, def.SizeY, def.SizeZ, normRot) then
+		return { Success = false, Message = "Cannot move structures inside an active business building." }
 	end
 
 	local prevX, prevY, prevZ, prevRot = save.X, save.Y, save.Z, save.RotationY

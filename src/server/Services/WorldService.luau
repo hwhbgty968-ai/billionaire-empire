@@ -14,10 +14,13 @@ local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 export type PlotSlot = {
 	Index: number,
 	Origin: Vector3, -- Center of plot top surface (Y = 0)
+	FacingZSign: number, -- +1 if boulevard is +Z (North plots), -1 if boulevard is -Z (South plots)
 	SpawnPoint: Vector3,
 	Folder: Folder,
 	BusinessesFolder: Folder,
 	StructuresFolder: Folder,
+	StaffFolder: Folder,
+	CustomersFolder: Folder,
 	SignLabel: TextLabel,
 	BorderParts: { BasePart },
 }
@@ -63,6 +66,14 @@ local function buildPlotPad(index: number, origin: Vector3, facingZSign: number,
 	local structuresFolder = Instance.new("Folder")
 	structuresFolder.Name = "Structures"
 	structuresFolder.Parent = plotFolder
+
+	local staffFolder = Instance.new("Folder")
+	staffFolder.Name = "Staff"
+	staffFolder.Parent = plotFolder
+
+	local customersFolder = Instance.new("Folder")
+	customersFolder.Name = "Customers"
+	customersFolder.Parent = plotFolder
 
 	-- Main buildable surface (top surface sits cleanly at Y = 0)
 	local pad = createPart({
@@ -138,10 +149,13 @@ local function buildPlotPad(index: number, origin: Vector3, facingZSign: number,
 	return {
 		Index = index,
 		Origin = origin,
+		FacingZSign = facingZSign,
 		SpawnPoint = spawnPoint,
 		Folder = plotFolder,
 		BusinessesFolder = businessesFolder,
 		StructuresFolder = structuresFolder,
+		StaffFolder = staffFolder,
+		CustomersFolder = customersFolder,
 		SignLabel = signLabel,
 		BorderParts = borderParts,
 	}

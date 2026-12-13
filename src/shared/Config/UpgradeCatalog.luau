@@ -44,12 +44,42 @@ UpgradeCatalog.Items = {
 		ValuationBonus = 6000,
 		Category = "Infrastructure",
 	},
+	loyalty_app = {
+		Id = "loyalty_app",
+		Name = "Customer Loyalty App",
+		Description = "Mobile rewards keep customers coming back, boosting all business revenue by +20%.",
+		Cost = 2800,
+		RevenueBonusPercent = 20,
+		ValuationBonus = 3200,
+		Category = "Customer Experience",
+	},
+	staff_academy = {
+		Id = "staff_academy",
+		Name = "Executive Staff Academy",
+		Description = "Standardized training elevates service quality and boosts revenue by +30%.",
+		Cost = 6500,
+		RevenueBonusPercent = 30,
+		ValuationBonus = 8500,
+		Category = "Workforce",
+	},
+	express_checkout = {
+		Id = "express_checkout",
+		Name = "AI Express Checkout",
+		Description = "Zero-wait autonomous checkout lanes boost total revenue by +40%.",
+		Cost = 12000,
+		RevenueBonusPercent = 40,
+		ValuationBonus = 15000,
+		Category = "Operations",
+	},
 } :: { [string]: EmpireUpgradeDef }
 
 UpgradeCatalog.Order = {
 	"brand_identity",
 	"pos_automation",
+	"loyalty_app",
 	"solar_grid",
+	"staff_academy",
+	"express_checkout",
 }
 
 function UpgradeCatalog.Get(upgradeId: string): EmpireUpgradeDef?

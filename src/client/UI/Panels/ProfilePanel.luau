@@ -85,6 +85,8 @@ function ProfilePanel.Create(parent: Instance): Frame
 	local lifetimeRow = makeRow("Lifetime Earnings")
 	local netWorthRow = makeRow("Total Net Worth")
 	local bizCountRow = makeRow("Businesses Owned")
+	local empCountRow = makeRow("Employees Hired")
+	local custRow = makeRow("Customers Served")
 	local structCountRow = makeRow("Structures Built")
 	local plotRow = makeRow("Assigned Plot")
 	local playtimeRow = makeRow("Total Playtime")
@@ -103,6 +105,8 @@ function ProfilePanel.Create(parent: Instance): Frame
 			bizCount += 1
 		end
 		bizCountRow.Text = tostring(bizCount)
+		empCountRow.Text = tostring(#snapshot.Employees)
+		custRow.Text = Formatters.AddCommas(snapshot.CustomersServed)
 		structCountRow.Text = tostring(snapshot.StructureCount)
 		plotRow.Text = if snapshot.PlotIndex then ("Starter District • Plot #" .. tostring(snapshot.PlotIndex)) else "Unassigned"
 		playtimeRow.Text = Formatters.Duration(snapshot.PlaytimeSeconds)

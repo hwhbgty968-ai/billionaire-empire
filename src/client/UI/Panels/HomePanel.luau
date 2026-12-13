@@ -81,9 +81,9 @@ function HomePanel.Create(parent: Instance, onNavigate: (string) -> ()): Frame
 	end
 
 	local revLbl = makeMetricCard("REVENUE / SEC", Theme.Colors.EmeraldGreen)
-	local expLbl = makeMetricCard("EXPENSES / SEC", Theme.Colors.DangerRed)
+	local expLbl = makeMetricCard("EXPENSES & PAYROLL", Theme.Colors.DangerRed)
 	local bizValLbl = makeMetricCard("BUSINESS VALUATION", Theme.Colors.ElectricBlue)
-	local assetValLbl = makeMetricCard("PLOT ASSETS VALUE", Theme.Colors.Gold)
+	local satLbl = makeMetricCard("CUSTOMER SATISFACTION", Theme.Colors.Gold)
 
 	-- Rank Progress Card
 	local rankCard = Theme.CreateCard(frame, "RankCard", UDim2.new(1, 0, 0, 82), Theme.Colors.NavyElevated)
@@ -161,13 +161,13 @@ function HomePanel.Create(parent: Instance, onNavigate: (string) -> ()): Frame
 
 	Theme.CreateButton({
 		Parent = actions,
-		Name = "GoBuildBtn",
-		Text = "Open Builder",
+		Name = "GoEmployeesBtn",
+		Text = "Hire Employees",
 		Size = UDim2.new(0.32, 0, 1, 0),
 		Color = Theme.Colors.Gold,
 		TextColor = Theme.Colors.DeepNavy,
 		OnClick = function()
-			onNavigate("Build")
+			onNavigate("Employees")
 		end,
 	})
 
@@ -178,7 +178,7 @@ function HomePanel.Create(parent: Instance, onNavigate: (string) -> ()): Frame
 		revLbl.Text = Formatters.CurrencyPerSec(snapshot.RevenuePerSec)
 		expLbl.Text = Formatters.CurrencyPerSec(-snapshot.ExpensePerSec)
 		bizValLbl.Text = Formatters.Currency(snapshot.BusinessValuation)
-		assetValLbl.Text = Formatters.Currency(snapshot.AssetValuation)
+		satLbl.Text = string.format("%d%%  (%d Served)", snapshot.CustomerSatisfaction, snapshot.CustomersServed)
 
 		rankTitle.Text = "Current Rank: " .. snapshot.RankName
 		if snapshot.NextRankName and snapshot.NextRankMinNetWorth and snapshot.NextRankMinNetWorth > 0 then
