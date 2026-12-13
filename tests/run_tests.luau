@@ -309,6 +309,43 @@ test("MonetisationCatalog uses safe placeholder IDs (0) until owner approval and
 	assertEq(MonetisationCatalog.FindByAssetId(0), nil, "Placeholder ID 0 must never resolve as live product")
 end)
 
+-- 10. Phase 8 Deep QA Geometry & Security Invariant tests
+test("All 11 businesses fit strictly inside 80x80 plot bounds with zero pairwise overlap", function()
+	local defs = {}
+	for _, id in ipairs(BusinessCatalog.Order) do
+		local def = BusinessCatalog.Get(id)
+		assertTrue(def ~= nil, "Missing business: " .. id)
+		if def then
+			assertTrue(
+				GridMath.IsInsidePlotBounds(
+					def.SlotOffset[1], 0, def.SlotOffset[2],
+					def.FootprintX, 14, def.FootprintZ,
+					0,
+					GameConfig.Plots.SizeX, GameConfig.Plots.SizeZ, GameConfig.Plots.MaxBuildHeight
+				),
+				"Business footprint exceeds plot bounds: " .. id
+			)
+			table.insert(defs, def)
+		end
+	end
+	for i = 1, #defs do
+		for j = i + 1, #defs do
+			local a, b = defs[i], defs[j]
+			local overlaps = GridMath.BoxesOverlap(
+				a.SlotOffset[1], 0, a.SlotOffset[2], a.FootprintX, 14, a.FootprintZ,
+				b.SlotOffset[1], 0, b.SlotOffset[2], b.FootprintX, 14, b.FootprintZ
+			)
+			assertTrue(not overlaps, string.format("Businesses %s and %s overlap on plot!", a.Id, b.Id))
+		end
+	end
+end)
+
+test("RateLimits are positive integers for all registered server actions", function()
+	for action, limit in pairs(GameConfig.RateLimits) do
+		assertTrue(type(limit) == "number" and limit >= 1 and limit <= 30, "Invalid rate limit for " .. action)
+	end
+end)
+
 print(string.format("\n=== TEST SUMMARY: %d passed, %d failed ===", passed, failed))
 if failed > 0 then
 	error("One or more tests failed!")

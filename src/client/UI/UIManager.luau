@@ -6,9 +6,11 @@
 ]]
 
 local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Theme = require(script.Parent.Theme)
+local AudioController = require(script.Parent.Parent.Controllers.AudioController)
 local HudView = require(script.Parent.HudView)
 local HomePanel = require(script.Parent.Panels.HomePanel)
 local BuildPanel = require(script.Parent.Panels.BuildPanel)
@@ -99,12 +101,19 @@ function UIManager.Init()
 	end
 
 	local function openPanel(panelId: string)
+		AudioController.Play("click")
 		if activePanelId == panelId then
 			closePanel()
 			return
 		end
 		activePanelId = panelId
 		modal.Visible = true
+		modal.Position = UDim2.new(0.5, 0, 0.5, 16)
+		TweenService:Create(
+			modal,
+			TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+			{ Position = UDim2.new(0.5, 0, 0.5, -10) }
+		):Play()
 		for id, p in pairs(panels) do
 			p.Visible = (id == panelId)
 		end

@@ -9,7 +9,7 @@ local GameConfig = {}
 
 GameConfig.GameName = "BILLIONAIRE EMPIRE"
 GameConfig.Tagline = "START SMALL. THINK BIG. BUILD EVERYTHING."
-GameConfig.Version = "0.6.0-phase6"
+GameConfig.Version = "1.0.0-rc1"
 GameConfig.DataSchemaVersion = 6
 
 -- Visual design palette (RGB 0..255 for Color3.fromRGB)

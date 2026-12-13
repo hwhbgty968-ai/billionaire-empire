@@ -5,9 +5,11 @@
 ]]
 
 local ClientState = require(script.State.ClientState)
+local AudioController = require(script.Controllers.AudioController)
 local BuildController = require(script.Controllers.BuildController)
 local UIManager = require(script.UI.UIManager)
 
 ClientState.Init()
+AudioController.Init()
 BuildController.Init()
 UIManager.Init()

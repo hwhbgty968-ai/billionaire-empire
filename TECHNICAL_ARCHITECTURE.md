@@ -1,50 +1,31 @@
 # TECHNICAL ARCHITECTURE — BILLIONAIRE EMPIRE
 
-## 1. Guiding Principles
-- **Server Authority:** All cash mutations, purchases, business founding/upgrading, structure placement/deletion, and undo/redo stacks are executed and validated exclusively on the server. Clients only render replicated `EconomySnapshot` state and send intent requests.
-- **Zero External Asset Lock-in:** All Phase 1 structures, businesses, and world geometry are constructed procedurally via `StructureBuilder` and `WorldService`, ensuring immediate visual playability in Roblox Studio.
-- **Rojo-First Modularity:** Strictly typed Luau (`--!strict`) organized into `src/shared` (`ReplicatedStorage/Shared`), `src/server` (`ServerScriptService/Server`), and `src/client` (`StarterPlayerScripts/Client`).
+**Version:** `1.0.0-rc1` | **Data Schema:** `v6` | **Total Luau Modules:** 53
 
-## 2. Directory Structure
-
-```text
-src/
-├── shared/
-│   ├── Config/       # GameConfig, BusinessCatalog, BuildCatalog, UpgradeCatalog
-│   ├── Network/      # Remotes (centralized RemoteEvent / RemoteFunction registry)
-│   ├── Types/        # DataTypes (PlayerData, EconomySnapshot, ActionResult)
-│   └── Utils/        # Formatters, GridMath, Signal
-├── server/
-│   ├── init.server.luau
-│   ├── Builders/     # StructureBuilder (procedural 3D models)
-│   └── Services/     # SecurityService, PlayerDataService, EconomyService,
-│                     # WorldService, PlotService, BusinessService, BuildingService
-└── client/
-    ├── init.client.luau
-    ├── State/        # ClientState (reactive mirror of EconomySnapshot)
-    ├── Controllers/  # BuildController (3D ghost preview, raycast, snap, tools)
-    └── UI/           # Theme, HudView, UIManager, Panels/*
-```
-
-## 3. Server Services (Phase 1)
+## 1. Server Services (`src/server/Services/`)
 
 | Service | Responsibility |
 |---|---|
-| `SecurityService` | Per-player sliding-window rate limiting, finite-number & string validation, exploit violation tracking. |
-| `PlayerDataService` | `DataStoreService` load/save with `SchemaVersion`, migration/sanitization pipeline, exponential-backoff retries, Studio offline fallback, autosave loop, and `BindToClose`. |
-| `EconomyService` | Server-authoritative cash ledger, revenue/expense/profit/valuation/net-worth calculation, rank evaluation, `leaderstats` sync, empire upgrades, and `StateUpdated` replication. |
-| `WorldService` | Procedural generation of the Starter District (boulevard, welcome plaza, SpawnLocation, streetlamps, 6 numbered `80x80` plots). |
-| `PlotService` | Plot assignment, ownership attributes, pylon signage & border color updates, teleportation, and plot cleanup on leave. |
-| `BusinessService` | Founding & upgrading businesses, refreshing 3D business models, and running the 1-second server-authoritative passive income loop. |
-| `BuildingService` | Validated placement, moving, deletion (75% refund), server-side 30-step Undo/Redo (exploit-safe), favourites persistence, and plot structure restoration. |
+| `SecurityService` | Per-player sliding-window rate limiting across all actions, finite-number & string validation, exploit telemetry. |
+| `PlayerDataService` | `DataStoreService` persistence with v1→v6 schema migrations, deep validation, exponential-backoff retries, Studio offline fallback, autosave, and `BindToClose`. |
+| `EconomyService` | Server-authoritative cash ledger, revenue/expense/payroll/satisfaction/valuation/net-worth computation, multiplier stacking (Upgrades × Districts × Collections × Prestige × VIP × Boost × Event × Market × Employees × Satisfaction), `leaderstats` sync, and `StateUpdated` replication. |
+| `WorldService` | Procedural Starter District (boulevard, welcome plaza, SpawnLocation, streetlamps, 6 `80x80` plots), 6 outer City District landmark spires & parks, and the secret `Founders Sky Vault`. |
+| `PlotService` | Plot assignment, ownership protection, glowing borders, ownership pylons, teleportation, and leave cleanup. |
+| `BusinessService` | Founding & upgrading across all 8 industries (11 businesses), district gating, 3D building generation, and 1-second server income/payroll loop. |
+| `BuildingService` | Server-validated Place, Move, Delete (75% refund), 30-step exploit-safe Undo/Redo, one-click `ApplyTemplate`, plot bounds & business footprint exclusion, and Builder Pack 400-piece cap. |
+| `EmployeeService` | Hiring across all 8 roles, Skill Lv 1–5 training, firing, and 3D uniformed staff NPCs. |
+| `CustomerService` | Pooled lightweight CFrame-lerped NPC customers (no heavy Humanoid physics), satisfaction-driven purchase payouts, and floating `+$XX` popups. |
+| `CityService` | Server-validated district unlocking and Fast Travel across all 7 districts. |
+| `CollectionService` | Luxury collectibles purchasing and spawnable drivable `VehicleSeat` 3D vehicles with single-vehicle-per-player cleanup. |
+| `SocialService` | Server player directory, plot visiting / business tours, session-deduplicated showcase likes, and permission-controlled partnerships. |
+| `QuestService` | Live server-side quest/achievement progress evaluation & claiming plus non-punishing 20-hour Daily Rewards. |
+| `PrestigeService` | `$1,000,000+` Net Worth Empire Reset granting permanent `+50%` revenue/level while preserving Collectibles & Achievements. |
+| `EventService` | 6 rotating server-wide World Events, Dynamic World Market Index, and smooth `Lighting.ClockTime` cycle. |
+| `LeaderboardService` | `OrderedDataStore` Top Net Worth global leaderboard with live in-server Studio fallback. |
+| `PurchaseService` | Idempotent `MarketplaceService.ProcessReceipt` with `ProcessedReceipts` deduplication, GamePass verification, and safe placeholder (`0`) guards. |
 
-## 4. Networking Contract (`Remotes.luau`)
-- **Events:** `StateUpdated` (S→C), `ToastNotification` (S→C), `TeleportToPlot` (C→S), `ToggleFavourite` (C→S).
-- **Functions (C→S):** `GetInitialState`, `FoundBusiness`, `UpgradeBusiness`, `BuyEmpireUpgrade`, `PlaceStructure`, `MoveStructure`, `DeleteStructure`, `UndoBuild`, `RedoBuild`.
-
-## 5. Planned Service Extensions (Phases 2–6)
-- `EmployeeService`, `CustomerService` (Phase 2)
-- `CityService` / District Manager (Phase 3)
-- `SocialService`, `CollectionService` (Phase 4)
-- `QuestService`, `PrestigeService`, `EventService`, `LeaderboardService` (Phase 5)
-- `PurchaseService` (Phase 6)
+## 2. Client Architecture (`src/client/`)
+- **`State/ClientState.luau`:** Reactive read-only mirror of server `EconomySnapshot` + toast event bus.
+- **`Controllers/BuildController.luau`:** 3D ghost preview, raycast placement, Grid/Fine snap, rotation, Move, Delete, Undo/Redo, PC + mobile touch controls.
+- **`Controllers/AudioController.luau`:** UI/toast sound feedback with `M`-key mute toggle.
+- **`UI/UIManager.luau` + `HudView.luau` + 11 Panels:** Complete responsive UI (`Home`, `Build`, `Businesses`, `Employees`, `Upgrades`, `City`, `Vehicles`, `Collections`, `Quests`, `Shop`, `Profile`), World Event banner, active Build Toolbar, and Photo Mode (`P`).
