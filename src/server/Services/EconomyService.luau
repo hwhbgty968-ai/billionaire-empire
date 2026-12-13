@@ -14,6 +14,7 @@ local UpgradeCatalog = require(ReplicatedStorage.Shared.Config.UpgradeCatalog)
 local EmployeeCatalog = require(ReplicatedStorage.Shared.Config.EmployeeCatalog)
 local DistrictCatalog = require(ReplicatedStorage.Shared.Config.DistrictCatalog)
 local CollectionCatalog = require(ReplicatedStorage.Shared.Config.CollectionCatalog)
+local QuestCatalog = require(ReplicatedStorage.Shared.Config.QuestCatalog)
 local DataTypes = require(ReplicatedStorage.Shared.Types.DataTypes)
 local Remotes = require(ReplicatedStorage.Shared.Network.Remotes)
 
@@ -27,9 +28,14 @@ type ActionResult = DataTypes.ActionResult
 local EconomyService = {}
 
 local _getPlotMeta: ((Player) -> (number?, { number }?))? = nil
+local _getWorldModifiers: (() -> (string?, number, number))? = nil
 
 function EconomyService.SetPlotMetaProvider(fn: (Player) -> (number?, { number }?))
 	_getPlotMeta = fn
+end
+
+function EconomyService.SetWorldModifierProvider(fn: () -> (string?, number, number))
+	_getWorldModifiers = fn
 end
 
 function EconomyService.ComputeMetrics(data: PlayerData): {
@@ -53,6 +59,15 @@ function EconomyService.ComputeMetrics(data: PlayerData): {
 	local districtMult = DistrictCatalog.GetTotalRevenueMultiplier(data.UnlockedDistricts)
 	local collectionMult = CollectionCatalog.GetTotalRevenueMultiplier(data.Collectibles)
 	local collectionVal = CollectionCatalog.GetTotalValuation(data.Collectibles)
+	local prestigeMult = 1 + ((data.PrestigeLevel or 0) * QuestCatalog.PrestigeBonusPerLevelPct / 100)
+
+	local eventMult = 1.0
+	local marketIdx = 1.0
+	if _getWorldModifiers then
+		local _, em, mi = _getWorldModifiers()
+		eventMult = em
+		marketIdx = mi
+	end
 
 	-- Employee productivity, satisfaction, and payroll
 	local employeeProdPct = 0
@@ -69,7 +84,6 @@ function EconomyService.ComputeMetrics(data: PlayerData): {
 
 	-- Decor & architecture bonus to satisfaction (up to +20 pts for designing your plot)
 	local decorSat = math.min(20, #data.Structures * 2)
-	-- Base satisfaction starts at 50% and climbs up to 100% with employees, decor, and business levels
 	local totalBizLevels = 0
 	for _, bSave in pairs(data.Businesses) do
 		totalBizLevels += bSave.Level
@@ -80,7 +94,14 @@ function EconomyService.ComputeMetrics(data: PlayerData): {
 	-- Satisfaction multiplier: 0.75x at 0%, 1.0x at 50%, 1.50x at 100%
 	local satisfactionMult = 0.75 + (customerSatisfaction / 100) * 0.75
 	local employeeMult = 1 + (employeeProdPct / 100)
-	local effectiveMult = upgradeMult * districtMult * collectionMult * employeeMult * satisfactionMult
+	local effectiveMult = upgradeMult
+		* districtMult
+		* collectionMult
+		* prestigeMult
+		* eventMult
+		* marketIdx
+		* employeeMult
+		* satisfactionMult
 
 	local revenuePerSec = 0
 	local businessExpensePerSec = 0
@@ -221,6 +242,14 @@ function EconomyService.GetSnapshot(player: Player): EconomySnapshot?
 		plotIndex, plotOrigin = _getPlotMeta(player)
 	end
 
+	local evName: string? = nil
+	local evMult = 1.0
+	local marketIdx = 1.0
+	if _getWorldModifiers then
+		evName, evMult, marketIdx = _getWorldModifiers()
+	end
+	local dailyReady = (os.time() - (data.LastDailyClaimAt or 0)) >= QuestCatalog.DailyRewardCooldownSeconds
+
 	return {
 		Cash = math.floor(data.Cash * 100 + 0.5) / 100,
 		LifetimeEarnings = math.floor(data.LifetimeEarnings * 100 + 0.5) / 100,
@@ -235,6 +264,12 @@ function EconomyService.GetSnapshot(player: Player): EconomySnapshot?
 		CustomerSatisfaction = metrics.CustomerSatisfaction,
 		CustomersServed = data.CustomersServed,
 		ShowcaseLikes = data.ShowcaseLikes,
+		PrestigeLevel = data.PrestigeLevel or 0,
+		DailyRewardReady = dailyReady,
+		DailyClaimCount = data.DailyClaimCount or 0,
+		ActiveEventName = evName,
+		ActiveEventMultiplier = evMult,
+		WorldMarketIndex = marketIdx,
 		RankId = metrics.RankId,
 		RankName = metrics.RankName,
 		NextRankName = metrics.NextRankName,
@@ -244,6 +279,7 @@ function EconomyService.GetSnapshot(player: Player): EconomySnapshot?
 		Upgrades = data.Upgrades,
 		UnlockedDistricts = data.UnlockedDistricts,
 		Collectibles = data.Collectibles,
+		ClaimedQuests = data.ClaimedQuests,
 		FavouriteBuildItems = data.FavouriteBuildItems,
 		StructureCount = #data.Structures,
 		PlaytimeSeconds = PlayerDataService.GetCurrentPlaytime(player),

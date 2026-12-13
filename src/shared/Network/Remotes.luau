@@ -41,6 +41,10 @@ Remotes.Functions = {
 	VisitPlayerPlot = "VisitPlayerPlot", -- Client -> Server: (targetUserId: number) -> ActionResult
 	LikeShowcase = "LikeShowcase", -- Client -> Server: (targetUserId: number) -> ActionResult
 	TogglePartner = "TogglePartner", -- Client -> Server: (targetUserId: number) -> ActionResult
+	ClaimQuest = "ClaimQuest", -- Client -> Server: (questId: string) -> ActionResult
+	ClaimDailyReward = "ClaimDailyReward", -- Client -> Server -> ActionResult
+	TriggerPrestige = "TriggerPrestige", -- Client -> Server -> ActionResult
+	GetGlobalLeaderboard = "GetGlobalLeaderboard", -- Client -> Server -> { LeaderboardEntry }
 }
 
 function Remotes.InitServer(): Folder

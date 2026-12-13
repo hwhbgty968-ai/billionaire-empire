@@ -77,6 +77,23 @@ function HudView.Mount(screenGui: ScreenGui)
 	local netWorthVal = makeStatPill("NetWorthPill", "NET WORTH", Theme.Colors.Gold)
 	local rankVal = makeStatPill("RankPill", "EMPIRE RANK", Theme.Colors.SubtlePurple)
 
+	-- Live World Event & Market Banner
+	local eventBanner = Theme.CreateCard(screenGui, "WorldEventBanner", UDim2.new(0, 380, 0, 26), Theme.Colors.DeepNavy)
+	eventBanner.AnchorPoint = Vector2.new(0.5, 0)
+	eventBanner.Position = UDim2.new(0.5, 0, 0, 74)
+	eventBanner.BackgroundTransparency = 0.14
+	Theme.AddStroke(eventBanner, Theme.Colors.Gold, 1.2, 0.35)
+
+	local eventLbl = Theme.CreateLabel({
+		Parent = eventBanner,
+		Text = "World Market: 1.00x",
+		Size = UDim2.fromScale(1, 1),
+		Color = Theme.Colors.Gold,
+		Font = Theme.Fonts.Subheading,
+		TextSize = 11,
+		XAlign = Enum.TextXAlignment.Center,
+	})
+
 	local function updateHud(snapshot: EconomySnapshot?)
 		if not snapshot then
 			return
@@ -85,6 +102,18 @@ function HudView.Mount(screenGui: ScreenGui)
 		profitVal.Text = Formatters.CurrencyPerSec(snapshot.ProfitPerSec)
 		netWorthVal.Text = Formatters.Currency(snapshot.NetWorth)
 		rankVal.Text = snapshot.RankName
+		if snapshot.ActiveEventName then
+			eventLbl.Text = string.format(
+				"★ %s (+%d%%)  •  Market %.2fx",
+				snapshot.ActiveEventName,
+				math.floor((snapshot.ActiveEventMultiplier - 1) * 100 + 0.5),
+				snapshot.WorldMarketIndex or 1
+			)
+			eventLbl.TextColor3 = Theme.Colors.Gold
+		else
+			eventLbl.Text = string.format("Dynamic World Market Index: %.2fx", snapshot.WorldMarketIndex or 1)
+			eventLbl.TextColor3 = Theme.Colors.ElectricBlue
+		end
 	end
 
 	ClientState.Changed:Connect(updateHud)
