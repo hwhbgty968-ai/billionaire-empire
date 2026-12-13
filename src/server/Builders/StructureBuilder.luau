@@ -304,7 +304,7 @@ function StructureBuilder.BuildStructureModel(
 		local lbl = Instance.new("TextLabel")
 		lbl.Size = UDim2.fromScale(1, 1)
 		lbl.BackgroundTransparency = 1
-		lbl.Text = "BILLIONAIRE\nEMPIRE"
+		lbl.Text = "AVERON\nCITY"
 		lbl.TextColor3 = accentColor
 		lbl.Font = Enum.Font.GothamBold
 		lbl.TextScaled = true

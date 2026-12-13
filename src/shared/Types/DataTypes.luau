@@ -1,8 +1,9 @@
 --!strict
 --[[
 	DataTypes.luau
-	Shared Luau type definitions for player persistence, economy snapshots,
-	businesses, employees, customers, and placed structures.
+	Shared Luau type definitions for AVERON (Schema v7) player persistence,
+	economy snapshots, banking, housing, careers, side hustles, businesses,
+	employees, and placed structures.
 ]]
 
 export type BusinessSave = {
@@ -30,9 +31,31 @@ export type EmployeeSave = {
 	HiredAt: number,
 }
 
+export type HousingSave = {
+	CurrentHomeId: string, -- e.g. "starter_apartment" | "community_shelter"
+	OwnedHomes: { [string]: boolean },
+	LastRentPaidAt: number,
+	MissedRentCycles: number,
+	InHardship: boolean,
+	LastHardshipGrantAt: number,
+}
+
+export type CareerProgressSave = {
+	RankIndex: number, -- 1..5
+	ShiftsCompleted: number,
+	TotalEarned: number,
+}
+
+export type SideHustleSave = {
+	Level: number, -- 1..10
+	CompletedCount: number,
+	TotalEarned: number,
+}
+
 export type PlayerData = {
 	SchemaVersion: number,
 	Cash: number,
+	BankBalance: number,
 	LifetimeEarnings: number,
 	PlaytimeSeconds: number,
 	CustomersServed: number,
@@ -51,12 +74,18 @@ export type PlayerData = {
 	ProcessedReceipts: { [string]: boolean },
 	BoostExpiresAt: number,
 	FavouriteBuildItems: { [string]: boolean },
+	-- AVERON Schema v7 domains (non-destructively migrated from v6)
+	Housing: HousingSave,
+	ActiveCareerId: string?,
+	CareerProgress: { [string]: CareerProgressSave },
+	SideHustles: { [string]: SideHustleSave },
 	CreatedAt: number,
 	LastSavedAt: number,
 }
 
 export type EconomySnapshot = {
 	Cash: number,
+	BankBalance: number,
 	LifetimeEarnings: number,
 	NetWorth: number,
 	RevenuePerSec: number,
@@ -88,6 +117,11 @@ export type EconomySnapshot = {
 	ClaimedQuests: { [string]: boolean },
 	OwnedPasses: { [string]: boolean },
 	FavouriteBuildItems: { [string]: boolean },
+	Housing: HousingSave,
+	RentDueInSeconds: number,
+	ActiveCareerId: string?,
+	CareerProgress: { [string]: CareerProgressSave },
+	SideHustles: { [string]: SideHustleSave },
 	StructureCount: number,
 	PlaytimeSeconds: number,
 	PlotIndex: number?,

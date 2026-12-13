@@ -16,6 +16,9 @@ local BuildTemplates = require("../src/shared/Config/BuildTemplates")
 local CollectionCatalog = require("../src/shared/Config/CollectionCatalog")
 local QuestCatalog = require("../src/shared/Config/QuestCatalog")
 local MonetisationCatalog = require("../src/shared/Config/MonetisationCatalog")
+local HousingCatalog = require("../src/shared/Config/HousingCatalog")
+local CareerCatalog = require("../src/shared/Config/CareerCatalog")
+local PlayerDataMigration = require("../src/shared/Utils/PlayerDataMigration")
 local Formatters = require("../src/shared/Utils/Formatters")
 local GridMath = require("../src/shared/Utils/GridMath")
 local Signal = require("../src/shared/Utils/Signal")
@@ -343,6 +346,114 @@ end)
 test("RateLimits are positive integers for all registered server actions", function()
 	for action, limit in pairs(GameConfig.RateLimits) do
 		assertTrue(type(limit) == "number" and limit >= 1 and limit <= 30, "Invalid rate limit for " .. action)
+	end
+end)
+
+-- 11. AVERON Prompt 2: Schema v6 -> v7 Migration, Housing & Career tests
+test("AVERON new player starts with $1,000 Cash, $0 Bank, Starter Apartment, and Schema v7", function()
+	local fresh = PlayerDataMigration.CreateDefaultData(1700000000)
+	assertEq(fresh.SchemaVersion, 7, "SchemaVersion must be 7")
+	assertEq(fresh.Cash, 1000, "New AVERON player must start with $1,000 Cash")
+	assertEq(fresh.BankBalance, 0, "New player bank starts at $0")
+	assertEq(fresh.Housing.CurrentHomeId, "starter_apartment", "Starts in starter_apartment")
+	assertEq(fresh.ActiveCareerId, nil, "Starts with no career")
+	assertEq(next(fresh.Businesses), nil, "Starts with no businesses")
+end)
+
+test("Non-destructive Schema v6 -> v7 migration preserves 100% of existing player progress", function()
+	local mockV6 = {
+		SchemaVersion = 6,
+		Cash = 4250,
+		LifetimeEarnings = 9800,
+		PlaytimeSeconds = 3600,
+		CustomersServed = 42,
+		Businesses = {
+			corner_coffee_kiosk = { Id = "corner_coffee_kiosk", Level = 4, FoundedAt = 1699000000, TotalEarned = 5100 },
+		},
+		Structures = {
+			{ Uid = "uid-1", ItemId = "modern_wall", X = 4, Y = 0, Z = 8, RotationY = 90, CostPaid = 25 },
+		},
+		Employees = {
+			{ Uid = "emp-1", RoleId = "cashier", Name = "Maya", SkillLevel = 3, HiredAt = 1699000100 },
+		},
+		Upgrades = { brand_identity = true },
+		UnlockedDistricts = { starter_district = true, commercial_district = true },
+		Collectibles = { founders_trophy = true },
+		ClaimedQuests = { first_business = true },
+		LastDailyClaimAt = 1699990000,
+		DailyClaimCount = 3,
+		PrestigeLevel = 2,
+		ShowcaseLikes = 7,
+		OwnedPasses = { vip_executive_pass = true },
+		ProcessedReceipts = { ["receipt-abc"] = true },
+		BoostExpiresAt = 0,
+		FavouriteBuildItems = { modern_wall = true },
+		CreatedAt = 1698000000,
+		LastSavedAt = 1699995000,
+	}
+
+	local migrated = PlayerDataMigration.MigrateAndValidate(mockV6, 1700000000)
+	assertEq(migrated.SchemaVersion, 7, "Upgraded to Schema v7")
+	assertEq(migrated.Cash, 4250, "Existing v6 Cash preserved untouched")
+	assertEq(migrated.LifetimeEarnings, 9800, "LifetimeEarnings preserved")
+	assertEq(migrated.BankBalance, 0, "New BankBalance initialized cleanly to 0")
+	assertEq(migrated.Businesses.corner_coffee_kiosk.Level, 4, "Existing business preserved")
+	assertEq(#migrated.Structures, 1, "Existing structure preserved")
+	assertEq(#migrated.Employees, 1, "Existing employee preserved")
+	assertEq(migrated.Employees[1].SkillLevel, 3, "Employee skill preserved")
+	assertTrue(migrated.Upgrades.brand_identity == true, "Upgrade preserved")
+	assertTrue(migrated.UnlockedDistricts.commercial_district == true, "Unlocked district preserved")
+	assertTrue(migrated.Collectibles.founders_trophy == true, "Collectible preserved")
+	assertTrue(migrated.ClaimedQuests.first_business == true, "Claimed quest preserved")
+	assertEq(migrated.PrestigeLevel, 2, "PrestigeLevel preserved")
+	assertEq(migrated.ShowcaseLikes, 7, "ShowcaseLikes preserved")
+	assertTrue(migrated.OwnedPasses.vip_executive_pass == true, "OwnedPass preserved")
+	assertTrue(migrated.ProcessedReceipts["receipt-abc"] == true, "ProcessedReceipt preserved")
+	assertEq(migrated.Housing.CurrentHomeId, "starter_apartment", "Default v7 housing assigned cleanly")
+	assertEq(migrated.CreatedAt, 1698000000, "Original CreatedAt preserved")
+end)
+
+test("PlayerDataMigration safely sanitizes corrupt NaN/negative/invalid fields without crashing", function()
+	local corrupt = {
+		SchemaVersion = 6,
+		Cash = 0 / 0,
+		BankBalance = -500,
+		Housing = { CurrentHomeId = "nonexistent_mansion", MissedRentCycles = -4 },
+		ActiveCareerId = "fake_job",
+	}
+	local clean = PlayerDataMigration.MigrateAndValidate(corrupt, 1700000000)
+	assertEq(clean.Cash, 1000, "NaN cash falls back safely")
+	assertEq(clean.BankBalance, 0, "Negative bank balance clamped to 0")
+	assertEq(clean.Housing.CurrentHomeId, "starter_apartment", "Invalid housing falls back safely")
+	assertEq(clean.ActiveCareerId, nil, "Invalid career stripped safely")
+end)
+
+test("HousingCatalog guarantees free Community Shelter and fair Hardship Recovery Grant", function()
+	assertEq(#HousingCatalog.Order, 5, "Must define 5 housing tiers")
+	local shelter = HousingCatalog.Get("community_shelter")
+	assertTrue(shelter ~= nil and shelter.RentPerCycle == 0 and shelter.CanRent, "Shelter must be free & accessible")
+	assertTrue(HousingCatalog.HardshipGrantCash >= 200, "Hardship recovery grant must be meaningful")
+	local starter = HousingCatalog.Get("starter_apartment")
+	assertTrue(starter ~= nil and starter.RentPerCycle < GameConfig.Economy.StartingCash, "Starter apartment rent affordable")
+end)
+
+test("CareerCatalog defines 6 playable careers (5 ranks each) and 4 combinable side hustles", function()
+	assertEq(#CareerCatalog.CareerOrder, 6, "Must define 6 Phase 3 Wave 1 careers")
+	for _, cId in ipairs(CareerCatalog.CareerOrder) do
+		local def = CareerCatalog.GetCareer(cId)
+		assertTrue(def ~= nil, "Missing career: " .. cId)
+		if def then
+			assertEq(#def.Ranks, 5, "Each career must have 5 ranks: " .. cId)
+			assertTrue(CareerCatalog.GetShiftPay(def, 5) > CareerCatalog.GetShiftPay(def, 1), "Pay scales with rank: " .. cId)
+		end
+	end
+	assertEq(#CareerCatalog.SideHustleOrder, 4, "Must define 4 Phase 3 Wave 1 side hustles")
+	for _, hId in ipairs(CareerCatalog.SideHustleOrder) do
+		local def = CareerCatalog.GetSideHustle(hId)
+		assertTrue(def ~= nil, "Missing hustle: " .. hId)
+		if def then
+			assertTrue(CareerCatalog.GetHustlePayout(def, 10) > CareerCatalog.GetHustlePayout(def, 1), "Hustle scales: " .. hId)
+		end
 	end
 end)
 

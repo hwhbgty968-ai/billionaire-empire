@@ -6,6 +6,7 @@
 	business & asset valuations, net worth, ranks, empire upgrades, and snapshots.
 ]]
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
@@ -15,6 +16,7 @@ local EmployeeCatalog = require(ReplicatedStorage.Shared.Config.EmployeeCatalog)
 local DistrictCatalog = require(ReplicatedStorage.Shared.Config.DistrictCatalog)
 local CollectionCatalog = require(ReplicatedStorage.Shared.Config.CollectionCatalog)
 local QuestCatalog = require(ReplicatedStorage.Shared.Config.QuestCatalog)
+local HousingCatalog = require(ReplicatedStorage.Shared.Config.HousingCatalog)
 local DataTypes = require(ReplicatedStorage.Shared.Types.DataTypes)
 local Remotes = require(ReplicatedStorage.Shared.Network.Remotes)
 
@@ -120,14 +122,27 @@ function EconomyService.ComputeMetrics(data: PlayerData): {
 		end
 	end
 
-	local assetValuation = upgradeValBonus + collectionVal
+	local housingVal = 0
+	if data.Housing and data.Housing.OwnedHomes then
+		for homeId, owned in pairs(data.Housing.OwnedHomes) do
+			if owned then
+				local hDef = HousingCatalog.Get(homeId)
+				if hDef then
+					housingVal += hDef.Valuation
+				end
+			end
+		end
+	end
+
+	local assetValuation = upgradeValBonus + collectionVal + housingVal
 	for _, s in ipairs(data.Structures) do
 		assetValuation += s.CostPaid
 	end
 
 	local totalExpensePerSec = businessExpensePerSec + payrollPerSec
 	local profitPerSec = revenuePerSec - totalExpensePerSec
-	local netWorth = math.floor(data.Cash + businessValuation + assetValuation + 0.5)
+	local bankBal = data.BankBalance or 0
+	local netWorth = math.floor(data.Cash + bankBal + businessValuation + assetValuation + 0.5)
 	local currentRank, nextRank = GameConfig.GetRankForNetWorth(netWorth)
 
 	return {
@@ -254,8 +269,19 @@ function EconomyService.GetSnapshot(player: Player): EconomySnapshot?
 	end
 	local dailyReady = (os.time() - (data.LastDailyClaimAt or 0)) >= QuestCatalog.DailyRewardCooldownSeconds
 
+	local rentDueIn = 0
+	if data.Housing then
+		local hDef = HousingCatalog.Get(data.Housing.CurrentHomeId)
+		local isOwned = data.Housing.OwnedHomes and data.Housing.OwnedHomes[data.Housing.CurrentHomeId] == true
+		if hDef and hDef.RentPerCycle > 0 and not isOwned then
+			local elapsed = math.max(0, os.time() - (data.Housing.LastRentPaidAt or os.time()))
+			rentDueIn = math.max(0, HousingCatalog.RentCycleSeconds - elapsed)
+		end
+	end
+
 	return {
 		Cash = math.floor(data.Cash * 100 + 0.5) / 100,
+		BankBalance = math.floor((data.BankBalance or 0) * 100 + 0.5) / 100,
 		LifetimeEarnings = math.floor(data.LifetimeEarnings * 100 + 0.5) / 100,
 		NetWorth = metrics.NetWorth,
 		RevenuePerSec = metrics.RevenuePerSec,
@@ -287,6 +313,11 @@ function EconomyService.GetSnapshot(player: Player): EconomySnapshot?
 		ClaimedQuests = data.ClaimedQuests,
 		OwnedPasses = data.OwnedPasses,
 		FavouriteBuildItems = data.FavouriteBuildItems,
+		Housing = data.Housing,
+		RentDueInSeconds = rentDueIn,
+		ActiveCareerId = data.ActiveCareerId,
+		CareerProgress = data.CareerProgress,
+		SideHustles = data.SideHustles,
 		StructureCount = #data.Structures,
 		PlaytimeSeconds = PlayerDataService.GetCurrentPlaytime(player),
 		PlotIndex = plotIndex,
@@ -310,6 +341,114 @@ function EconomyService.SendToast(player: Player, title: string, message: string
 		Message = message,
 		Kind = kind or "info",
 	})
+end
+
+function EconomyService.SpendFromCashOrBank(player: Player, amount: number): boolean
+	if not SecurityService.IsFiniteNumber(amount) or amount < 0 then
+		return false
+	end
+	local data = PlayerDataService.GetData(player)
+	if not data then
+		return false
+	end
+	local totalAvailable = data.Cash + (data.BankBalance or 0)
+	if totalAvailable < amount then
+		return false
+	end
+	if data.Cash >= amount then
+		data.Cash = math.max(0, data.Cash - amount)
+	else
+		local remainder = amount - data.Cash
+		data.Cash = 0
+		data.BankBalance = math.max(0, (data.BankBalance or 0) - remainder)
+	end
+	PlayerDataService.MarkDirty(player)
+	EconomyService.SyncLeaderstats(player)
+	return true
+end
+
+function EconomyService.DepositToBank(player: Player, amount: any): ActionResult
+	if not SecurityService.CheckRateLimit(player, "BankOperation") then
+		return { Success = false, Message = "Too many bank requests. Please wait." }
+	end
+	if not SecurityService.IsFiniteNumber(amount) or amount <= 0 then
+		return { Success = false, Message = "Enter a valid positive amount." }
+	end
+	local clean = math.floor(amount + 0.5)
+	local data = PlayerDataService.GetData(player)
+	if not data or data.Cash < clean then
+		return { Success = false, Message = "Insufficient Cash on hand." }
+	end
+
+	data.Cash -= clean
+	data.BankBalance = math.min(GameConfig.Economy.MaxCashCap, (data.BankBalance or 0) + clean)
+	PlayerDataService.MarkDirty(player)
+	EconomyService.SyncLeaderstats(player)
+	EconomyService.BroadcastState(player)
+	EconomyService.SendToast(player, "AVERON Bank", string.format("Deposited $%d into your Bank Account.", clean), "success")
+	return { Success = true, Message = string.format("Deposited $%d", clean) }
+end
+
+function EconomyService.WithdrawFromBank(player: Player, amount: any): ActionResult
+	if not SecurityService.CheckRateLimit(player, "BankOperation") then
+		return { Success = false, Message = "Too many bank requests. Please wait." }
+	end
+	if not SecurityService.IsFiniteNumber(amount) or amount <= 0 then
+		return { Success = false, Message = "Enter a valid positive amount." }
+	end
+	local clean = math.floor(amount + 0.5)
+	local data = PlayerDataService.GetData(player)
+	if not data or (data.BankBalance or 0) < clean then
+		return { Success = false, Message = "Insufficient Bank Balance." }
+	end
+
+	data.BankBalance = math.max(0, (data.BankBalance or 0) - clean)
+	data.Cash = math.min(GameConfig.Economy.MaxCashCap, data.Cash + clean)
+	PlayerDataService.MarkDirty(player)
+	EconomyService.SyncLeaderstats(player)
+	EconomyService.BroadcastState(player)
+	EconomyService.SendToast(player, "AVERON Bank", string.format("Withdrew $%d to Cash.", clean), "info")
+	return { Success = true, Message = string.format("Withdrew $%d", clean) }
+end
+
+function EconomyService.TransferBankFunds(sender: Player, targetUserId: any, amount: any): ActionResult
+	if not SecurityService.CheckRateLimit(sender, "BankOperation") then
+		return { Success = false, Message = "Too many bank requests. Please wait." }
+	end
+	if not SecurityService.IsFiniteNumber(targetUserId) or not SecurityService.IsFiniteNumber(amount) or amount <= 0 then
+		return { Success = false, Message = "Invalid transfer parameters." }
+	end
+	if sender.UserId == targetUserId then
+		return { Success = false, Message = "Cannot transfer funds to yourself." }
+	end
+	local target = Players:GetPlayerByUserId(targetUserId)
+	if not target then
+		return { Success = false, Message = "Recipient is not in this server." }
+	end
+
+	local clean = math.floor(amount + 0.5)
+	local senderData = PlayerDataService.GetData(sender)
+	local targetData = PlayerDataService.GetData(target)
+	if not senderData or not targetData then
+		return { Success = false, Message = "Account data not ready." }
+	end
+	if (senderData.BankBalance or 0) < clean then
+		return { Success = false, Message = "Insufficient Bank Balance for transfer." }
+	end
+
+	-- Atomic server-side balance transfer (conserves total funds)
+	senderData.BankBalance = math.max(0, (senderData.BankBalance or 0) - clean)
+	targetData.BankBalance = math.min(GameConfig.Economy.MaxCashCap, (targetData.BankBalance or 0) + clean)
+
+	PlayerDataService.MarkDirty(sender)
+	PlayerDataService.MarkDirty(target)
+	EconomyService.SyncLeaderstats(sender)
+	EconomyService.SyncLeaderstats(target)
+	EconomyService.BroadcastState(sender)
+	EconomyService.BroadcastState(target)
+	EconomyService.SendToast(sender, "Transfer Sent", string.format("Sent $%d to %s.", clean, target.DisplayName), "success")
+	EconomyService.SendToast(target, "Transfer Received", string.format("Received $%d from %s!", clean, sender.DisplayName), "success")
+	return { Success = true, Message = string.format("Transferred $%d to %s", clean, target.DisplayName) }
 end
 
 function EconomyService.BuyEmpireUpgrade(player: Player, upgradeId: any): ActionResult

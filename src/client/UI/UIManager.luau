@@ -12,6 +12,7 @@ local UserInputService = game:GetService("UserInputService")
 local Theme = require(script.Parent.Theme)
 local AudioController = require(script.Parent.Parent.Controllers.AudioController)
 local HudView = require(script.Parent.HudView)
+local SmartphoneUI = require(script.Parent.SmartphoneUI)
 local HomePanel = require(script.Parent.Panels.HomePanel)
 local BuildPanel = require(script.Parent.Panels.BuildPanel)
 local BusinessPanel = require(script.Parent.Panels.BusinessPanel)
@@ -197,21 +198,47 @@ function UIManager.Init()
 		navButtons[item.Id] = btn
 	end
 
-	-- Photo Mode toggle button (top-right, hides HUD/Dock/Modal for clean screenshots)
+	-- AVERON Smartphone Shell (toggled via Tab or top-right Phone button)
+	local smartphone = SmartphoneUI.Mount(screenGui, openPanel)
+
+	local phoneBtn = Theme.CreateButton({
+		Parent = screenGui,
+		Name = "PhoneToggleBtn",
+		Text = "Phone (Tab)",
+		Size = UDim2.fromOffset(96, 32),
+		Position = UDim2.new(1, -212, 0, 14),
+		Color = Theme.Colors.ElectricBlue,
+		TextColor = Theme.Colors.DeepNavy,
+		TextSize = 11,
+		OnClick = function()
+			smartphone.Toggle()
+		end,
+	})
+
+	-- Photo Mode toggle button (top-right, hides HUD/Dock/Modal/Phone for clean screenshots)
 	local photoMode = false
 	local photoBtn: TextButton
 	local function togglePhotoMode()
 		photoMode = not photoMode
 		if photoMode then
 			closePanel()
+			if smartphone.IsOpen() then
+				smartphone.Toggle()
+			end
 		end
 		for _, child in ipairs(screenGui:GetChildren()) do
-			if child:IsA("GuiObject") and child ~= photoBtn and child.Name ~= "MainModal" then
+			if
+				child:IsA("GuiObject")
+				and child ~= photoBtn
+				and child.Name ~= "MainModal"
+				and child.Name ~= "AveronSmartphone"
+			then
 				child.Visible = not photoMode
 			end
 		end
 		photoBtn.Text = if photoMode then "Exit Photo (P)" else "Photo (P)"
 		photoBtn.BackgroundTransparency = if photoMode then 0.4 else 0
+		phoneBtn.Visible = not photoMode
 	end
 
 	photoBtn = Theme.CreateButton({
@@ -232,6 +259,8 @@ function UIManager.Init()
 		end
 		if input.KeyCode == Enum.KeyCode.P then
 			togglePhotoMode()
+		elseif input.KeyCode == Enum.KeyCode.Tab then
+			smartphone.Toggle()
 		end
 	end)
 end

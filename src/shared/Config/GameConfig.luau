@@ -7,10 +7,10 @@
 
 local GameConfig = {}
 
-GameConfig.GameName = "BILLIONAIRE EMPIRE"
-GameConfig.Tagline = "START SMALL. THINK BIG. BUILD EVERYTHING."
-GameConfig.Version = "1.0.0-rc1"
-GameConfig.DataSchemaVersion = 6
+GameConfig.GameName = "AVERON"
+GameConfig.Tagline = "AMBITION · VISION · ENTERPRISE · RESILIENCE · OPPORTUNITY · NETWORK"
+GameConfig.Version = "2.0.0-prompt2"
+GameConfig.DataSchemaVersion = 7
 
 -- Visual design palette (RGB 0..255 for Color3.fromRGB)
 GameConfig.Palette = {
@@ -28,7 +28,8 @@ GameConfig.Palette = {
 
 -- Economy defaults (server-authoritative)
 GameConfig.Economy = {
-	StartingCash = 500,
+	StartingCash = 1000,
+	StartingBankBalance = 0,
 	IncomeTickSeconds = 1,
 	MaxCashCap = 1e15, -- $1 Quadrillion sanity guard against overflow/exploits
 	SellRefundRate = 0.75, -- 75% refund when deleting placed structures
@@ -62,6 +63,7 @@ GameConfig.RateLimits = {
 	ToggleFavourite = 10,
 	TeleportToPlot = 1,
 	TeleportToDistrict = 2,
+	TeleportToHome = 2,
 	UnlockDistrict = 2,
 	HireEmployee = 3,
 	TrainEmployee = 4,
@@ -75,6 +77,10 @@ GameConfig.RateLimits = {
 	ClaimDailyReward = 1,
 	TriggerPrestige = 1,
 	RequestPurchase = 2,
+	BankOperation = 4,
+	HousingAction = 3,
+	CareerAction = 3,
+	SideHustleAction = 3,
 }
 
 -- Progression Ranks (based on Net Worth)
