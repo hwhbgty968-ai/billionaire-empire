@@ -25,6 +25,7 @@ local EventService = require(Services.EventService)
 local QuestService = require(Services.QuestService)
 local PrestigeService = require(Services.PrestigeService)
 local LeaderboardService = require(Services.LeaderboardService)
+local PurchaseService = require(Services.PurchaseService)
 
 -- 1. Initialize networking first so clients can bind immediately
 Remotes.InitServer()
@@ -38,6 +39,7 @@ BusinessService.Init()
 BuildingService.Init()
 CustomerService.Init()
 LeaderboardService.Init()
+PurchaseService.Init()
 
 -- 3. Bind RemoteFunctions & RemoteEvents (all server-validated)
 Remotes.GetFunction(Remotes.Functions.GetInitialState).OnServerInvoke = function(player: Player)
@@ -158,6 +160,10 @@ Remotes.GetFunction(Remotes.Functions.GetGlobalLeaderboard).OnServerInvoke = fun
 	return LeaderboardService.GetTopPlayers()
 end
 
+Remotes.GetFunction(Remotes.Functions.RequestPurchase).OnServerInvoke = function(player: Player, shopItemId: any)
+	return PurchaseService.RequestPurchase(player, shopItemId)
+end
+
 Remotes.GetEvent(Remotes.Events.TeleportToPlot).OnServerEvent:Connect(function(player: Player)
 	PlotService.TeleportPlayerToPlot(player)
 end)
@@ -173,6 +179,7 @@ end)
 -- 4. Player join / leave lifecycle
 local function onPlayerAdded(player: Player)
 	PlayerDataService.LoadPlayer(player)
+	PurchaseService.VerifyGamePasses(player)
 	local slot = PlotService.AssignPlot(player)
 	EconomyService.SetupLeaderstats(player)
 

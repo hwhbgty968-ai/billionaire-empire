@@ -60,6 +60,8 @@ function EconomyService.ComputeMetrics(data: PlayerData): {
 	local collectionMult = CollectionCatalog.GetTotalRevenueMultiplier(data.Collectibles)
 	local collectionVal = CollectionCatalog.GetTotalValuation(data.Collectibles)
 	local prestigeMult = 1 + ((data.PrestigeLevel or 0) * QuestCatalog.PrestigeBonusPerLevelPct / 100)
+	local vipMult = if data.OwnedPasses and data.OwnedPasses.vip_executive_pass then 1.10 else 1.0
+	local boostMult = if (data.BoostExpiresAt or 0) > os.time() then 2.0 else 1.0
 
 	local eventMult = 1.0
 	local marketIdx = 1.0
@@ -98,6 +100,8 @@ function EconomyService.ComputeMetrics(data: PlayerData): {
 		* districtMult
 		* collectionMult
 		* prestigeMult
+		* vipMult
+		* boostMult
 		* eventMult
 		* marketIdx
 		* employeeMult
@@ -270,6 +274,7 @@ function EconomyService.GetSnapshot(player: Player): EconomySnapshot?
 		ActiveEventName = evName,
 		ActiveEventMultiplier = evMult,
 		WorldMarketIndex = marketIdx,
+		BoostRemainingSeconds = math.max(0, (data.BoostExpiresAt or 0) - os.time()),
 		RankId = metrics.RankId,
 		RankName = metrics.RankName,
 		NextRankName = metrics.NextRankName,
@@ -280,6 +285,7 @@ function EconomyService.GetSnapshot(player: Player): EconomySnapshot?
 		UnlockedDistricts = data.UnlockedDistricts,
 		Collectibles = data.Collectibles,
 		ClaimedQuests = data.ClaimedQuests,
+		OwnedPasses = data.OwnedPasses,
 		FavouriteBuildItems = data.FavouriteBuildItems,
 		StructureCount = #data.Structures,
 		PlaytimeSeconds = PlayerDataService.GetCurrentPlaytime(player),

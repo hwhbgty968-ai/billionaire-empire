@@ -9,8 +9,8 @@ local GameConfig = {}
 
 GameConfig.GameName = "BILLIONAIRE EMPIRE"
 GameConfig.Tagline = "START SMALL. THINK BIG. BUILD EVERYTHING."
-GameConfig.Version = "0.5.0-phase5"
-GameConfig.DataSchemaVersion = 5
+GameConfig.Version = "0.6.0-phase6"
+GameConfig.DataSchemaVersion = 6
 
 -- Visual design palette (RGB 0..255 for Color3.fromRGB)
 GameConfig.Palette = {
@@ -74,6 +74,7 @@ GameConfig.RateLimits = {
 	ClaimQuest = 4,
 	ClaimDailyReward = 1,
 	TriggerPrestige = 1,
+	RequestPurchase = 2,
 }
 
 -- Progression Ranks (based on Net Worth)

@@ -19,6 +19,7 @@ local CityPanel = require(script.Parent.Panels.CityPanel)
 local VehiclesPanel = require(script.Parent.Panels.VehiclesPanel)
 local CollectionsPanel = require(script.Parent.Panels.CollectionsPanel)
 local QuestsPanel = require(script.Parent.Panels.QuestsPanel)
+local ShopPanel = require(script.Parent.Panels.ShopPanel)
 local ProfilePanel = require(script.Parent.Panels.ProfilePanel)
 
 local UIManager = {}
@@ -33,6 +34,7 @@ local NAV_ITEMS = {
 	{ Id = "Vehicles", Label = "Vehicles" },
 	{ Id = "Collections", Label = "Collections" },
 	{ Id = "Quests", Label = "Quests" },
+	{ Id = "Shop", Label = "Shop" },
 	{ Id = "Profile", Label = "Profile" },
 }
 
@@ -132,6 +134,7 @@ function UIManager.Init()
 	panels.Vehicles = VehiclesPanel.Create(contentHost, closePanel)
 	panels.Collections = CollectionsPanel.Create(contentHost)
 	panels.Quests = QuestsPanel.Create(contentHost)
+	panels.Shop = ShopPanel.Create(contentHost)
 	panels.Profile = ProfilePanel.Create(contentHost, closePanel)
 
 	for _, p in pairs(panels) do

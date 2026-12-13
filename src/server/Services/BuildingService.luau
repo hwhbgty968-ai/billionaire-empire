@@ -200,8 +200,11 @@ function BuildingService.PlaceStructure(
 		return { Success = false, Message = "Your plot is not ready." }
 	end
 
-	if #data.Structures >= GameConfig.Plots.MaxStructuresPerPlot then
-		return { Success = false, Message = "Plot structure limit reached (" .. tostring(GameConfig.Plots.MaxStructuresPerPlot) .. ")." }
+	local maxStructures = if data.OwnedPasses and data.OwnedPasses.architect_builder_pack
+		then 400
+		else GameConfig.Plots.MaxStructuresPerPlot
+	if #data.Structures >= maxStructures then
+		return { Success = false, Message = "Plot structure limit reached (" .. tostring(maxStructures) .. ")." }
 	end
 
 	local normRot = GridMath.NormalizeRotation(rotY)
