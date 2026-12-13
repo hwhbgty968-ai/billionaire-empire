@@ -367,6 +367,46 @@ function WorldService.Init(): { PlotSlot }
 		end
 	end
 
+	-- Secret Exploration Area: Founders Sky Vault
+	local secretFolder = Instance.new("Folder")
+	secretFolder.Name = "SecretFoundersVault"
+	secretFolder.Parent = worldFolder
+
+	local vaultPos = Vector3.new(0, 0, -260)
+	createPart({
+		Name = "VaultPlatform",
+		Size = Vector3.new(36, 1.5, 36),
+		Position = vaultPos + Vector3.new(0, -0.5, 0),
+		Color = Color3.fromRGB(11, 18, 33),
+		Material = Enum.Material.Marble,
+		Parent = secretFolder,
+	})
+	local vaultOrb = createPart({
+		Name = "FoundersGoldenOrb",
+		Size = Vector3.new(6, 6, 6),
+		Position = vaultPos + Vector3.new(0, 5, 0),
+		Color = Color3.fromRGB(245, 185, 66),
+		Material = Enum.Material.Neon,
+		Parent = secretFolder,
+	})
+	vaultOrb.Shape = Enum.PartType.Ball
+
+	local vaultPrompt = Instance.new("ProximityPrompt")
+	vaultPrompt.ActionText = "Inspect Secret Vault"
+	vaultPrompt.ObjectText = "Founders Sky Vault"
+	vaultPrompt.MaxActivationDistance = 14
+	vaultPrompt.Parent = vaultOrb
+
+	local EconomyService = require(script.Parent.EconomyService)
+	vaultPrompt.Triggered:Connect(function(player: Player)
+		EconomyService.SendToast(
+			player,
+			"Secret Area Discovered!",
+			"You found the hidden Founders Sky Vault! Keep exploring BILLIONAIRE EMPIRE.",
+			"warning"
+		)
+	end)
+
 	return _plots
 end
 
