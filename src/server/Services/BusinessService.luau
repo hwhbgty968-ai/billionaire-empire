@@ -41,8 +41,8 @@ local function rebuildBusinessVisual(player: Player, businessId: string)
 		return
 	end
 
-	local mult = UpgradeCatalog.GetTotalMultiplier(data.Upgrades)
-	local revPerSec = BusinessCatalog.GetRevenuePerSec(def, bSave.Level, mult)
+	local metrics = EconomyService.ComputeMetrics(data)
+	local revPerSec = BusinessCatalog.GetRevenuePerSec(def, bSave.Level, metrics.EffectiveRevenueMultiplier)
 	local model = StructureBuilder.BuildBusinessModel(def, bSave.Level, slot.Origin, player.DisplayName, revPerSec)
 	model.Parent = slot.BusinessesFolder
 end
@@ -153,7 +153,7 @@ function BusinessService.UpgradeBusiness(player: Player, businessId: any): Actio
 end
 
 function BusinessService.Init()
-	-- Server-authoritative passive income tick
+	-- Server-authoritative passive income & payroll tick
 	task.spawn(function()
 		local tickSeconds = GameConfig.Economy.IncomeTickSeconds
 		while true do
@@ -161,22 +161,27 @@ function BusinessService.Init()
 			for _, player in ipairs(Players:GetPlayers()) do
 				local data = PlayerDataService.GetData(player)
 				if data then
-					local mult = UpgradeCatalog.GetTotalMultiplier(data.Upgrades)
-					local totalProfit = 0
+					local metrics = EconomyService.ComputeMetrics(data)
 					for businessId, bSave in pairs(data.Businesses) do
 						local def = BusinessCatalog.Get(businessId)
 						if def then
-							local rev = BusinessCatalog.GetRevenuePerSec(def, bSave.Level, mult)
+							local rev = BusinessCatalog.GetRevenuePerSec(def, bSave.Level, metrics.EffectiveRevenueMultiplier)
 							local exp = BusinessCatalog.GetExpensePerSec(def, bSave.Level)
-							local net = math.max(0, rev - exp) * tickSeconds
-							bSave.TotalEarned += net
-							totalProfit += net
+							bSave.TotalEarned += math.max(0, rev - exp) * tickSeconds
 						end
 					end
 
-					if totalProfit > 0 then
-						EconomyService.AddCash(player, totalProfit, true)
+					local netTick = metrics.ProfitPerSec * tickSeconds
+					if netTick > 0 then
+						EconomyService.AddCash(player, netTick, true)
 						EconomyService.BroadcastState(player)
+					elseif netTick < 0 then
+						-- Payroll exceeds revenue: deduct safely without ever going below $0
+						local deduct = math.min(data.Cash, math.abs(netTick))
+						if deduct > 0 then
+							EconomyService.SpendCash(player, deduct)
+							EconomyService.BroadcastState(player)
+						end
 					end
 				end
 			end

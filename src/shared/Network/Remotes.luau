@@ -28,6 +28,9 @@ Remotes.Functions = {
 	DeleteStructure = "DeleteStructure", -- Client -> Server: (uid) -> ActionResult
 	UndoBuild = "UndoBuild", -- Client -> Server -> ActionResult
 	RedoBuild = "RedoBuild", -- Client -> Server -> ActionResult
+	HireEmployee = "HireEmployee", -- Client -> Server: (roleId: string) -> ActionResult
+	TrainEmployee = "TrainEmployee", -- Client -> Server: (uid: string) -> ActionResult
+	FireEmployee = "FireEmployee", -- Client -> Server: (uid: string) -> ActionResult
 }
 
 function Remotes.InitServer(): Folder

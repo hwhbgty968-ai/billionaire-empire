@@ -84,6 +84,8 @@ function PlotService.ReleasePlot(player: Player)
 
 	slot.BusinessesFolder:ClearAllChildren()
 	slot.StructuresFolder:ClearAllChildren()
+	slot.StaffFolder:ClearAllChildren()
+	slot.CustomersFolder:ClearAllChildren()
 	slot.Folder:SetAttribute("OwnerUserId", nil)
 	slot.SignLabel.Text = string.format("PLOT #%d\nAVAILABLE", slot.Index)
 	slot.SignLabel.TextColor3 = Color3.fromRGB(248, 250, 252)

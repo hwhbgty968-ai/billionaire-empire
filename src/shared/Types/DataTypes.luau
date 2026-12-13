@@ -2,7 +2,7 @@
 --[[
 	DataTypes.luau
 	Shared Luau type definitions for player persistence, economy snapshots,
-	businesses, and placed structures.
+	businesses, employees, customers, and placed structures.
 ]]
 
 export type BusinessSave = {
@@ -22,13 +22,23 @@ export type StructureSave = {
 	CostPaid: number,
 }
 
+export type EmployeeSave = {
+	Uid: string,
+	RoleId: string,
+	Name: string,
+	SkillLevel: number,
+	HiredAt: number,
+}
+
 export type PlayerData = {
 	SchemaVersion: number,
 	Cash: number,
 	LifetimeEarnings: number,
 	PlaytimeSeconds: number,
+	CustomersServed: number,
 	Businesses: { [string]: BusinessSave },
 	Structures: { StructureSave },
+	Employees: { EmployeeSave },
 	Upgrades: { [string]: boolean },
 	FavouriteBuildItems: { [string]: boolean },
 	CreatedAt: number,
@@ -41,14 +51,19 @@ export type EconomySnapshot = {
 	NetWorth: number,
 	RevenuePerSec: number,
 	ExpensePerSec: number,
+	PayrollPerSec: number,
 	ProfitPerSec: number,
 	BusinessValuation: number,
 	AssetValuation: number,
+	EmployeeProductivityPct: number,
+	CustomerSatisfaction: number, -- 0..100
+	CustomersServed: number,
 	RankId: string,
 	RankName: string,
 	NextRankName: string?,
 	NextRankMinNetWorth: number?,
 	Businesses: { [string]: BusinessSave },
+	Employees: { EmployeeSave },
 	Upgrades: { [string]: boolean },
 	FavouriteBuildItems: { [string]: boolean },
 	StructureCount: number,

@@ -10,6 +10,7 @@ local GameConfig = require("../src/shared/Config/GameConfig")
 local BusinessCatalog = require("../src/shared/Config/BusinessCatalog")
 local BuildCatalog = require("../src/shared/Config/BuildCatalog")
 local UpgradeCatalog = require("../src/shared/Config/UpgradeCatalog")
+local EmployeeCatalog = require("../src/shared/Config/EmployeeCatalog")
 local Formatters = require("../src/shared/Utils/Formatters")
 local GridMath = require("../src/shared/Utils/GridMath")
 local Signal = require("../src/shared/Utils/Signal")
@@ -167,6 +168,36 @@ test("Signal fires connected listeners and respects Disconnect", function()
 	conn:Disconnect()
 	sig:Fire(100)
 	assertEq(total, 12, "Disconnected listener must not run")
+end)
+
+-- 5. Phase 2 EmployeeCatalog tests
+test("EmployeeCatalog defines all 8 required roles with valid costs and scaling", function()
+	assertEq(#EmployeeCatalog.Order, 8, "Must have exactly 8 employee roles")
+	local expectedRoles = { "cashier", "assistant", "chef", "cleaner", "manager", "engineer", "security", "delivery_worker" }
+	for _, roleId in ipairs(expectedRoles) do
+		local def = EmployeeCatalog.Get(roleId)
+		assertTrue(def ~= nil, "Missing role: " .. roleId)
+		if def then
+			assertTrue(def.HireCost > 0 and def.SalaryPerSec > 0, "Costs/salary must be positive: " .. roleId)
+			local p1 = EmployeeCatalog.GetEffectiveProductivityPct(def, 1)
+			local p5 = EmployeeCatalog.GetEffectiveProductivityPct(def, 5)
+			assertTrue(p5 > p1, "Productivity must scale with skill level: " .. roleId)
+			local s1 = EmployeeCatalog.GetEffectiveSatisfaction(def, 1)
+			local s5 = EmployeeCatalog.GetEffectiveSatisfaction(def, 5)
+			assertTrue(s5 > s1, "Satisfaction must scale with skill level: " .. roleId)
+			local c1 = EmployeeCatalog.GetTrainCost(def, 1)
+			local c2 = EmployeeCatalog.GetTrainCost(def, 2)
+			assertTrue(c2 > c1, "Training cost must scale: " .. roleId)
+			assertEq(EmployeeCatalog.GetTrainCost(def, def.MaxSkillLevel), 0, "Max skill train cost is 0")
+		end
+	end
+end)
+
+test("UpgradeCatalog includes Phase 2 workforce and customer upgrades", function()
+	assertTrue(#UpgradeCatalog.Order >= 6, "Should have at least 6 empire upgrades")
+	assertTrue(UpgradeCatalog.Get("loyalty_app") ~= nil)
+	assertTrue(UpgradeCatalog.Get("staff_academy") ~= nil)
+	assertTrue(UpgradeCatalog.Get("express_checkout") ~= nil)
 end)
 
 print(string.format("\n=== TEST SUMMARY: %d passed, %d failed ===", passed, failed))
