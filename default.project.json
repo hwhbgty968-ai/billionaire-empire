@@ -1,0 +1,44 @@
+{
+  "name": "billionaire-empire",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "$className": "ReplicatedStorage",
+      "Shared": {
+        "$path": "src/shared"
+      }
+    },
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+      "Server": {
+        "$path": "src/server"
+      }
+    },
+    "StarterPlayer": {
+      "$className": "StarterPlayer",
+      "StarterPlayerScripts": {
+        "$className": "StarterPlayerScripts",
+        "Client": {
+          "$path": "src/client"
+        }
+      }
+    },
+    "Workspace": {
+      "$className": "Workspace",
+      "$properties": {
+        "FilteringEnabled": true
+      }
+    },
+    "Lighting": {
+      "$className": "Lighting",
+      "$properties": {
+        "Ambient": [0.22, 0.25, 0.34],
+        "Brightness": 2.2,
+        "ClockTime": 14.0,
+        "GlobalShadows": true,
+        "OutdoorAmbient": [0.42, 0.46, 0.56],
+        "Technology": "ShadowMap"
+      }
+    }
+  }
+}

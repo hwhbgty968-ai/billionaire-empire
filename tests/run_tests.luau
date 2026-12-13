@@ -1,0 +1,175 @@
+--!strict
+--[[
+	tests/run_tests.luau
+	Standalone Luau unit test suite executed directly via the `luau` CLI.
+	Tests shared configs, formatting, grid math, signal behavior, and
+	economy/catalog invariants without requiring Roblox Studio.
+]]
+
+local GameConfig = require("../src/shared/Config/GameConfig")
+local BusinessCatalog = require("../src/shared/Config/BusinessCatalog")
+local BuildCatalog = require("../src/shared/Config/BuildCatalog")
+local UpgradeCatalog = require("../src/shared/Config/UpgradeCatalog")
+local Formatters = require("../src/shared/Utils/Formatters")
+local GridMath = require("../src/shared/Utils/GridMath")
+local Signal = require("../src/shared/Utils/Signal")
+
+local passed = 0
+local failed = 0
+
+local function test(name: string, fn: () -> ())
+	local ok, err = pcall(fn)
+	if ok then
+		passed += 1
+		print("[PASS] " .. name)
+	else
+		failed += 1
+		print("[FAIL] " .. name .. " -> " .. tostring(err))
+	end
+end
+
+local function assertEq(actual: any, expected: any, msg: string?)
+	if actual ~= expected then
+		error(string.format("%s: expected %s, got %s", msg or "assertEq", tostring(expected), tostring(actual)))
+	end
+end
+
+local function assertTrue(cond: boolean, msg: string?)
+	if not cond then
+		error(msg or "expected true, got false")
+	end
+end
+
+-- 1. Formatters tests
+test("Formatters.Currency formats small, comma, K, M, B, T values", function()
+	assertEq(Formatters.Currency(0), "$0")
+	assertEq(Formatters.Currency(500), "$500")
+	assertEq(Formatters.Currency(9999), "$9,999")
+	assertEq(Formatters.Currency(12500), "$12.50K")
+	assertEq(Formatters.Currency(2500000), "$2.50M")
+	assertEq(Formatters.Currency(1500000000), "$1.50B")
+	assertEq(Formatters.Currency(3250000000000), "$3.25T")
+	assertEq(Formatters.Currency(0 / 0), "$0", "NaN guard")
+end)
+
+test("Formatters.CurrencyPerSec formats positive and negative rates", function()
+	assertEq(Formatters.CurrencyPerSec(12), "+$12/s")
+	assertEq(Formatters.CurrencyPerSec(-2.5), "-$2.5/s")
+	assertEq(Formatters.CurrencyPerSec(15000), "+$15.00K/s")
+end)
+
+test("Formatters.Duration formats seconds, minutes, and hours", function()
+	assertEq(Formatters.Duration(45), "45s")
+	assertEq(Formatters.Duration(125), "2m 5s")
+	assertEq(Formatters.Duration(3661), "1h 1m")
+end)
+
+-- 2. GridMath tests
+test("GridMath.Snap rounds cleanly to nearest grid step", function()
+	assertEq(GridMath.Snap(0, 4), 0)
+	assertEq(GridMath.Snap(2.1, 4), 4)
+	assertEq(GridMath.Snap(-2.1, 4), -4)
+	assertEq(GridMath.Snap(5.4, 1), 5)
+end)
+
+test("GridMath.NormalizeRotation normalizes arbitrary angles to 0/90/180/270", function()
+	assertEq(GridMath.NormalizeRotation(0), 0)
+	assertEq(GridMath.NormalizeRotation(90), 90)
+	assertEq(GridMath.NormalizeRotation(360), 0)
+	assertEq(GridMath.NormalizeRotation(-90), 270)
+	assertEq(GridMath.NormalizeRotation(450), 90)
+end)
+
+test("GridMath.IsInsidePlotBounds enforces boundaries with rotation", function()
+	-- 80x80 plot => half extents are [-40, 40]
+	-- 8x10x1 wall at X=36, Z=0, rot=0 => X in [32, 40], valid
+	assertTrue(GridMath.IsInsidePlotBounds(36, 0, 0, 8, 10, 1, 0, 80, 80, 48), "Flush inside east edge")
+	-- Move 1 stud past east edge => invalid
+	assertTrue(not GridMath.IsInsidePlotBounds(37, 0, 0, 8, 10, 1, 0, 80, 80, 48), "Past east edge")
+	-- Rotate 90 degrees => effective X is 1, Z is 8 => X=39.5 is valid!
+	assertTrue(GridMath.IsInsidePlotBounds(39.5, 0, 0, 8, 10, 1, 90, 80, 80, 48), "Rotated flush inside")
+	-- Exceed height limit => invalid
+	assertTrue(not GridMath.IsInsidePlotBounds(0, 40, 0, 8, 10, 1, 0, 80, 80, 48), "Exceeds max height")
+	-- Below ground => invalid
+	assertTrue(not GridMath.IsInsidePlotBounds(0, -1, 0, 8, 10, 1, 0, 80, 80, 48), "Below plot surface")
+end)
+
+test("GridMath.BoxesOverlap detects overlap and allows flush adjacency", function()
+	assertTrue(GridMath.BoxesOverlap(0, 0, 0, 8, 10, 1, 4, 0, 0, 8, 10, 1), "Overlapping walls")
+	assertTrue(not GridMath.BoxesOverlap(0, 0, 0, 8, 10, 1, 8, 0, 0, 8, 10, 1), "Flush side-by-side walls")
+	assertTrue(not GridMath.BoxesOverlap(0, 0, 0, 8, 10, 8, 0, 10, 0, 8, 10, 8), "Stacked flush vertically")
+end)
+
+-- 3. Config & Catalog integrity tests
+test("GameConfig ranks progress monotonically from Entrepreneur to Global Tycoon", function()
+	local r1, n1 = GameConfig.GetRankForNetWorth(0)
+	assertEq(r1.Name, "Entrepreneur")
+	assertTrue(n1 ~= nil and n1.Name == "Business Owner")
+
+	local r2 = GameConfig.GetRankForNetWorth(5000)
+	assertEq(r2.Name, "Business Owner")
+
+	local r3 = GameConfig.GetRankForNetWorth(1000000)
+	assertEq(r3.Name, "Millionaire")
+
+	local r4 = GameConfig.GetRankForNetWorth(1000000000)
+	assertEq(r4.Name, "Billionaire")
+
+	local r5, n5 = GameConfig.GetRankForNetWorth(100000000000)
+	assertEq(r5.Name, "Global Tycoon")
+	assertEq(n5, nil)
+end)
+
+test("BusinessCatalog starter businesses are affordable and scale strictly upward", function()
+	local coffee = BusinessCatalog.Get("corner_coffee_kiosk")
+	assertTrue(coffee ~= nil, "Corner Coffee Kiosk must exist")
+	if coffee then
+		assertTrue(coffee.FoundCost <= GameConfig.Economy.StartingCash, "First business must be affordable with starting cash")
+		local rev1 = BusinessCatalog.GetRevenuePerSec(coffee, 1, 1)
+		local rev2 = BusinessCatalog.GetRevenuePerSec(coffee, 2, 1)
+		local exp1 = BusinessCatalog.GetExpensePerSec(coffee, 1)
+		assertTrue(rev1 > exp1, "Level 1 business must be profitable")
+		assertTrue(rev2 > rev1, "Upgrading must increase revenue")
+		assertTrue(BusinessCatalog.GetUpgradeCost(coffee, 2) > BusinessCatalog.GetUpgradeCost(coffee, 1), "Upgrade costs scale")
+		assertEq(BusinessCatalog.GetUpgradeCost(coffee, coffee.MaxLevel), 0, "Max level upgrade cost is 0")
+	end
+end)
+
+test("BuildCatalog every ordered item exists with valid dimensions and positive cost", function()
+	assertTrue(#BuildCatalog.Order >= 10, "Catalogue should have at least 10 starter items")
+	for _, id in ipairs(BuildCatalog.Order) do
+		local def = BuildCatalog.Get(id)
+		assertTrue(def ~= nil, "Missing BuildCatalog item: " .. id)
+		if def then
+			assertTrue(def.Cost > 0, "Cost must be positive: " .. id)
+			assertTrue(def.SizeX > 0 and def.SizeY > 0 and def.SizeZ > 0, "Dimensions must be positive: " .. id)
+		end
+	end
+end)
+
+test("UpgradeCatalog multiplier and valuation bonus stack accurately", function()
+	assertEq(UpgradeCatalog.GetTotalMultiplier({}), 1)
+	local mult = UpgradeCatalog.GetTotalMultiplier({ brand_identity = true, pos_automation = true })
+	assertTrue(math.abs(mult - 1.40) < 0.0001, "15% + 25% should equal 1.40x")
+	assertEq(UpgradeCatalog.GetTotalValuationBonus({ brand_identity = true }), 750)
+end)
+
+-- 4. Signal utility tests
+test("Signal fires connected listeners and respects Disconnect", function()
+	local sig = Signal.new()
+	local total = 0
+	local conn = sig:Connect(function(n: number)
+		total += n
+	end)
+	sig:Fire(5)
+	sig:Fire(7)
+	assertEq(total, 12)
+	conn:Disconnect()
+	sig:Fire(100)
+	assertEq(total, 12, "Disconnected listener must not run")
+end)
+
+print(string.format("\n=== TEST SUMMARY: %d passed, %d failed ===", passed, failed))
+if failed > 0 then
+	error("One or more tests failed!")
+end

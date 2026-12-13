@@ -1,0 +1,19 @@
+# Build outputs
+build/
+*.rbxl
+*.rbxlx
+*.rbxm
+*.rbxmx
+
+# Editor / OS files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/
+
+# Secrets / local env (never commit)
+.env
+.env.*
+*.key
+*.pem

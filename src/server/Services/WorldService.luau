@@ -1,0 +1,282 @@
+--!strict
+--[[
+	WorldService.luau
+	Procedurally constructs the BILLIONAIRE EMPIRE Starter District:
+	central plaza, SpawnLocation, modern boulevard, streetlamps, landscaping,
+	and 6 numbered player plots ready for immediate play in Roblox Studio.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+
+export type PlotSlot = {
+	Index: number,
+	Origin: Vector3, -- Center of plot top surface (Y = 0)
+	SpawnPoint: Vector3,
+	Folder: Folder,
+	BusinessesFolder: Folder,
+	StructuresFolder: Folder,
+	SignLabel: TextLabel,
+	BorderParts: { BasePart },
+}
+
+local WorldService = {}
+local _plots: { PlotSlot } = {}
+
+local function createPart(props: {
+	Name: string,
+	Size: Vector3,
+	Position: Vector3,
+	Color: Color3,
+	Material: Enum.Material?,
+	CanCollide: boolean?,
+	Parent: Instance,
+}): Part
+	local p = Instance.new("Part")
+	p.Name = props.Name
+	p.Size = props.Size
+	p.Position = props.Position
+	p.Color = props.Color
+	p.Material = props.Material or Enum.Material.SmoothPlastic
+	p.CanCollide = if props.CanCollide == nil then true else props.CanCollide
+	p.Anchored = true
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Parent = props.Parent
+	return p
+end
+
+local function buildPlotPad(index: number, origin: Vector3, facingZSign: number, parent: Instance): PlotSlot
+	local sizeX = GameConfig.Plots.SizeX
+	local sizeZ = GameConfig.Plots.SizeZ
+
+	local plotFolder = Instance.new("Folder")
+	plotFolder.Name = "Plot_" .. tostring(index)
+	plotFolder.Parent = parent
+
+	local businessesFolder = Instance.new("Folder")
+	businessesFolder.Name = "Businesses"
+	businessesFolder.Parent = plotFolder
+
+	local structuresFolder = Instance.new("Folder")
+	structuresFolder.Name = "Structures"
+	structuresFolder.Parent = plotFolder
+
+	-- Main buildable surface (top surface sits cleanly at Y = 0)
+	local pad = createPart({
+		Name = "PlotFloor",
+		Size = Vector3.new(sizeX, 1, sizeZ),
+		Position = origin + Vector3.new(0, -0.5, 0),
+		Color = Color3.fromRGB(226, 232, 240),
+		Material = Enum.Material.Concrete,
+		Parent = plotFolder,
+	})
+	pad:SetAttribute("IsPlotFloor", true)
+	pad:SetAttribute("PlotIndex", index)
+
+	-- Glowing perimeter strips
+	local borderParts: { BasePart } = {}
+	local defaultGlow = Color3.fromRGB(56, 189, 248)
+	local thickness = 0.8
+
+	local borders = {
+		{ Size = Vector3.new(sizeX + thickness * 2, 0.35, thickness), Offset = Vector3.new(0, 0.1, -sizeZ / 2 - thickness / 2) },
+		{ Size = Vector3.new(sizeX + thickness * 2, 0.35, thickness), Offset = Vector3.new(0, 0.1, sizeZ / 2 + thickness / 2) },
+		{ Size = Vector3.new(thickness, 0.35, sizeZ), Offset = Vector3.new(-sizeX / 2 - thickness / 2, 0.1, 0) },
+		{ Size = Vector3.new(thickness, 0.35, sizeZ), Offset = Vector3.new(sizeX / 2 + thickness / 2, 0.1, 0) },
+	}
+	for i, b in ipairs(borders) do
+		local bp = createPart({
+			Name = "Border_" .. tostring(i),
+			Size = b.Size,
+			Position = origin + b.Offset,
+			Color = defaultGlow,
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			Parent = plotFolder,
+		})
+		table.insert(borderParts, bp)
+	end
+
+	-- Plot entrance pylon sign facing the boulevard
+	local signOffsetZ = facingZSign * (sizeZ / 2 + 3)
+	local pylon = createPart({
+		Name = "PlotSignPylon",
+		Size = Vector3.new(12, 7, 1.2),
+		Position = origin + Vector3.new(-sizeX / 2 + 8, 3.5, signOffsetZ),
+		Color = Color3.fromRGB(11, 18, 33),
+		Parent = plotFolder,
+	})
+	createPart({
+		Name = "SignGoldTrim",
+		Size = Vector3.new(12.2, 0.35, 1.4),
+		Position = pylon.Position + Vector3.new(0, 3.3, 0),
+		Color = Color3.fromRGB(245, 185, 66),
+		Material = Enum.Material.Neon,
+		Parent = plotFolder,
+	})
+
+	local sgui = Instance.new("SurfaceGui")
+	sgui.Face = if facingZSign > 0 then Enum.NormalId.Front else Enum.NormalId.Back
+	sgui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	sgui.PixelsPerStud = 35
+	sgui.Parent = pylon
+
+	local signLabel = Instance.new("TextLabel")
+	signLabel.Size = UDim2.fromScale(1, 1)
+	signLabel.BackgroundTransparency = 1
+	signLabel.Text = string.format("PLOT #%d\nAVAILABLE", index)
+	signLabel.TextColor3 = Color3.fromRGB(248, 250, 252)
+	signLabel.Font = Enum.Font.GothamBold
+	signLabel.TextScaled = true
+	signLabel.Parent = sgui
+
+	local spawnPoint = origin + Vector3.new(0, 3, facingZSign * (sizeZ / 2 - 6))
+
+	return {
+		Index = index,
+		Origin = origin,
+		SpawnPoint = spawnPoint,
+		Folder = plotFolder,
+		BusinessesFolder = businessesFolder,
+		StructuresFolder = structuresFolder,
+		SignLabel = signLabel,
+		BorderParts = borderParts,
+	}
+end
+
+function WorldService.Init(): { PlotSlot }
+	if #_plots > 0 then
+		return _plots
+	end
+
+	-- Remove default Baseplate if present so our Starter District sits cleanly at Y = 0
+	local existingBaseplate = Workspace:FindFirstChild("Baseplate")
+	if existingBaseplate then
+		existingBaseplate:Destroy()
+	end
+
+	local worldFolder = Instance.new("Folder")
+	worldFolder.Name = "BillionaireWorld"
+	worldFolder.Parent = Workspace
+
+	-- Expansive emerald-slate ground surrounding the Starter District
+	createPart({
+		Name = "DistrictGround",
+		Size = Vector3.new(600, 4, 420),
+		Position = Vector3.new(0, -2.55, 0),
+		Color = Color3.fromRGB(28, 44, 58),
+		Material = Enum.Material.Grass,
+		Parent = worldFolder,
+	})
+
+	-- Main Starter Boulevard (runs East-West along Z = 0)
+	createPart({
+		Name = "StarterBoulevard",
+		Size = Vector3.new(440, 0.5, 28),
+		Position = Vector3.new(0, -0.35, 0),
+		Color = Color3.fromRGB(22, 30, 46),
+		Material = Enum.Material.Asphalt,
+		Parent = worldFolder,
+	})
+
+	-- Boulevard center dashed lane lines
+	for x = -190, 190, 24 do
+		createPart({
+			Name = "LaneDash",
+			Size = Vector3.new(12, 0.08, 0.6),
+			Position = Vector3.new(x, -0.08, 0),
+			Color = Color3.fromRGB(245, 185, 66),
+			CanCollide = false,
+			Parent = worldFolder,
+		})
+	end
+
+	-- Sidewalks along north and south edges of the boulevard
+	for _, zSide in ipairs({ -18, 18 }) do
+		createPart({
+			Name = "Sidewalk",
+			Size = Vector3.new(440, 0.6, 8),
+			Position = Vector3.new(0, -0.25, zSide),
+			Color = Color3.fromRGB(203, 213, 225),
+			Material = Enum.Material.Concrete,
+			Parent = worldFolder,
+		})
+	end
+
+	-- Central Welcome Plaza & SpawnLocation
+	createPart({
+		Name = "WelcomePlaza",
+		Size = Vector3.new(32, 0.65, 32),
+		Position = Vector3.new(0, -0.22, 0),
+		Color = Color3.fromRGB(18, 28, 48),
+		Material = Enum.Material.Marble,
+		Parent = worldFolder,
+	})
+	local spawnLoc = Instance.new("SpawnLocation")
+	spawnLoc.Name = "StarterDistrictSpawn"
+	spawnLoc.Size = Vector3.new(12, 0.5, 12)
+	spawnLoc.Position = Vector3.new(0, 0.2, 0)
+	spawnLoc.Anchored = true
+	spawnLoc.Color = Color3.fromRGB(56, 189, 248)
+	spawnLoc.Material = Enum.Material.Neon
+	spawnLoc.Transparency = 0.65
+	spawnLoc.Neutral = true
+	spawnLoc.Parent = worldFolder
+
+	-- Streetlamps along the boulevard
+	for x = -165, 165, 55 do
+		for _, zPos in ipairs({ -20, 20 }) do
+			createPart({
+				Name = "BoulevardLampPole",
+				Size = Vector3.new(0.6, 14, 0.6),
+				Position = Vector3.new(x, 7, zPos),
+				Color = Color3.fromRGB(18, 28, 48),
+				Material = Enum.Material.Metal,
+				Parent = worldFolder,
+			})
+			local bulb = createPart({
+				Name = "BoulevardLampGlow",
+				Size = Vector3.new(1.5, 1.5, 1.5),
+				Position = Vector3.new(x, 14.2, zPos),
+				Color = Color3.fromRGB(56, 189, 248),
+				Material = Enum.Material.Neon,
+				Parent = worldFolder,
+			})
+			local light = Instance.new("PointLight")
+			light.Color = Color3.fromRGB(186, 230, 253)
+			light.Brightness = 1.2
+			light.Range = 36
+			light.Parent = bulb
+		end
+	end
+
+	-- 6 Player Plots: 3 on North side (Z = -70), 3 on South side (Z = +70)
+	local plotsFolder = Instance.new("Folder")
+	plotsFolder.Name = "Plots"
+	plotsFolder.Parent = worldFolder
+
+	local spacing = GameConfig.Plots.PlotSpacingX
+	local rowZ = GameConfig.Plots.RowOffsetZ
+	local xCoords = { -spacing, 0, spacing }
+
+	local plotIndex = 0
+	for _, zRow in ipairs({ -rowZ, rowZ }) do
+		local facingZSign = if zRow < 0 then 1 else -1
+		for _, xPos in ipairs(xCoords) do
+			plotIndex += 1
+			local slot = buildPlotPad(plotIndex, Vector3.new(xPos, 0, zRow), facingZSign, plotsFolder)
+			table.insert(_plots, slot)
+		end
+	end
+
+	return _plots
+end
+
+function WorldService.GetPlots(): { PlotSlot }
+	return _plots
+end
+
+return WorldService

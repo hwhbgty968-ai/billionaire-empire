@@ -1,0 +1,156 @@
+--!strict
+--[[
+	UIManager.luau
+	Manages the ScreenGui, HUD, bottom responsive navigation dock, and modal panels.
+	Every navigation button opens a fully implemented panel (no fake/dead buttons).
+]]
+
+local Players = game:GetService("Players")
+
+local Theme = require(script.Parent.Theme)
+local HudView = require(script.Parent.HudView)
+local HomePanel = require(script.Parent.Panels.HomePanel)
+local BuildPanel = require(script.Parent.Panels.BuildPanel)
+local BusinessPanel = require(script.Parent.Panels.BusinessPanel)
+local UpgradePanel = require(script.Parent.Panels.UpgradePanel)
+local ProfilePanel = require(script.Parent.Panels.ProfilePanel)
+
+local UIManager = {}
+
+local NAV_ITEMS = {
+	{ Id = "Home", Label = "Home" },
+	{ Id = "Build", Label = "Build" },
+	{ Id = "Businesses", Label = "Businesses" },
+	{ Id = "Upgrades", Label = "Upgrades" },
+	{ Id = "Profile", Label = "Profile" },
+}
+
+function UIManager.Init()
+	local player = Players.LocalPlayer
+	local playerGui = player:WaitForChild("PlayerGui")
+
+	local screenGui = Instance.new("ScreenGui")
+	screenGui.Name = "BillionaireEmpireUI"
+	screenGui.ResetOnSpawn = false
+	screenGui.IgnoreGuiInset = false
+	screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	screenGui.Parent = playerGui
+
+	-- Mount persistent HUD & Build Toolbar
+	HudView.Mount(screenGui)
+
+	-- Center Modal Window
+	local modal = Theme.CreateCard(screenGui, "MainModal", UDim2.new(0, 680, 0, 440), Theme.Colors.DeepNavy)
+	modal.AnchorPoint = Vector2.new(0.5, 0.5)
+	modal.Position = UDim2.new(0.5, 0, 0.5, -10)
+	modal.BackgroundTransparency = 0.04
+	modal.Visible = false
+	Theme.AddStroke(modal, Theme.Colors.ElectricBlue, 1.5, 0.3)
+	Theme.AddPadding(modal, 18, 18, 18, 18)
+
+	local modalConstraint = Instance.new("UISizeConstraint")
+	modalConstraint.MaxSize = Vector2.new(720, 460)
+	modalConstraint.MinSize = Vector2.new(320, 320)
+	modalConstraint.Parent = modal
+
+	local contentHost = Instance.new("Frame")
+	contentHost.Name = "ContentHost"
+	contentHost.Size = UDim2.new(1, 0, 1, -8)
+	contentHost.Position = UDim2.fromOffset(0, 8)
+	contentHost.BackgroundTransparency = 1
+	contentHost.Parent = modal
+
+	local activePanelId: string? = nil
+	local panels: { [string]: Frame } = {}
+	local navButtons: { [string]: TextButton } = {}
+
+	local function updateNavHighlight()
+		for id, btn in pairs(navButtons) do
+			if id == activePanelId then
+				btn.BackgroundColor3 = Theme.Colors.Gold
+				btn.TextColor3 = Theme.Colors.DeepNavy
+			else
+				btn.BackgroundColor3 = Theme.Colors.NavyElevated
+				btn.TextColor3 = Theme.Colors.CrispWhite
+			end
+		end
+	end
+
+	local function closePanel()
+		activePanelId = nil
+		modal.Visible = false
+		for _, p in pairs(panels) do
+			p.Visible = false
+		end
+		updateNavHighlight()
+	end
+
+	local function openPanel(panelId: string)
+		if activePanelId == panelId then
+			closePanel()
+			return
+		end
+		activePanelId = panelId
+		modal.Visible = true
+		for id, p in pairs(panels) do
+			p.Visible = (id == panelId)
+		end
+		updateNavHighlight()
+	end
+
+	-- Close (X) button in modal top-right
+	Theme.CreateButton({
+		Parent = modal,
+		Name = "CloseModalBtn",
+		Text = "✕",
+		Size = UDim2.fromOffset(30, 30),
+		Position = UDim2.new(1, -28, 0, -4),
+		Color = Theme.Colors.NavyElevated,
+		TextColor = Theme.Colors.CrispWhite,
+		TextSize = 14,
+		OnClick = closePanel,
+	})
+
+	-- Mount functional panels
+	panels.Home = HomePanel.Create(contentHost, openPanel)
+	panels.Build = BuildPanel.Create(contentHost, closePanel)
+	panels.Businesses = BusinessPanel.Create(contentHost)
+	panels.Upgrades = UpgradePanel.Create(contentHost)
+	panels.Profile = ProfilePanel.Create(contentHost)
+
+	for _, p in pairs(panels) do
+		p.Visible = false
+	end
+
+	-- Bottom Navigation Dock
+	local dock = Theme.CreateCard(screenGui, "NavDock", UDim2.new(0, 520, 0, 56), Theme.Colors.DeepNavy)
+	dock.AnchorPoint = Vector2.new(0.5, 1)
+	dock.Position = UDim2.new(0.5, 0, 1, -14)
+	dock.BackgroundTransparency = 0.06
+	Theme.AddStroke(dock, Theme.Colors.NavyElevated, 1.5, 0.15)
+
+	local dockLayout = Instance.new("UIListLayout")
+	dockLayout.FillDirection = Enum.FillDirection.Horizontal
+	dockLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	dockLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+	dockLayout.Padding = UDim.new(0, 8)
+	dockLayout.Parent = dock
+
+	for _, item in ipairs(NAV_ITEMS) do
+		local btn = Theme.CreateButton({
+			Parent = dock,
+			Name = "Nav_" .. item.Id,
+			Text = item.Label,
+			Size = UDim2.fromOffset(92, 38),
+			Color = Theme.Colors.NavyElevated,
+			TextColor = Theme.Colors.CrispWhite,
+			TextSize = 13,
+			OnClick = function()
+				openPanel(item.Id)
+			end,
+		})
+		navButtons[item.Id] = btn
+	end
+end
+
+return UIManager
