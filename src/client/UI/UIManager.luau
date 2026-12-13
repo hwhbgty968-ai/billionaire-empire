@@ -6,6 +6,7 @@
 ]]
 
 local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
 
 local Theme = require(script.Parent.Theme)
 local HudView = require(script.Parent.HudView)
@@ -17,6 +18,7 @@ local UpgradePanel = require(script.Parent.Panels.UpgradePanel)
 local CityPanel = require(script.Parent.Panels.CityPanel)
 local VehiclesPanel = require(script.Parent.Panels.VehiclesPanel)
 local CollectionsPanel = require(script.Parent.Panels.CollectionsPanel)
+local QuestsPanel = require(script.Parent.Panels.QuestsPanel)
 local ProfilePanel = require(script.Parent.Panels.ProfilePanel)
 
 local UIManager = {}
@@ -30,6 +32,7 @@ local NAV_ITEMS = {
 	{ Id = "City", Label = "City" },
 	{ Id = "Vehicles", Label = "Vehicles" },
 	{ Id = "Collections", Label = "Collections" },
+	{ Id = "Quests", Label = "Quests" },
 	{ Id = "Profile", Label = "Profile" },
 }
 
@@ -128,6 +131,7 @@ function UIManager.Init()
 	panels.City = CityPanel.Create(contentHost, closePanel)
 	panels.Vehicles = VehiclesPanel.Create(contentHost, closePanel)
 	panels.Collections = CollectionsPanel.Create(contentHost)
+	panels.Quests = QuestsPanel.Create(contentHost)
 	panels.Profile = ProfilePanel.Create(contentHost, closePanel)
 
 	for _, p in pairs(panels) do
@@ -135,14 +139,14 @@ function UIManager.Init()
 	end
 
 	-- Bottom Navigation Dock (auto-scrolls smoothly on smaller mobile screens)
-	local dock = Theme.CreateCard(screenGui, "NavDock", UDim2.new(0.92, 0, 0, 56), Theme.Colors.DeepNavy)
+	local dock = Theme.CreateCard(screenGui, "NavDock", UDim2.new(0.94, 0, 0, 56), Theme.Colors.DeepNavy)
 	dock.AnchorPoint = Vector2.new(0.5, 1)
 	dock.Position = UDim2.new(0.5, 0, 1, -14)
 	dock.BackgroundTransparency = 0.06
 	Theme.AddStroke(dock, Theme.Colors.NavyElevated, 1.5, 0.15)
 
 	local dockConstraint = Instance.new("UISizeConstraint")
-	dockConstraint.MaxSize = Vector2.new(860, 56)
+	dockConstraint.MaxSize = Vector2.new(960, 56)
 	dockConstraint.MinSize = Vector2.new(300, 52)
 	dockConstraint.Parent = dock
 
@@ -168,7 +172,7 @@ function UIManager.Init()
 			Parent = dockScroll,
 			Name = "Nav_" .. item.Id,
 			Text = item.Label,
-			Size = UDim2.fromOffset(82, 38),
+			Size = UDim2.fromOffset(80, 38),
 			Color = Theme.Colors.NavyElevated,
 			TextColor = Theme.Colors.CrispWhite,
 			TextSize = 11,
@@ -178,6 +182,44 @@ function UIManager.Init()
 		})
 		navButtons[item.Id] = btn
 	end
+
+	-- Photo Mode toggle button (top-right, hides HUD/Dock/Modal for clean screenshots)
+	local photoMode = false
+	local photoBtn: TextButton
+	local function togglePhotoMode()
+		photoMode = not photoMode
+		if photoMode then
+			closePanel()
+		end
+		for _, child in ipairs(screenGui:GetChildren()) do
+			if child:IsA("GuiObject") and child ~= photoBtn and child.Name ~= "MainModal" then
+				child.Visible = not photoMode
+			end
+		end
+		photoBtn.Text = if photoMode then "Exit Photo (P)" else "Photo (P)"
+		photoBtn.BackgroundTransparency = if photoMode then 0.4 else 0
+	end
+
+	photoBtn = Theme.CreateButton({
+		Parent = screenGui,
+		Name = "PhotoModeBtn",
+		Text = "Photo (P)",
+		Size = UDim2.fromOffset(92, 32),
+		Position = UDim2.new(1, -108, 0, 14),
+		Color = Theme.Colors.NavyElevated,
+		TextColor = Theme.Colors.CrispWhite,
+		TextSize = 11,
+		OnClick = togglePhotoMode,
+	})
+
+	UserInputService.InputBegan:Connect(function(input, gameProcessed)
+		if gameProcessed then
+			return
+		end
+		if input.KeyCode == Enum.KeyCode.P then
+			togglePhotoMode()
+		end
+	end)
 end
 
 return UIManager

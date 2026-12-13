@@ -17,6 +17,7 @@ local UpgradeCatalog = require(ReplicatedStorage.Shared.Config.UpgradeCatalog)
 local EmployeeCatalog = require(ReplicatedStorage.Shared.Config.EmployeeCatalog)
 local DistrictCatalog = require(ReplicatedStorage.Shared.Config.DistrictCatalog)
 local CollectionCatalog = require(ReplicatedStorage.Shared.Config.CollectionCatalog)
+local QuestCatalog = require(ReplicatedStorage.Shared.Config.QuestCatalog)
 local DataTypes = require(ReplicatedStorage.Shared.Types.DataTypes)
 
 type PlayerData = DataTypes.PlayerData
@@ -57,6 +58,10 @@ function PlayerDataService.CreateDefaultData(): PlayerData
 			starter_district = true,
 		},
 		Collectibles = {},
+		ClaimedQuests = {},
+		LastDailyClaimAt = 0,
+		DailyClaimCount = 0,
+		PrestigeLevel = 0,
 		ShowcaseLikes = 0,
 		FavouriteBuildItems = {},
 		CreatedAt = now,
@@ -194,6 +199,24 @@ function PlayerDataService.MigrateAndValidate(raw: any): PlayerData
 	end
 	if isFiniteNumber(raw.ShowcaseLikes) and raw.ShowcaseLikes >= 0 then
 		data.ShowcaseLikes = math.floor(raw.ShowcaseLikes)
+	end
+
+	-- Validate quests, daily claims, and prestige (v4 -> v5)
+	if type(raw.ClaimedQuests) == "table" then
+		for qId, claimed in pairs(raw.ClaimedQuests) do
+			if type(qId) == "string" and claimed == true and QuestCatalog.Get(qId) then
+				data.ClaimedQuests[qId] = true
+			end
+		end
+	end
+	if isFiniteNumber(raw.LastDailyClaimAt) and raw.LastDailyClaimAt >= 0 then
+		data.LastDailyClaimAt = math.floor(raw.LastDailyClaimAt)
+	end
+	if isFiniteNumber(raw.DailyClaimCount) and raw.DailyClaimCount >= 0 then
+		data.DailyClaimCount = math.floor(raw.DailyClaimCount)
+	end
+	if isFiniteNumber(raw.PrestigeLevel) and raw.PrestigeLevel >= 0 then
+		data.PrestigeLevel = math.clamp(math.floor(raw.PrestigeLevel), 0, 100)
 	end
 
 	-- Validate favourites

@@ -21,6 +21,10 @@ local CustomerService = require(Services.CustomerService)
 local CityService = require(Services.CityService)
 local EmpireCollectionService = require(Services.CollectionService)
 local SocialService = require(Services.SocialService)
+local EventService = require(Services.EventService)
+local QuestService = require(Services.QuestService)
+local PrestigeService = require(Services.PrestigeService)
+local LeaderboardService = require(Services.LeaderboardService)
 
 -- 1. Initialize networking first so clients can bind immediately
 Remotes.InitServer()
@@ -29,9 +33,11 @@ Remotes.InitServer()
 PlotService.Init()
 PlayerDataService.Init()
 EconomyService.SetPlotMetaProvider(PlotService.GetPlotMeta)
+EventService.Init()
 BusinessService.Init()
 BuildingService.Init()
 CustomerService.Init()
+LeaderboardService.Init()
 
 -- 3. Bind RemoteFunctions & RemoteEvents (all server-validated)
 Remotes.GetFunction(Remotes.Functions.GetInitialState).OnServerInvoke = function(player: Player)
@@ -134,6 +140,22 @@ end
 
 Remotes.GetFunction(Remotes.Functions.TogglePartner).OnServerInvoke = function(player: Player, targetUserId: any)
 	return SocialService.TogglePartner(player, targetUserId)
+end
+
+Remotes.GetFunction(Remotes.Functions.ClaimQuest).OnServerInvoke = function(player: Player, questId: any)
+	return QuestService.ClaimQuest(player, questId)
+end
+
+Remotes.GetFunction(Remotes.Functions.ClaimDailyReward).OnServerInvoke = function(player: Player)
+	return QuestService.ClaimDailyReward(player)
+end
+
+Remotes.GetFunction(Remotes.Functions.TriggerPrestige).OnServerInvoke = function(player: Player)
+	return PrestigeService.TriggerPrestige(player)
+end
+
+Remotes.GetFunction(Remotes.Functions.GetGlobalLeaderboard).OnServerInvoke = function(_player: Player)
+	return LeaderboardService.GetTopPlayers()
 end
 
 Remotes.GetEvent(Remotes.Events.TeleportToPlot).OnServerEvent:Connect(function(player: Player)

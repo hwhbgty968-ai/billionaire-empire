@@ -14,6 +14,7 @@ local EmployeeCatalog = require("../src/shared/Config/EmployeeCatalog")
 local DistrictCatalog = require("../src/shared/Config/DistrictCatalog")
 local BuildTemplates = require("../src/shared/Config/BuildTemplates")
 local CollectionCatalog = require("../src/shared/Config/CollectionCatalog")
+local QuestCatalog = require("../src/shared/Config/QuestCatalog")
 local Formatters = require("../src/shared/Utils/Formatters")
 local GridMath = require("../src/shared/Utils/GridMath")
 local Signal = require("../src/shared/Utils/Signal")
@@ -276,6 +277,21 @@ test("CollectionCatalog defines vehicles, luxury estates, trophies, and outfits 
 	assertEq(val, 4500)
 	local mult = CollectionCatalog.GetTotalRevenueMultiplier({ ev_city_coupe = true, founders_trophy = true })
 	assertTrue(math.abs(mult - 1.04) < 0.0001, "2% + 2% = 1.04x")
+end)
+
+-- 8. Phase 5 QuestCatalog, Daily Reward & Prestige tests
+test("QuestCatalog defines valid quests, non-punishing daily cooldown, and prestige thresholds", function()
+	assertTrue(#QuestCatalog.Order >= 8, "Should have at least 8 quests/achievements")
+	for _, qId in ipairs(QuestCatalog.Order) do
+		local def = QuestCatalog.Get(qId)
+		assertTrue(def ~= nil, "Missing quest: " .. qId)
+		if def then
+			assertTrue(def.Target > 0 and def.RewardCash > 0, "Invalid quest target/reward: " .. qId)
+		end
+	end
+	assertTrue(QuestCatalog.DailyRewardCooldownSeconds >= 3600, "Daily cooldown must be reasonable")
+	assertEq(QuestCatalog.PrestigeMinNetWorth, 1000000, "Prestige unlocks at $1M Net Worth")
+	assertEq(QuestCatalog.PrestigeBonusPerLevelPct, 50, "Each prestige level gives +50% permanent revenue")
 end)
 
 print(string.format("\n=== TEST SUMMARY: %d passed, %d failed ===", passed, failed))
