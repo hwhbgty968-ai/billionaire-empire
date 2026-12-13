@@ -47,33 +47,35 @@ local function part(props: {
 	return p
 end
 
+local Players = game:GetService("Players")
+
 function CityArchitectureBuilder.BuildTree(parent: Instance, pos: Vector3, scale: number?)
 	local s = scale or 1.0
 	local m = Instance.new("Model")
 	m.Name = "CityTree"
 	m.Parent = parent
 
-	local trunkH = 9 * s
-	part({
-		Name = "Trunk",
-		Size = Vector3.new(1.4 * s, trunkH, 1.4 * s),
-		Position = pos + Vector3.new(0, trunkH * 0.5, 0),
-		Color = Color3.fromRGB(92, 68, 48),
-		Material = Enum.Material.Wood,
-		Parent = m,
-	})
-	local foliageOffsets = {
-		{ Vector3.new(0, trunkH + 2.5 * s, 0), 7.2 * s, Color3.fromRGB(52, 104, 58) },
-		{ Vector3.new(2.2 * s, trunkH + 1.2 * s, 1.5 * s), 5.4 * s, Color3.fromRGB(62, 118, 64) },
-		{ Vector3.new(-2.1 * s, trunkH + 1.5 * s, -1.4 * s), 5.2 * s, Color3.fromRGB(46, 94, 52) },
+	-- Concrete sidewalk tree planter curb & dark soil bed
+	part({ Name = "PlanterCurb", Size = Vector3.new(4.6 * s, 0.5, 4.6 * s), Position = pos + Vector3.new(0, 0.25, 0), Color = Color3.fromRGB(168, 170, 174), Material = Enum.Material.Concrete, Parent = m })
+	part({ Name = "PlanterSoil", Size = Vector3.new(3.8 * s, 0.55, 3.8 * s), Position = pos + Vector3.new(0, 0.28, 0), Color = Color3.fromRGB(68, 54, 42), Material = Enum.Material.Ground, CanCollide = false, Parent = m })
+
+	local trunkH = 9.5 * s
+	part({ Name = "Trunk", Size = Vector3.new(1.1 * s, trunkH, 1.1 * s), Position = pos + Vector3.new(0, trunkH * 0.5 + 0.3, 0), Color = Color3.fromRGB(78, 58, 42), Material = Enum.Material.Wood, Parent = m })
+
+	-- Layered organic multi-tone foliage crown
+	local clusters = {
+		{ Vector3.new(0, trunkH + 3.2 * s, 0), Vector3.new(8.2, 4.4, 7.6) * s, Color3.fromRGB(54, 92, 50) },
+		{ Vector3.new(2.4 * s, trunkH + 1.8 * s, 1.6 * s), Vector3.new(5.8, 3.6, 5.4) * s, Color3.fromRGB(66, 108, 58) },
+		{ Vector3.new(-2.3 * s, trunkH + 2.0 * s, -1.5 * s), Vector3.new(5.6, 3.5, 5.8) * s, Color3.fromRGB(46, 82, 44) },
+		{ Vector3.new(-1.4 * s, trunkH + 4.4 * s, 1.8 * s), Vector3.new(5.0, 3.0, 4.8) * s, Color3.fromRGB(74, 114, 62) },
 	}
-	for _, f in ipairs(foliageOffsets) do
+	for _, f in ipairs(clusters) do
 		part({
-			Name = "Canopy",
-			Size = Vector3.new(f[2], f[2] * 0.85, f[2]),
+			Name = "Foliage",
+			Size = f[2],
 			Position = pos + f[1],
 			Color = f[3],
-			Material = Enum.Material.Grass,
+			Material = Enum.Material.LeafyGrass,
 			Shape = Enum.PartType.Ball,
 			CanCollide = false,
 			Parent = m,
@@ -86,32 +88,9 @@ function CityArchitectureBuilder.BuildStreetLamp(parent: Instance, pos: Vector3,
 	m.Name = "StreetLamp"
 	m.Parent = parent
 
-	part({
-		Name = "Pole",
-		Size = Vector3.new(0.45, 14, 0.45),
-		Position = pos + Vector3.new(0, 7, 0),
-		Color = Color3.fromRGB(48, 54, 64),
-		Material = Enum.Material.Metal,
-		Parent = m,
-	})
-	part({
-		Name = "Arm",
-		Size = Vector3.new(3.2, 0.35, 0.35),
-		Position = pos + Vector3.new(armDirX * 1.4, 13.8, 0),
-		Color = Color3.fromRGB(48, 54, 64),
-		Material = Enum.Material.Metal,
-		CanCollide = false,
-		Parent = m,
-	})
-	local lamp = part({
-		Name = "WarmBulb",
-		Size = Vector3.new(1.2, 0.35, 0.7),
-		Position = pos + Vector3.new(armDirX * 2.6, 13.5, 0),
-		Color = Color3.fromRGB(255, 224, 168),
-		Material = Enum.Material.Neon,
-		CanCollide = false,
-		Parent = m,
-	})
+	part({ Name = "Pole", Size = Vector3.new(0.4, 14, 0.4), Position = pos + Vector3.new(0, 7, 0), Color = Color3.fromRGB(44, 48, 56), Material = Enum.Material.Metal, Parent = m })
+	part({ Name = "Arm", Size = Vector3.new(3.0, 0.3, 0.3), Position = pos + Vector3.new(armDirX * 1.4, 13.8, 0), Color = Color3.fromRGB(44, 48, 56), Material = Enum.Material.Metal, CanCollide = false, Parent = m })
+	local lamp = part({ Name = "WarmBulb", Size = Vector3.new(1.1, 0.3, 0.65), Position = pos + Vector3.new(armDirX * 2.5, 13.5, 0), Color = Color3.fromRGB(255, 224, 168), Material = Enum.Material.Neon, CanCollide = false, Parent = m })
 	local light = Instance.new("PointLight")
 	light.Color = Color3.fromRGB(255, 214, 152)
 	light.Brightness = 0.85
@@ -120,8 +99,8 @@ function CityArchitectureBuilder.BuildStreetLamp(parent: Instance, pos: Vector3,
 end
 
 --[[
-	Builds a realistic multi-storey glazed skyscraper with stone podium,
-	reflective curtain-wall glass, horizontal floor spandrel bands, and rooftop spire/helipad.
+	Builds a detailed multi-storey curtain-wall glass skyscraper with dark reflective glass,
+	vertical aluminum mullions, slim spandrel bands, warm lit office accents, and stone podium.
 ]]
 function CityArchitectureBuilder.BuildSkyscraper(parent: Instance, cfg: {
 	Name: string,
@@ -141,98 +120,87 @@ function CityArchitectureBuilder.BuildSkyscraper(parent: Instance, cfg: {
 
 	local pos = cfg.Position
 	local w, d, h = cfg.Width, cfg.Depth, cfg.Height
+	local darkSteel = Color3.fromRGB(42, 48, 58)
 
-	-- Architectural stone/concrete podium base
-	local podiumH = math.min(14, h * 0.16)
-	part({
-		Name = "Podium",
-		Size = Vector3.new(w + 5, podiumH, d + 5),
-		Position = pos + Vector3.new(0, podiumH * 0.5, 0),
-		Color = Color3.fromRGB(214, 208, 198),
-		Material = Enum.Material.Limestone,
-		Parent = m,
-	})
-	-- Warm illuminated ground-floor lobby glass
-	part({
-		Name = "LobbyGlass",
-		Size = Vector3.new(w + 5.2, podiumH * 0.55, d + 5.2),
-		Position = pos + Vector3.new(0, podiumH * 0.38, 0),
-		Color = Color3.fromRGB(255, 226, 174),
-		Material = Enum.Material.Glass,
-		Transparency = 0.35,
-		Reflectance = 0.25,
-		CanCollide = false,
-		Parent = m,
-	})
+	-- Architectural stone podium base + warm illuminated ground lobby
+	local podiumH = math.min(14, h * 0.15)
+	part({ Name = "Podium", Size = Vector3.new(w + 5, podiumH, d + 5), Position = pos + Vector3.new(0, podiumH * 0.5, 0), Color = Color3.fromRGB(198, 194, 186), Material = Enum.Material.Limestone, Parent = m })
+	part({ Name = "LobbyGlass", Size = Vector3.new(w + 5.2, podiumH * 0.6, d + 5.2), Position = pos + Vector3.new(0, podiumH * 0.36, 0), Color = Color3.fromRGB(248, 218, 164), Material = Enum.Material.Glass, Transparency = 0.3, Reflectance = 0.35, CanCollide = false, Parent = m })
 
-	-- Main reflective glass shaft
+	-- Main deep reflective architectural glass shaft
 	local shaftH = h - podiumH
+	local deeperGlass = Color3.new(cfg.GlassColor.R * 0.58, cfg.GlassColor.G * 0.62, cfg.GlassColor.B * 0.68)
 	part({
 		Name = "GlassShaft",
 		Size = Vector3.new(w, shaftH, d),
 		Position = pos + Vector3.new(0, podiumH + shaftH * 0.5, 0),
-		Color = cfg.GlassColor,
+		Color = deeperGlass,
 		Material = Enum.Material.Glass,
-		Reflectance = 0.38,
+		Reflectance = 0.55,
 		Parent = m,
 	})
 
-	-- Horizontal architectural floor spandrel slabs (creates realistic storey rhythm)
+	-- Slim dark-steel horizontal floor spandrels + occasional warm lit office floors
 	local floorStep = 14
 	local y = podiumH + floorStep
+	local floorIdx = 0
 	while y < h - 4 do
+		floorIdx += 1
 		part({
 			Name = "Spandrel",
-			Size = Vector3.new(w + 0.7, 1.3, d + 0.7),
+			Size = Vector3.new(w + 0.55, 0.85, d + 0.55),
 			Position = pos + Vector3.new(0, y, 0),
-			Color = cfg.TrimColor,
-			Material = Enum.Material.Concrete,
+			Color = darkSteel,
+			Material = Enum.Material.Metal,
 			CanCollide = false,
 			Parent = m,
 		})
+		if floorIdx % 3 == 0 then
+			part({
+				Name = "WarmOfficeBand",
+				Size = Vector3.new(w + 0.12, 3.2, d + 0.12),
+				Position = pos + Vector3.new(0, y - 5.5, 0),
+				Color = Color3.fromRGB(255, 224, 168),
+				Material = Enum.Material.Neon,
+				Transparency = 0.72,
+				CanCollide = false,
+				Parent = m,
+			})
+		end
 		y += floorStep
+	end
+
+	-- Vertical aluminum curtain-wall mullions on all 4 facades (breaks up flat glass walls!)
+	local mullionSpacing = 7.5
+	local halfW, halfD = w * 0.5, d * 0.5
+	for mx = -halfW + mullionSpacing, halfW - mullionSpacing, mullionSpacing do
+		for _, sz in ipairs({ -1, 1 }) do
+			part({ Name = "MullionZ", Size = Vector3.new(0.45, shaftH, 0.5), Position = pos + Vector3.new(mx, podiumH + shaftH * 0.5, sz * halfD), Color = darkSteel, Material = Enum.Material.Metal, CanCollide = false, Parent = m })
+		end
+	end
+	for mz = -halfD + mullionSpacing, halfD - mullionSpacing, mullionSpacing do
+		for _, sx in ipairs({ -1, 1 }) do
+			part({ Name = "MullionX", Size = Vector3.new(0.5, shaftH, 0.45), Position = pos + Vector3.new(sx * halfW, podiumH + shaftH * 0.5, mz), Color = darkSteel, Material = Enum.Material.Metal, CanCollide = false, Parent = m })
+		end
 	end
 
 	-- Corner structural piers
 	for _, sx in ipairs({ -1, 1 }) do
 		for _, sz in ipairs({ -1, 1 }) do
-			part({
-				Name = "CornerPier",
-				Size = Vector3.new(1.8, shaftH + 2, 1.8),
-				Position = pos + Vector3.new(sx * (w * 0.5), podiumH + shaftH * 0.5, sz * (d * 0.5)),
-				Color = cfg.TrimColor,
-				Material = Enum.Material.Metal,
-				CanCollide = false,
-				Parent = m,
-			})
+			part({ Name = "CornerPier", Size = Vector3.new(1.5, shaftH + 2, 1.5), Position = pos + Vector3.new(sx * halfW, podiumH + shaftH * 0.5, sz * halfD), Color = darkSteel, Material = Enum.Material.Metal, CanCollide = false, Parent = m })
 		end
 	end
 
-	-- Tapered architectural crown or rooftop penthouse
+	-- Tapered architectural crown
 	local topY = pos.Y + h
 	if cfg.TaperTop then
 		local crownH = math.min(28, h * 0.18)
-		part({
-			Name = "CrownTier",
-			Size = Vector3.new(w * 0.72, crownH, d * 0.72),
-			Position = Vector3.new(pos.X, topY + crownH * 0.5, pos.Z),
-			Color = cfg.GlassColor,
-			Material = Enum.Material.Glass,
-			Reflectance = 0.45,
-			Parent = m,
-		})
+		part({ Name = "CrownTier", Size = Vector3.new(w * 0.72, crownH, d * 0.72), Position = Vector3.new(pos.X, topY + crownH * 0.5, pos.Z), Color = deeperGlass, Material = Enum.Material.Glass, Reflectance = 0.58, Parent = m })
 		topY += crownH
 	end
 
 	-- Roof parapet cap
-	part({
-		Name = "RoofCap",
-		Size = Vector3.new(w + 1.2, 1.5, d + 1.2),
-		Position = Vector3.new(pos.X, pos.Y + h + 0.75, pos.Z),
-		Color = cfg.TrimColor,
-		Material = Enum.Material.Metal,
-		Parent = m,
-	})
+	part({ Name = "RoofCap", Size = Vector3.new(w + 1.0, 1.6, d + 1.0), Position = Vector3.new(pos.X, pos.Y + h + 0.8, pos.Z), Color = darkSteel, Material = Enum.Material.Metal, Parent = m })
 
 	if cfg.HasHelipad then
 		local pad = part({
@@ -393,77 +361,64 @@ function CityArchitectureBuilder.BuildSuspensionBridge(parent: Instance, startPo
 end
 
 --[[
-	Builds a cleanly proportioned stylized AVERON NPC figure (replaces blocky stick figures).
+	Builds a real Roblox R15 Humanoid NPC character using HumanoidDescription
+	(proper R15 proportions, head, face, arms, legs, and tailored outfit colors).
 ]]
 function CityArchitectureBuilder.BuildNpcAvatar(parent: Instance, name: string, role: string, pos: Vector3, jacketColor: Color3): Part
-	local m = Instance.new("Model")
-	m.Name = "NPC_" .. name
-	m.Parent = parent
+	local desc = Instance.new("HumanoidDescription")
+	desc.HeadColor = Color3.fromRGB(234, 202, 176)
+	desc.LeftArmColor = jacketColor
+	desc.RightArmColor = jacketColor
+	desc.TorsoColor = jacketColor
+	desc.LeftLegColor = Color3.fromRGB(38, 44, 56)
+	desc.RightLegColor = Color3.fromRGB(38, 44, 56)
 
-	-- Left & right legs + shoes
-	for _, side in ipairs({ -0.45, 0.45 }) do
-		part({
-			Name = "Leg",
-			Size = Vector3.new(0.75, 2.3, 0.8),
-			Position = pos + Vector3.new(side, -0.85, 0),
-			Color = Color3.fromRGB(36, 42, 54),
-			Material = Enum.Material.Fabric,
-			Parent = m,
-		})
-	end
-	-- Tailored jacket torso
-	local torso = part({
-		Name = "Torso",
-		Size = Vector3.new(1.85, 2.35, 1.05),
-		Position = pos + Vector3.new(0, 1.45, 0),
-		Color = jacketColor,
-		Material = Enum.Material.Fabric,
-		Parent = m,
-	})
-	-- Arms
-	for _, side in ipairs({ -1.25, 1.25 }) do
-		part({
-			Name = "Arm",
-			Size = Vector3.new(0.55, 2.1, 0.65),
-			Position = pos + Vector3.new(side, 1.35, 0),
-			Color = jacketColor,
-			Material = Enum.Material.Fabric,
-			CanCollide = false,
-			Parent = m,
-		})
-	end
-	-- Head & hair cap
-	local head = part({
-		Name = "Head",
-		Size = Vector3.new(1.25, 1.25, 1.25),
-		Position = pos + Vector3.new(0, 3.25, 0),
-		Color = Color3.fromRGB(234, 202, 176),
-		Material = Enum.Material.SmoothPlastic,
-		Shape = Enum.PartType.Ball,
-		Parent = m,
-	})
-	part({
-		Name = "Hair",
-		Size = Vector3.new(1.32, 0.55, 1.32),
-		Position = pos + Vector3.new(0, 3.72, 0),
-		Color = Color3.fromRGB(42, 34, 28),
-		Material = Enum.Material.SmoothPlastic,
-		Shape = Enum.PartType.Ball,
-		CanCollide = false,
-		Parent = m,
-	})
+	local ok, rig = pcall(function()
+		return Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15)
+	end)
 
-	-- Clean, compact, subtle name tag (visible only when nearby, <= 42 studs)
+	local model: Model
+	local anchorPart: Part
+	local headPart: BasePart
+
+	if ok and rig and rig:IsA("Model") then
+		model = rig
+		model.Name = "NPC_" .. name
+		model.Parent = parent
+		local hrp = model:FindFirstChild("HumanoidRootPart")
+		local hum = model:FindFirstChildOfClass("Humanoid")
+		local hd = model:FindFirstChild("Head")
+		if hum then
+			hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+			hum.WalkSpeed = 0
+		end
+		if hrp and hrp:IsA("BasePart") then
+			hrp.Anchored = true
+			model:PivotTo(CFrame.new(pos + Vector3.new(0, 0.3, 0)) * CFrame.Angles(0, math.rad(180), 0))
+			anchorPart = hrp :: Part
+		else
+			anchorPart = part({ Name = "Torso", Size = Vector3.new(2, 2, 1), Position = pos + Vector3.new(0, 1.5, 0), Color = jacketColor, Parent = model })
+		end
+		headPart = if hd and hd:IsA("BasePart") then hd else anchorPart
+	else
+		model = Instance.new("Model")
+		model.Name = "NPC_" .. name
+		model.Parent = parent
+		anchorPart = part({ Name = "Torso", Size = Vector3.new(1.85, 2.35, 1.05), Position = pos + Vector3.new(0, 1.45, 0), Color = jacketColor, Material = Enum.Material.Fabric, Parent = model })
+		headPart = part({ Name = "Head", Size = Vector3.new(1.25, 1.25, 1.25), Position = pos + Vector3.new(0, 3.25, 0), Color = Color3.fromRGB(234, 202, 176), Shape = Enum.PartType.Ball, Parent = model })
+	end
+
+	-- Clean, subtle nearby-only name tag (<= 36 studs)
 	local bb = Instance.new("BillboardGui")
 	bb.Size = UDim2.fromOffset(145, 34)
-	bb.StudsOffset = Vector3.new(0, 2.1, 0)
-	bb.MaxDistance = 42
-	bb.Parent = head
+	bb.StudsOffset = Vector3.new(0, 2.2, 0)
+	bb.MaxDistance = 36
+	bb.Parent = headPart
 
 	local lbl = Instance.new("TextLabel")
 	lbl.Size = UDim2.fromScale(1, 1)
 	lbl.BackgroundColor3 = Color3.fromRGB(16, 22, 36)
-	lbl.BackgroundTransparency = 0.28
+	lbl.BackgroundTransparency = 0.25
 	lbl.Text = name .. "\n" .. role
 	lbl.TextColor3 = Color3.fromRGB(248, 250, 252)
 	lbl.Font = Enum.Font.GothamMedium
@@ -473,7 +428,7 @@ function CityArchitectureBuilder.BuildNpcAvatar(parent: Instance, name: string, 
 	c.CornerRadius = UDim.new(0, 6)
 	c.Parent = lbl
 
-	return torso
+	return anchorPart
 end
 
 return CityArchitectureBuilder
