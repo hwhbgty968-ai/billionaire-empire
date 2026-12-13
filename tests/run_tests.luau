@@ -15,6 +15,7 @@ local DistrictCatalog = require("../src/shared/Config/DistrictCatalog")
 local BuildTemplates = require("../src/shared/Config/BuildTemplates")
 local CollectionCatalog = require("../src/shared/Config/CollectionCatalog")
 local QuestCatalog = require("../src/shared/Config/QuestCatalog")
+local MonetisationCatalog = require("../src/shared/Config/MonetisationCatalog")
 local Formatters = require("../src/shared/Utils/Formatters")
 local GridMath = require("../src/shared/Utils/GridMath")
 local Signal = require("../src/shared/Utils/Signal")
@@ -292,6 +293,20 @@ test("QuestCatalog defines valid quests, non-punishing daily cooldown, and prest
 	assertTrue(QuestCatalog.DailyRewardCooldownSeconds >= 3600, "Daily cooldown must be reasonable")
 	assertEq(QuestCatalog.PrestigeMinNetWorth, 1000000, "Prestige unlocks at $1M Net Worth")
 	assertEq(QuestCatalog.PrestigeBonusPerLevelPct, 50, "Each prestige level gives +50% permanent revenue")
+end)
+
+-- 9. Phase 6 MonetisationCatalog tests
+test("MonetisationCatalog uses safe placeholder IDs (0) until owner approval and valid pricing", function()
+	assertTrue(#MonetisationCatalog.Order >= 5, "Should define VIP, Builder Pack, Boost, and Currency Bundles")
+	for _, id in ipairs(MonetisationCatalog.Order) do
+		local def = MonetisationCatalog.Get(id)
+		assertTrue(def ~= nil, "Missing shop product: " .. id)
+		if def then
+			assertEq(def.AssetId, 0, "Product ID must remain placeholder 0 until owner approves: " .. id)
+			assertTrue(def.DisplayRobux > 0, "DisplayRobux must be positive: " .. id)
+		end
+	end
+	assertEq(MonetisationCatalog.FindByAssetId(0), nil, "Placeholder ID 0 must never resolve as live product")
 end)
 
 print(string.format("\n=== TEST SUMMARY: %d passed, %d failed ===", passed, failed))

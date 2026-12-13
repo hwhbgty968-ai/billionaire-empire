@@ -45,6 +45,7 @@ Remotes.Functions = {
 	ClaimDailyReward = "ClaimDailyReward", -- Client -> Server -> ActionResult
 	TriggerPrestige = "TriggerPrestige", -- Client -> Server -> ActionResult
 	GetGlobalLeaderboard = "GetGlobalLeaderboard", -- Client -> Server -> { LeaderboardEntry }
+	RequestPurchase = "RequestPurchase", -- Client -> Server: (shopItemId: string) -> ActionResult
 }
 
 function Remotes.InitServer(): Folder

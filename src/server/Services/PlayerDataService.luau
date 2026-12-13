@@ -18,6 +18,7 @@ local EmployeeCatalog = require(ReplicatedStorage.Shared.Config.EmployeeCatalog)
 local DistrictCatalog = require(ReplicatedStorage.Shared.Config.DistrictCatalog)
 local CollectionCatalog = require(ReplicatedStorage.Shared.Config.CollectionCatalog)
 local QuestCatalog = require(ReplicatedStorage.Shared.Config.QuestCatalog)
+local MonetisationCatalog = require(ReplicatedStorage.Shared.Config.MonetisationCatalog)
 local DataTypes = require(ReplicatedStorage.Shared.Types.DataTypes)
 
 type PlayerData = DataTypes.PlayerData
@@ -63,6 +64,9 @@ function PlayerDataService.CreateDefaultData(): PlayerData
 		DailyClaimCount = 0,
 		PrestigeLevel = 0,
 		ShowcaseLikes = 0,
+		OwnedPasses = {},
+		ProcessedReceipts = {},
+		BoostExpiresAt = 0,
 		FavouriteBuildItems = {},
 		CreatedAt = now,
 		LastSavedAt = now,
@@ -217,6 +221,30 @@ function PlayerDataService.MigrateAndValidate(raw: any): PlayerData
 	end
 	if isFiniteNumber(raw.PrestigeLevel) and raw.PrestigeLevel >= 0 then
 		data.PrestigeLevel = math.clamp(math.floor(raw.PrestigeLevel), 0, 100)
+	end
+
+	-- Validate monetisation passes, receipts, and boost expiry (v5 -> v6)
+	if type(raw.OwnedPasses) == "table" then
+		for passId, owned in pairs(raw.OwnedPasses) do
+			if type(passId) == "string" and owned == true and MonetisationCatalog.Get(passId) then
+				data.OwnedPasses[passId] = true
+			end
+		end
+	end
+	if type(raw.ProcessedReceipts) == "table" then
+		local count = 0
+		for receiptId, done in pairs(raw.ProcessedReceipts) do
+			if count >= 200 then
+				break
+			end
+			if type(receiptId) == "string" and done == true then
+				data.ProcessedReceipts[receiptId] = true
+				count += 1
+			end
+		end
+	end
+	if isFiniteNumber(raw.BoostExpiresAt) and raw.BoostExpiresAt >= 0 then
+		data.BoostExpiresAt = math.floor(raw.BoostExpiresAt)
 	end
 
 	-- Validate favourites
