@@ -20,15 +20,21 @@ type EconomySnapshot = DataTypes.EconomySnapshot
 local HudView = {}
 
 function HudView.Mount(screenGui: ScreenGui)
-	-- Top HUD Bar
-	local topBar = Theme.CreateCard(screenGui, "TopHudBar", UDim2.new(0, 620, 0, 56), Theme.Colors.DeepNavy)
+	-- Top Financial Dashboard (Fintech Glassmorphic Bar)
+	local topBar = Theme.CreateCard(screenGui, "TopHudBar", UDim2.new(0, 636, 0, 58), Theme.Colors.DeepNavy)
 	topBar.AnchorPoint = Vector2.new(0.5, 0)
-	topBar.Position = UDim2.new(0.5, 0, 0, 12)
-	topBar.BackgroundTransparency = 0.08
-	Theme.AddStroke(topBar, Theme.Colors.ElectricBlue, 1.5, 0.35)
+	topBar.Position = UDim2.new(0.5, 0, 0, 10)
+	topBar.BackgroundTransparency = 0.06
+	Theme.AddCorner(topBar, 14)
+	Theme.AddStroke(topBar, Theme.Colors.ElectricBlue, 1.2, 0.42)
+
+	local topGrad = Instance.new("UIGradient")
+	topGrad.Rotation = 90
+	topGrad.Color = ColorSequence.new(Color3.fromRGB(20, 30, 52), Color3.fromRGB(11, 18, 33))
+	topGrad.Parent = topBar
 
 	local sizeConstraint = Instance.new("UISizeConstraint")
-	sizeConstraint.MaxSize = Vector2.new(660, 56)
+	sizeConstraint.MaxSize = Vector2.new(660, 58)
 	sizeConstraint.MinSize = Vector2.new(320, 48)
 	sizeConstraint.Parent = topBar
 
@@ -37,36 +43,48 @@ function HudView.Mount(screenGui: ScreenGui)
 	list.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	list.VerticalAlignment = Enum.VerticalAlignment.Center
 	list.SortOrder = Enum.SortOrder.LayoutOrder
-	list.Padding = UDim.new(0, 14)
+	list.Padding = UDim.new(0, 10)
 	list.Parent = topBar
 
 	local function makeStatPill(order: number, name: string, labelText: string, valueColor: Color3): TextLabel
 		local pill = Instance.new("Frame")
 		pill.Name = name
 		pill.LayoutOrder = order
-		pill.Size = UDim2.new(0, 136, 0, 40)
+		pill.Size = UDim2.new(0, 144, 0, 42)
 		pill.BackgroundColor3 = Theme.Colors.NavySurface
+		pill.BackgroundTransparency = 0.12
 		pill.BorderSizePixel = 0
 		pill.Parent = topBar
-		Theme.AddCorner(pill, 8)
+		Theme.AddCorner(pill, 9)
+		Theme.AddStroke(pill, valueColor, 1, 0.72)
+
+		-- Crisp vertical accent bar for instant fintech visual hierarchy
+		local accent = Instance.new("Frame")
+		accent.Name = "AccentBar"
+		accent.Size = UDim2.new(0, 3, 0, 24)
+		accent.Position = UDim2.fromOffset(6, 9)
+		accent.BackgroundColor3 = valueColor
+		accent.BorderSizePixel = 0
+		accent.Parent = pill
+		Theme.AddCorner(accent, 2)
 
 		Theme.CreateLabel({
 			Parent = pill,
 			Name = "Caption",
 			Text = labelText,
-			Size = UDim2.new(1, -12, 0, 14),
-			Position = UDim2.fromOffset(8, 3),
+			Size = UDim2.new(1, -18, 0, 13),
+			Position = UDim2.fromOffset(15, 4),
 			Color = Theme.Colors.MutedSlate,
 			Font = Theme.Fonts.Subheading,
-			TextSize = 10,
+			TextSize = 9,
 		})
 
 		local val = Theme.CreateLabel({
 			Parent = pill,
 			Name = "Value",
 			Text = "$0",
-			Size = UDim2.new(1, -12, 0, 20),
-			Position = UDim2.fromOffset(8, 17),
+			Size = UDim2.new(1, -18, 0, 21),
+			Position = UDim2.fromOffset(15, 17),
 			Color = valueColor,
 			Font = Theme.Fonts.Heading,
 			TextSize = 15,
@@ -74,21 +92,22 @@ function HudView.Mount(screenGui: ScreenGui)
 		return val
 	end
 
-	local cashVal = makeStatPill(1, "CashPill", "CASH", Theme.Colors.EmeraldGreen)
+	local cashVal = makeStatPill(1, "CashPill", "CASH ON HAND", Theme.Colors.EmeraldGreen)
 	local profitVal = makeStatPill(2, "ProfitPill", "PROFIT / SEC", Theme.Colors.ElectricBlue)
 	local netWorthVal = makeStatPill(3, "NetWorthPill", "NET WORTH", Theme.Colors.Gold)
 	local rankVal = makeStatPill(4, "RankPill", "EMPIRE RANK", Theme.Colors.SubtlePurple)
 
-	-- Live World Event & Market Banner
-	local eventBanner = Theme.CreateCard(screenGui, "WorldEventBanner", UDim2.new(0, 380, 0, 26), Theme.Colors.DeepNavy)
+	-- Sleek Compact World Market & Event Pill
+	local eventBanner = Theme.CreateCard(screenGui, "WorldEventBanner", UDim2.new(0, 340, 0, 24), Theme.Colors.DeepNavy)
 	eventBanner.AnchorPoint = Vector2.new(0.5, 0)
-	eventBanner.Position = UDim2.new(0.5, 0, 0, 74)
+	eventBanner.Position = UDim2.new(0.5, 0, 0, 72)
 	eventBanner.BackgroundTransparency = 0.14
-	Theme.AddStroke(eventBanner, Theme.Colors.Gold, 1.2, 0.35)
+	Theme.AddCorner(eventBanner, 12)
+	Theme.AddStroke(eventBanner, Theme.Colors.Gold, 1, 0.45)
 
 	local eventLbl = Theme.CreateLabel({
 		Parent = eventBanner,
-		Text = "World Market: 1.00x",
+		Text = "AVERON Market Index: 1.00x",
 		Size = UDim2.fromScale(1, 1),
 		Color = Theme.Colors.Gold,
 		Font = Theme.Fonts.Subheading,

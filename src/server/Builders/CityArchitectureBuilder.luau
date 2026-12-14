@@ -431,4 +431,79 @@ function CityArchitectureBuilder.BuildNpcAvatar(parent: Instance, name: string, 
 	return anchorPart
 end
 
+function CityArchitectureBuilder.BuildPedestrianSkybridge(parent: Instance, pos: Vector3, spanZ: number, clearY: number)
+	local m = Instance.new("Model")
+	m.Name = "PedestrianSkybridge"
+	m.Parent = parent
+
+	local darkSteel = Color3.fromRGB(44, 50, 60)
+	-- Enclosed glass pedestrian deck spanning across the boulevard
+	part({ Name = "SkyDeck", Size = Vector3.new(9, 1.0, spanZ), Position = pos + Vector3.new(0, clearY, 0), Color = Color3.fromRGB(204, 206, 210), Material = Enum.Material.Concrete, Parent = m })
+	part({ Name = "SkyRoof", Size = Vector3.new(9.6, 0.7, spanZ + 1), Position = pos + Vector3.new(0, clearY + 8.6, 0), Color = darkSteel, Material = Enum.Material.Metal, Parent = m })
+	for _, sx in ipairs({ -4.3, 4.3 }) do
+		part({ Name = "SkyGlass", Size = Vector3.new(0.25, 7.6, spanZ), Position = pos + Vector3.new(sx, clearY + 4.3, 0), Color = Color3.fromRGB(168, 208, 236), Material = Enum.Material.Glass, Transparency = 0.55, Reflectance = 0.3, Parent = m })
+	end
+	-- Support piers & accessible sloped ramps at both ends
+	for _, sz in ipairs({ -1, 1 }) do
+		local endZ = sz * (spanZ * 0.5 - 1.5)
+		part({ Name = "SkyPier", Size = Vector3.new(3.2, clearY, 3.2), Position = pos + Vector3.new(0, clearY * 0.5, endZ), Color = Color3.fromRGB(178, 182, 188), Material = Enum.Material.Concrete, Parent = m })
+	end
+end
+
+function CityArchitectureBuilder.BuildRoadTunnel(parent: Instance, pos: Vector3, lengthZ: number)
+	local m = Instance.new("Model")
+	m.Name = "AveronHillsideTunnel"
+	m.Parent = parent
+
+	local widthX = 24
+	local heightY = 14
+	-- Reinforced concrete tunnel portal & interior shell
+	part({ Name = "TunnelRoof", Size = Vector3.new(widthX + 4, 2.5, lengthZ), Position = pos + Vector3.new(0, heightY, 0), Color = Color3.fromRGB(142, 144, 148), Material = Enum.Material.Concrete, Parent = m })
+	for _, sx in ipairs({ -1, 1 }) do
+		part({ Name = "TunnelWall", Size = Vector3.new(2.2, heightY, lengthZ), Position = pos + Vector3.new(sx * (widthX * 0.5 + 1), heightY * 0.5, 0), Color = Color3.fromRGB(124, 128, 134), Material = Enum.Material.Concrete, Parent = m })
+	end
+	-- Warm amber overhead tunnel lighting strips
+	for dz = -lengthZ * 0.35, lengthZ * 0.35, 18 do
+		local tl = part({ Name = "TunnelLight", Size = Vector3.new(6, 0.35, 1.4), Position = pos + Vector3.new(0, heightY - 1.4, dz), Color = Color3.fromRGB(255, 208, 138), Material = Enum.Material.Neon, CanCollide = false, Parent = m })
+		local pl = Instance.new("PointLight")
+		pl.Color = Color3.fromRGB(255, 200, 128)
+		pl.Brightness = 1.1
+		pl.Range = 28
+		pl.Parent = tl
+	end
+end
+
+function CityArchitectureBuilder.BuildStreetFurniture(parent: Instance, pos: Vector3)
+	local m = Instance.new("Model")
+	m.Name = "StreetFurnitureCluster"
+	m.Parent = parent
+
+	local darkSteel = Color3.fromRGB(44, 48, 56)
+	-- Modern glass-canopy transit shelter + wood bench
+	part({ Name = "ShelterRoof", Size = Vector3.new(10, 0.35, 4.2), Position = pos + Vector3.new(0, 7.8, 0), Color = darkSteel, Material = Enum.Material.Metal, Parent = m })
+	part({ Name = "ShelterBackGlass", Size = Vector3.new(9.6, 7.2, 0.2), Position = pos + Vector3.new(0, 3.9, 1.8), Color = Color3.fromRGB(178, 212, 234), Material = Enum.Material.Glass, Transparency = 0.52, Parent = m })
+	for _, sx in ipairs({ -4.6, 4.6 }) do
+		part({ Name = "ShelterPost", Size = Vector3.new(0.35, 7.8, 0.35), Position = pos + Vector3.new(sx, 3.9, 1.7), Color = darkSteel, Material = Enum.Material.Metal, Parent = m })
+	end
+	part({ Name = "BenchSeat", Size = Vector3.new(6.2, 0.35, 1.4), Position = pos + Vector3.new(0, 1.6, 0.7), Color = Color3.fromRGB(128, 84, 48), Material = Enum.Material.Wood, Parent = m })
+end
+
+function CityArchitectureBuilder.BuildTrafficLight(parent: Instance, pos: Vector3)
+	local m = Instance.new("Model")
+	m.Name = "TrafficSignal"
+	m.Parent = parent
+
+	local darkSteel = Color3.fromRGB(40, 44, 52)
+	part({ Name = "SignalPole", Size = Vector3.new(0.55, 15, 0.55), Position = pos + Vector3.new(0, 7.5, 0), Color = darkSteel, Material = Enum.Material.Metal, Parent = m })
+	part({ Name = "SignalArm", Size = Vector3.new(9.5, 0.45, 0.45), Position = pos + Vector3.new(4.5, 14.5, 0), Color = darkSteel, Material = Enum.Material.Metal, CanCollide = false, Parent = m })
+	part({ Name = "SignalHousing", Size = Vector3.new(1.1, 3.0, 0.8), Position = pos + Vector3.new(7.5, 13.6, 0), Color = Color3.fromRGB(24, 26, 30), Material = Enum.Material.Metal, CanCollide = false, Parent = m })
+	part({ Name = "GreenLens", Size = Vector3.new(0.6, 0.6, 0.2), Position = pos + Vector3.new(7.5, 12.8, -0.42), Color = Color3.fromRGB(46, 214, 128), Material = Enum.Material.Neon, Shape = Enum.PartType.Ball, CanCollide = false, Parent = m })
+end
+
+function CityArchitectureBuilder.BuildCrosswalk(parent: Instance, pos: Vector3, spanZ: number)
+	for dz = -spanZ * 0.4, spanZ * 0.4, 3.6 do
+		part({ Name = "CrosswalkStripe", Size = Vector3.new(6.5, 0.08, 1.7), Position = pos + Vector3.new(0, -0.06, dz), Color = Color3.fromRGB(238, 240, 244), Material = Enum.Material.SmoothPlastic, CanCollide = false, Parent = parent })
+	end
+end
+
 return CityArchitectureBuilder

@@ -557,6 +557,18 @@ function WorldService.Init(): { PlotSlot }
 	-- Iconic AVERON Bay Suspension Bridge spanning the Coastal Bay!
 	CityArchitectureBuilder.BuildSuspensionBridge(worldFolder, Vector3.new(-240, 0, -310), 480, 26)
 
+	-- Glazed Pedestrian Skybridge spanning Starter Boulevard + Hillside Road Tunnel + Street Furniture
+	CityArchitectureBuilder.BuildPedestrianSkybridge(worldFolder, Vector3.new(-45, 0, 0), 44, 15)
+	CityArchitectureBuilder.BuildRoadTunnel(worldFolder, Vector3.new(0, 0, 185), 54)
+	CityArchitectureBuilder.BuildCrosswalk(worldFolder, Vector3.new(-22, 0, 0), 26)
+	CityArchitectureBuilder.BuildCrosswalk(worldFolder, Vector3.new(22, 0, 0), 26)
+	CityArchitectureBuilder.BuildCrosswalk(worldFolder, Vector3.new(-45, 0, 126), 20)
+	CityArchitectureBuilder.BuildTrafficLight(worldFolder, Vector3.new(-20, 0, 18))
+	CityArchitectureBuilder.BuildTrafficLight(worldFolder, Vector3.new(20, 0, -18))
+	CityArchitectureBuilder.BuildStreetFurniture(worldFolder, Vector3.new(-82, 0, 22))
+	CityArchitectureBuilder.BuildStreetFurniture(worldFolder, Vector3.new(82, 0, 22))
+	CityArchitectureBuilder.BuildStreetFurniture(worldFolder, Vector3.new(-82, 0, 141))
+
 	-- 6 Player Commercial Lots (exact original PlotService coordinates preserved!)
 	local spacingX = GameConfig.Plots.PlotSpacingX
 	local rowZ = GameConfig.Plots.RowOffsetZ

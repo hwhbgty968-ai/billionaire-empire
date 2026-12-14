@@ -81,14 +81,15 @@ function UIManager.Init()
 	local navButtons: { [string]: TextButton } = {}
 
 	local function updateNavHighlight()
+		local tweenInfo = TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 		for id, btn in pairs(navButtons) do
-			if id == activePanelId then
-				btn.BackgroundColor3 = Theme.Colors.Gold
-				btn.TextColor3 = Theme.Colors.DeepNavy
-			else
-				btn.BackgroundColor3 = Theme.Colors.NavyElevated
-				btn.TextColor3 = Theme.Colors.CrispWhite
-			end
+			local isActive = (id == activePanelId)
+			local targetBg = if isActive then Theme.Colors.Gold else Theme.Colors.NavyElevated
+			local targetTxt = if isActive then Theme.Colors.DeepNavy else Theme.Colors.CrispWhite
+			TweenService:Create(btn, tweenInfo, {
+				BackgroundColor3 = targetBg,
+				TextColor3 = targetTxt,
+			}):Play()
 		end
 	end
 
