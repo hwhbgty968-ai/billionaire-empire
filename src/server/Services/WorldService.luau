@@ -481,9 +481,10 @@ function WorldService.Init(): { PlotSlot }
 			local head = if torso.Parent then torso.Parent:FindFirstChild("Head") else nil
 
 			local bb = Instance.new("BillboardGui")
-			bb.Size = UDim2.fromOffset(164, 38)
-			bb.StudsOffset = Vector3.new(0, 2.2, 0)
-			bb.MaxDistance = 65
+			bb.Size = UDim2.fromOffset(156, 36)
+			bb.StudsOffset = Vector3.new(0, 2.1, 0)
+			bb.MaxDistance = 42
+			bb.AlwaysOnTop = false
 			bb.Parent = head or torso
 
 			local lbl = Instance.new("TextLabel")

@@ -151,16 +151,17 @@ function UIManager.Init()
 		p.Visible = false
 	end
 
-	-- Bottom Navigation Dock (auto-scrolls smoothly on smaller mobile screens)
-	local dock = Theme.CreateCard(screenGui, "NavDock", UDim2.new(0.94, 0, 0, 56), Theme.Colors.DeepNavy)
+	-- Slim Bottom Navigation Bar (matches target image; scrolls cleanly on mobile safe areas)
+	local dock = Theme.CreateCard(screenGui, "NavDock", UDim2.new(0.95, 0, 0, 42), Theme.Colors.DeepNavy)
 	dock.AnchorPoint = Vector2.new(0.5, 1)
-	dock.Position = UDim2.new(0.5, 0, 1, -14)
-	dock.BackgroundTransparency = 0.06
-	Theme.AddStroke(dock, Theme.Colors.NavyElevated, 1.5, 0.15)
+	dock.Position = UDim2.new(0.5, 0, 1, -8)
+	dock.BackgroundTransparency = 0.16
+	Theme.AddCorner(dock, 12)
+	Theme.AddStroke(dock, Theme.Colors.NavyElevated, 1.2, 0.32)
 
 	local dockConstraint = Instance.new("UISizeConstraint")
-	dockConstraint.MaxSize = Vector2.new(960, 56)
-	dockConstraint.MinSize = Vector2.new(300, 52)
+	dockConstraint.MaxSize = Vector2.new(960, 42)
+	dockConstraint.MinSize = Vector2.new(300, 40)
 	dockConstraint.Parent = dock
 
 	local dockScroll = Instance.new("ScrollingFrame")
@@ -186,7 +187,7 @@ function UIManager.Init()
 			Parent = dockScroll,
 			Name = "Nav_" .. item.Id,
 			Text = item.Label,
-			Size = UDim2.fromOffset(80, 38),
+			Size = UDim2.fromOffset(78, 30),
 			Color = Theme.Colors.NavyElevated,
 			TextColor = Theme.Colors.CrispWhite,
 			TextSize = 11,
@@ -194,6 +195,7 @@ function UIManager.Init()
 				openPanel(item.Id)
 			end,
 		})
+		btn.BackgroundTransparency = 0.22
 		btn.LayoutOrder = idx
 		navButtons[item.Id] = btn
 	end
@@ -205,8 +207,8 @@ function UIManager.Init()
 		Parent = screenGui,
 		Name = "PhoneToggleBtn",
 		Text = "Phone (Tab)",
-		Size = UDim2.fromOffset(96, 32),
-		Position = UDim2.new(1, -212, 0, 14),
+		Size = UDim2.fromOffset(96, 34),
+		Position = UDim2.new(1, -204, 0, 14),
 		Color = Theme.Colors.ElectricBlue,
 		TextColor = Theme.Colors.DeepNavy,
 		TextSize = 11,
@@ -214,8 +216,9 @@ function UIManager.Init()
 			smartphone.Toggle()
 		end,
 	})
+	Theme.AddCorner(phoneBtn, 10)
 
-	-- Photo Mode toggle button (top-right, hides HUD/Dock/Modal/Phone for clean screenshots)
+	-- Photo Mode toggle button (top-right, hides HUD/Dock/Modal/Phone/GFX for clean screenshots)
 	local photoMode = false
 	local photoBtn: TextButton
 	local function togglePhotoMode()
@@ -237,7 +240,7 @@ function UIManager.Init()
 			end
 		end
 		photoBtn.Text = if photoMode then "Exit Photo (P)" else "Photo (P)"
-		photoBtn.BackgroundTransparency = if photoMode then 0.4 else 0
+		photoBtn.BackgroundTransparency = if photoMode then 0.35 else 0.18
 		phoneBtn.Visible = not photoMode
 	end
 
@@ -245,13 +248,16 @@ function UIManager.Init()
 		Parent = screenGui,
 		Name = "PhotoModeBtn",
 		Text = "Photo (P)",
-		Size = UDim2.fromOffset(92, 32),
-		Position = UDim2.new(1, -108, 0, 14),
-		Color = Theme.Colors.NavyElevated,
+		Size = UDim2.fromOffset(92, 34),
+		Position = UDim2.new(1, -102, 0, 14),
+		Color = Theme.Colors.DeepNavy,
 		TextColor = Theme.Colors.CrispWhite,
 		TextSize = 11,
 		OnClick = togglePhotoMode,
 	})
+	photoBtn.BackgroundTransparency = 0.18
+	Theme.AddCorner(photoBtn, 10)
+	Theme.AddStroke(photoBtn, Theme.Colors.MutedSlate, 1, 0.55)
 
 	UserInputService.InputBegan:Connect(function(input, gameProcessed)
 		if gameProcessed then

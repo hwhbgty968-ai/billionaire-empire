@@ -21,16 +21,17 @@ type EconomySnapshot = DataTypes.EconomySnapshot
 local HudView = {}
 
 function HudView.Mount(screenGui: ScreenGui)
-	-- Sleek translucent Top HUD Bar (keeps dark navy identity without obstructing the 3D city)
-	local topBar = Theme.CreateCard(screenGui, "TopHudBar", UDim2.new(0, 580, 0, 48), Theme.Colors.DeepNavy)
+	-- Floating dark-glass Top HUD Bar (matches target reference layout)
+	local topBar = Theme.CreateCard(screenGui, "TopHudBar", UDim2.new(0.62, 0, 0, 56), Theme.Colors.DeepNavy)
 	topBar.AnchorPoint = Vector2.new(0.5, 0)
-	topBar.Position = UDim2.new(0.5, 0, 0, 8)
-	topBar.BackgroundTransparency = 0.26
-	Theme.AddStroke(topBar, Theme.Colors.ElectricBlue, 1.2, 0.48)
+	topBar.Position = UDim2.new(0.5, 0, 0, 10)
+	topBar.BackgroundTransparency = 0.16
+	Theme.AddCorner(topBar, 14)
+	Theme.AddStroke(topBar, Theme.Colors.ElectricBlue, 1.2, 0.55)
 
 	local sizeConstraint = Instance.new("UISizeConstraint")
-	sizeConstraint.MaxSize = Vector2.new(610, 50)
-	sizeConstraint.MinSize = Vector2.new(310, 44)
+	sizeConstraint.MaxSize = Vector2.new(610, 56)
+	sizeConstraint.MinSize = Vector2.new(300, 48)
 	sizeConstraint.Parent = topBar
 
 	local list = Instance.new("UIListLayout")
@@ -38,26 +39,37 @@ function HudView.Mount(screenGui: ScreenGui)
 	list.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	list.VerticalAlignment = Enum.VerticalAlignment.Center
 	list.SortOrder = Enum.SortOrder.LayoutOrder
-	list.Padding = UDim.new(0, 10)
+	list.Padding = UDim.new(0, 8)
 	list.Parent = topBar
 
-	local function makeStatPill(order: number, name: string, labelText: string, valueColor: Color3): TextLabel
+	local function makeStatPill(order: number, name: string, labelText: string, accentColor: Color3): TextLabel
 		local pill = Instance.new("Frame")
 		pill.Name = name
 		pill.LayoutOrder = order
-		pill.Size = UDim2.new(0, 130, 0, 36)
+		pill.Size = UDim2.new(0.235, 0, 0, 42)
 		pill.BackgroundColor3 = Theme.Colors.NavySurface
 		pill.BackgroundTransparency = 0.28
 		pill.BorderSizePixel = 0
 		pill.Parent = topBar
-		Theme.AddCorner(pill, 8)
+		Theme.AddCorner(pill, 10)
+		Theme.AddStroke(pill, accentColor, 1.0, 0.68)
+
+		-- Left coloured vertical accent bar (target HUD signature detail)
+		local accentBar = Instance.new("Frame")
+		accentBar.Name = "AccentBar"
+		accentBar.Size = UDim2.new(0, 3, 0, 26)
+		accentBar.Position = UDim2.new(0, 7, 0.5, -13)
+		accentBar.BackgroundColor3 = accentColor
+		accentBar.BorderSizePixel = 0
+		accentBar.Parent = pill
+		Theme.AddCorner(accentBar, 2)
 
 		Theme.CreateLabel({
 			Parent = pill,
 			Name = "Caption",
 			Text = labelText,
-			Size = UDim2.new(1, -10, 0, 12),
-			Position = UDim2.fromOffset(8, 3),
+			Size = UDim2.new(1, -18, 0, 12),
+			Position = UDim2.fromOffset(16, 5),
 			Color = Theme.Colors.MutedSlate,
 			Font = Theme.Fonts.Subheading,
 			TextSize = 9,
@@ -67,38 +79,44 @@ function HudView.Mount(screenGui: ScreenGui)
 			Parent = pill,
 			Name = "Value",
 			Text = "$0",
-			Size = UDim2.new(1, -10, 0, 18),
-			Position = UDim2.fromOffset(8, 15),
-			Color = valueColor,
+			Size = UDim2.new(1, -18, 0, 20),
+			Position = UDim2.fromOffset(16, 17),
+			Color = accentColor,
 			Font = Theme.Fonts.Heading,
 			TextSize = 14,
 		})
 		return val
 	end
 
-	local cashVal = makeStatPill(1, "CashPill", "CASH", Theme.Colors.EmeraldGreen)
+	local cashVal = makeStatPill(1, "CashPill", "CASH ON HAND", Theme.Colors.EmeraldGreen)
 	local profitVal = makeStatPill(2, "ProfitPill", "PROFIT / SEC", Theme.Colors.ElectricBlue)
 	local netWorthVal = makeStatPill(3, "NetWorthPill", "NET WORTH", Theme.Colors.Gold)
 	local rankVal = makeStatPill(4, "RankPill", "EMPIRE RANK", Theme.Colors.SubtlePurple)
 
-	-- Slim Live World Event & Market Ticker
-	local eventBanner = Theme.CreateCard(screenGui, "WorldEventBanner", UDim2.new(0, 340, 0, 22), Theme.Colors.DeepNavy)
+	-- Centred "Dynamic World Market Index" dark-glass pill directly under TopHudBar
+	local eventBanner = Theme.CreateCard(screenGui, "WorldEventBanner", UDim2.new(0.42, 0, 0, 24), Theme.Colors.DeepNavy)
 	eventBanner.AnchorPoint = Vector2.new(0.5, 0)
-	eventBanner.Position = UDim2.new(0.5, 0, 0, 60)
-	eventBanner.BackgroundTransparency = 0.30
-	Theme.AddStroke(eventBanner, Theme.Colors.Gold, 1.0, 0.48)
+	eventBanner.Position = UDim2.new(0.5, 0, 0, 70)
+	eventBanner.BackgroundTransparency = 0.22
+	Theme.AddCorner(eventBanner, 12)
+	Theme.AddStroke(eventBanner, Theme.Colors.ElectricBlue, 1.0, 0.55)
+
+	local bannerConstraint = Instance.new("UISizeConstraint")
+	bannerConstraint.MaxSize = Vector2.new(360, 24)
+	bannerConstraint.MinSize = Vector2.new(210, 22)
+	bannerConstraint.Parent = eventBanner
 
 	local eventLbl = Theme.CreateLabel({
 		Parent = eventBanner,
-		Text = "World Market: 1.00x",
+		Text = "Dynamic World Market Index: 1.00x",
 		Size = UDim2.fromScale(1, 1),
-		Color = Theme.Colors.Gold,
+		Color = Theme.Colors.ElectricBlue,
 		Font = Theme.Fonts.Subheading,
 		TextSize = 10,
 		XAlign = Enum.TextXAlignment.Center,
 	})
 
-	-- Client Graphics Quality Preset Toggle (High / Med / Low) for smooth mobile & PC performance
+	-- Client Graphics Quality Preset Toggle (tucked cleanly at bottom-right above NavDock so it NEVER overlaps world signs)
 	local qualityLevels = { "High", "Med", "Low" }
 	local qIdx = 1
 	local qualityBtn: TextButton
@@ -128,11 +146,11 @@ function HudView.Mount(screenGui: ScreenGui)
 		Parent = screenGui,
 		Name = "GraphicsQualityBtn",
 		Text = "GFX: High",
-		Size = UDim2.fromOffset(78, 28),
-		Position = UDim2.new(1, -18, 0, 56),
+		Size = UDim2.fromOffset(72, 24),
+		Position = UDim2.new(1, -12, 1, -58),
 		Color = Theme.Colors.DeepNavy,
-		TextColor = Theme.Colors.CrispWhite,
-		TextSize = 11,
+		TextColor = Theme.Colors.MutedSlate,
+		TextSize = 10,
 		OnClick = function()
 			qIdx = (qIdx % #qualityLevels) + 1
 			local mode = qualityLevels[qIdx]
@@ -140,9 +158,9 @@ function HudView.Mount(screenGui: ScreenGui)
 			applyQuality(mode)
 		end,
 	})
-	qualityBtn.AnchorPoint = Vector2.new(1, 0)
-	qualityBtn.BackgroundTransparency = 0.25
-	Theme.AddStroke(qualityBtn, Theme.Colors.MutedSlate, 1, 0.45)
+	qualityBtn.AnchorPoint = Vector2.new(1, 1)
+	qualityBtn.BackgroundTransparency = 0.28
+	Theme.AddStroke(qualityBtn, Theme.Colors.MutedSlate, 1, 0.6)
 
 	local function updateHud(snapshot: EconomySnapshot?)
 		if not snapshot then
