@@ -5,11 +5,13 @@
 	and floating mobile-friendly Build Controls bar when BuildController is active.
 ]]
 
+local CollectionService = game:GetService("CollectionService")
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Formatters = require(ReplicatedStorage.Shared.Utils.Formatters)
+local LightingPresets = require(ReplicatedStorage.Shared.Config.LightingPresets)
 local DataTypes = require(ReplicatedStorage.Shared.Types.DataTypes)
 
 local Theme = require(script.Parent.Theme)
@@ -121,24 +123,26 @@ function HudView.Mount(screenGui: ScreenGui)
 	local qIdx = 1
 	local qualityBtn: TextButton
 	local function applyQuality(mode: string)
+		local q = (LightingPresets.Quality :: any)[mode] or LightingPresets.Quality.High
+		pcall(function()
+			Lighting.Technology = if q.UseFutureLighting then Enum.Technology.Future else Enum.Technology.Voxel
+		end)
+		Lighting.GlobalShadows = q.GlobalShadows
+
 		local bloom = Lighting:FindFirstChild("AveronBloom")
 		local sunRays = Lighting:FindFirstChild("AveronSunRays")
 		local dof = Lighting:FindFirstChild("AveronDepthOfField")
-		if mode == "High" then
-			Lighting.GlobalShadows = true
-			if bloom and bloom:IsA("BloomEffect") then bloom.Enabled = true end
-			if sunRays and sunRays:IsA("SunRaysEffect") then sunRays.Enabled = true end
-			if dof and dof:IsA("DepthOfFieldEffect") then dof.Enabled = true end
-		elseif mode == "Med" then
-			Lighting.GlobalShadows = true
-			if bloom and bloom:IsA("BloomEffect") then bloom.Enabled = true end
-			if sunRays and sunRays:IsA("SunRaysEffect") then sunRays.Enabled = false end
-			if dof and dof:IsA("DepthOfFieldEffect") then dof.Enabled = false end
-		else
-			Lighting.GlobalShadows = false
-			if bloom and bloom:IsA("BloomEffect") then bloom.Enabled = false end
-			if sunRays and sunRays:IsA("SunRaysEffect") then sunRays.Enabled = false end
-			if dof and dof:IsA("DepthOfFieldEffect") then dof.Enabled = false end
+		if bloom and bloom:IsA("BloomEffect") then bloom.Enabled = q.BloomEnabled end
+		if sunRays and sunRays:IsA("SunRaysEffect") then sunRays.Enabled = q.SunRaysEnabled end
+		if dof and dof:IsA("DepthOfFieldEffect") then dof.Enabled = q.DepthOfFieldEnabled end
+
+		-- On Low preset, disable real dynamic Lights (emissive Neon bulbs/signs remain visible for smooth mobile FPS)
+		for _, tag in ipairs({ "AveronNightLight", "AveronShopSign" }) do
+			for _, inst in ipairs(CollectionService:GetTagged(tag)) do
+				if inst:IsA("Light") then
+					inst.Enabled = q.RealLightsEnabled and (Lighting.ClockTime >= 17.25 or Lighting.ClockTime < 6.2)
+				end
+			end
 		end
 	end
 
