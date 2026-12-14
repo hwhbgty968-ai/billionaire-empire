@@ -21,6 +21,7 @@ local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local DistrictCatalog = require(ReplicatedStorage.Shared.Config.DistrictCatalog)
 local CityArchitectureBuilder = require(script.Parent.Parent.Builders.CityArchitectureBuilder)
 local ApartmentInteriorBuilder = require(script.Parent.Parent.Builders.ApartmentInteriorBuilder)
+local CommercialDistrictBuilder = require(script.Parent.Parent.Builders.CommercialDistrictBuilder)
 
 export type PlotSlot = {
 	Index: number,
@@ -702,9 +703,10 @@ function WorldService.Init(): { PlotSlot }
 	buildDetailedCivicTower(residentialFolder, "AveronCentralBank", "AVERON CENTRAL BANK", Vector3.new(120, 0, 152), Vector3.new(36, 18, 26), Color3.fromRGB(142, 134, 114), Color3.fromRGB(245, 185, 66), 5)
 	buildDetailedCivicTower(residentialFolder, "AveronStockExchange", "AVERON STOCK EXCHANGE · ASX", Vector3.new(0, 0, -152), Vector3.new(44, 20, 26), Color3.fromRGB(78, 108, 138), Color3.fromRGB(245, 185, 66), 9)
 
-	-- High-Detail Luxury Interior inside Oakview Starter Apartments (modeled after skyline apartment reference)
+	-- High-Detail Luxury Interior inside Oakview Starter Apartments + Core Commercial High Street District
 	local InteractionService = require(script.Parent.InteractionService)
 	ApartmentInteriorBuilder.BuildOakviewApartment(worldFolder, Vector3.new(-45, 0.5, 152), InteractionService)
+	CommercialDistrictBuilder.BuildCoreDistrict(worldFolder, InteractionService)
 
 	-- Proportioned Social NPC Avatars with ProximityPrompts
 	local NpcCatalog = require(ReplicatedStorage.Shared.Config.NpcCatalog)
