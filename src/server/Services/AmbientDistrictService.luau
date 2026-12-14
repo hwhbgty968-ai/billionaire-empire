@@ -175,9 +175,9 @@ function AmbientDistrictService.Init()
 		{ Model = createCarModel(ambientFolder, 2), Axis = "X", FixedCoord = 6.5, Y = 0.0, MinPos = -185, MaxPos = 185, Dir = 1, Pos = 45, Speed = 24 },
 		{ Model = createCarModel(ambientFolder, 3), Axis = "X", FixedCoord = -6.5, Y = 0.0, MinPos = -185, MaxPos = 185, Dir = -1, Pos = 140, Speed = 25 },
 		{ Model = createCarModel(ambientFolder, 4), Axis = "X", FixedCoord = -6.5, Y = 0.0, MinPos = -185, MaxPos = 185, Dir = -1, Pos = -55, Speed = 27 },
-		-- Elevated Flyover traffic (Y = 19)
-		{ Model = createCarModel(ambientFolder, 5), Axis = "Z", FixedCoord = -151.5, Y = 19.0, MinPos = -95, MaxPos = 95, Dir = 1, Pos = -70, Speed = 30 },
-		{ Model = createCarModel(ambientFolder, 6), Axis = "Z", FixedCoord = -160.5, Y = 19.0, MinPos = -95, MaxPos = 95, Dir = -1, Pos = 60, Speed = 30 },
+		-- Hero Skyline Flyover traffic (East-West along Z = -118, Y = 17.0)
+		{ Model = createCarModel(ambientFolder, 5), Axis = "X", FixedCoord = -114.5, Y = 17.0, MinPos = -175, MaxPos = 115, Dir = 1, Pos = -140, Speed = 32 },
+		{ Model = createCarModel(ambientFolder, 6), Axis = "X", FixedCoord = -121.5, Y = 17.0, MinPos = -175, MaxPos = 115, Dir = -1, Pos = 85, Speed = 32 },
 	}
 
 	-- Lightweight stepped heartbeat (~15 Hz CFrame updates to keep CPU/network budget tiny!)
@@ -211,9 +211,9 @@ function AmbientDistrictService.Init()
 		end
 
 		for _, car in ipairs(cars) do
-			-- Obey red light right before the X = -48 / +48 crosswalks on ground level
+			-- Obey red light right before the X = -48 / +48 crosswalks on ground level only (flyover flows freely)
 			local shouldStop = false
-			if car.Axis == "X" and redLight then
+			if car.Axis == "X" and car.Y < 1.0 and redLight then
 				if car.Dir > 0 and car.Pos > -62 and car.Pos < -48 then
 					shouldStop = true
 				elseif car.Dir < 0 and car.Pos < 62 and car.Pos > 48 then

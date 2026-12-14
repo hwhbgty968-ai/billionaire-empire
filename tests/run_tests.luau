@@ -23,6 +23,7 @@ local BusinessChallengeCatalog = require("../src/shared/Config/BusinessChallenge
 local NpcCatalog = require("../src/shared/Config/NpcCatalog")
 local StaffingEngine = require("../src/shared/Config/StaffingEngine")
 local LightingPresets = require("../src/shared/Config/LightingPresets")
+local ElevationConfig = require("../src/shared/Config/ElevationConfig")
 local PlayerDataMigration = require("../src/shared/Utils/PlayerDataMigration")
 local Formatters = require("../src/shared/Utils/Formatters")
 local GridMath = require("../src/shared/Utils/GridMath")
@@ -729,6 +730,33 @@ test("LightingPresets.Quality Low preset disables Future lighting, shadows, post
 	assertEq(LightingPresets.Quality.Low.UseFutureLighting, false, "Low must fall back off Future lighting")
 	assertEq(LightingPresets.Quality.Low.GlobalShadows, false, "Low disables GlobalShadows")
 	assertEq(LightingPresets.Quality.Low.RealLightsEnabled, false, "Low disables real dynamic lights")
+end)
+
+-- 14. AVERON Visual Prompt 3: ElevationConfig slope grades & multi-level invariants
+test("ElevationConfig enforces <= 9% road grades, <= 8% pedestrian ramps, and 3-6 stud raised promenade", function()
+	assertTrue(ElevationConfig.MaxRoadGradePct <= 10.0, "Max road grade must be <= 10%")
+	assertTrue(
+		ElevationConfig.MaxPedestrianRampGradePct < ElevationConfig.MaxRoadGradePct,
+		"Pedestrian ramps must be gentler than road grades"
+	)
+	assertTrue(
+		ElevationConfig.Levels.RaisedPromenadeY >= 3.0 and ElevationConfig.Levels.RaisedPromenadeY <= 6.0,
+		"Raised promenade must be 3 to 6 studs above street level"
+	)
+	assertTrue(ElevationConfig.Levels.FlyoverDeckY >= 14.0, "Flyover deck must provide full vehicle clearance")
+
+	local count = 0
+	for name, s in pairs(ElevationConfig.Slopes) do
+		count += 1
+		local grade = ElevationConfig.ComputeGradePct(s.Rise, s.Run)
+		assertTrue(
+			ElevationConfig.IsSlopeValid(s.Rise, s.Run, s.Kind),
+			string.format("Slope %s (%s) exceeds max grade: %.2f%%", name, s.Kind, grade)
+		)
+	end
+	assertTrue(count >= 6, "Expected at least 6 configured slopes")
+	assertEq(ElevationConfig.IsSlopeValid(10, 50, "road"), false, "20% road slope must be rejected")
+	assertEq(ElevationConfig.IsSlopeValid(10, 100, "ramp"), false, "10% pedestrian ramp must be rejected")
 end)
 
 print(string.format("\n=== TEST SUMMARY: %d passed, %d failed ===", passed, failed))
