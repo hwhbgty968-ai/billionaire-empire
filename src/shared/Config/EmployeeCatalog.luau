@@ -24,7 +24,20 @@ export type EmployeeRoleDef = {
 
 local EmployeeCatalog = {}
 
-EmployeeCatalog.MaxEmployeesBase = 12
+EmployeeCatalog.MaxEmployeesBase = 24
+EmployeeCatalog.TrainCooldownSeconds = 30
+EmployeeCatalog.Shifts = { "day", "evening", "night" }
+
+EmployeeCatalog.CareerLadders = {
+	cashier = { "Cashier", "Senior Cashier", "Floor Supervisor", "Assistant Manager" },
+	assistant = { "Assistant", "Senior Associate", "Team Lead", "Assistant Manager" },
+	cleaner = { "Cleaner", "Sanitation Lead", "Facilities Supervisor", "Operations Coordinator" },
+	chef = { "Line Chef", "Sous Chef", "Head Chef", "Executive Chef" },
+	delivery_worker = { "Delivery Driver", "Route Specialist", "Fleet Supervisor", "Logistics Coordinator" },
+	security = { "Security Officer", "Senior Guard", "Shift Captain", "Head of Security" },
+	engineer = { "Junior Engineer", "Systems Engineer", "Lead Engineer", "Chief Engineer" },
+	manager = { "Shift Manager", "Store Manager", "Area Manager", "Operations Director" },
+} :: { [string]: { string } }
 
 EmployeeCatalog.FirstNames = {
 	"Alex", "Jordan", "Maya", "Liam", "Sophia", "Ethan", "Chloe", "Noah",
@@ -182,6 +195,20 @@ end
 function EmployeeCatalog.GetEffectiveSalary(def: EmployeeRoleDef, skillLevel: number): number
 	local mult = 1 + (skillLevel - 1) * 0.2
 	return math.floor(def.SalaryPerSec * mult * 10 + 0.5) / 10
+end
+
+function EmployeeCatalog.GetRankTitle(roleId: string, rankStep: number?): string
+	local ladder = EmployeeCatalog.CareerLadders[roleId]
+	if not ladder then
+		local def = EmployeeCatalog.Get(roleId)
+		return if def then def.Title else roleId
+	end
+	local idx = math.clamp(math.floor(rankStep or 1), 1, #ladder)
+	return ladder[idx]
+end
+
+function EmployeeCatalog.IsValidShift(shiftId: string): boolean
+	return shiftId == "day" or shiftId == "evening" or shiftId == "night"
 end
 
 return EmployeeCatalog

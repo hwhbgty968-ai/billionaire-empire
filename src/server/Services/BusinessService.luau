@@ -157,16 +157,20 @@ function BusinessService.UpgradeBusiness(player: Player, businessId: any): Actio
 end
 
 function BusinessService.Init()
-	-- Server-authoritative passive income & payroll tick
+	-- Server-authoritative passive income, realistic loss drain, and employee XP tick
 	task.spawn(function()
 		local tickSeconds = GameConfig.Economy.IncomeTickSeconds
+		local tickCounter = 0
 		while true do
 			task.wait(tickSeconds)
+			tickCounter += 1
 			for _, player in ipairs(Players:GetPlayers()) do
 				local data = PlayerDataService.GetData(player)
 				if data then
 					local metrics = EconomyService.ComputeMetrics(data)
+					local hasBusinesses = false
 					for businessId, bSave in pairs(data.Businesses) do
+						hasBusinesses = true
 						local def = BusinessCatalog.Get(businessId)
 						if def then
 							local rev = BusinessCatalog.GetRevenuePerSec(def, bSave.Level, metrics.EffectiveRevenueMultiplier)
@@ -175,15 +179,24 @@ function BusinessService.Init()
 						end
 					end
 
+					-- Gradual employee experience gain every 15 seconds while businesses operate
+					if hasBusinesses and (tickCounter % 15 == 0) and #data.Employees > 0 then
+						for _, emp in ipairs(data.Employees) do
+							emp.Experience = math.min(1000, (emp.Experience or 0) + 2)
+						end
+						PlayerDataService.MarkDirty(player)
+					end
+
 					local netTick = metrics.ProfitPerSec * tickSeconds
 					if netTick > 0 then
 						EconomyService.AddCash(player, netTick, true)
 						EconomyService.BroadcastState(player)
 					elseif netTick < 0 then
-						-- Payroll exceeds revenue: deduct safely without ever going below $0
-						local deduct = math.min(data.Cash, math.abs(netTick))
+						-- Operating loss: drain Cash first, then Bank safely without ever going below $0
+						local totalAvail = data.Cash + (data.BankBalance or 0)
+						local deduct = math.min(totalAvail, math.abs(netTick))
 						if deduct > 0 then
-							EconomyService.SpendCash(player, deduct)
+							EconomyService.SpendFromCashOrBank(player, deduct)
 							EconomyService.BroadcastState(player)
 						end
 					end

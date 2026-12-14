@@ -94,6 +94,10 @@ Remotes.Functions = {
 	InviteHomeVisitor = "InviteHomeVisitor", -- Client -> Server: (targetUserId: number) -> ActionResult
 	GetWorldsOverview = "GetWorldsOverview", -- Client -> Server -> AccountMetaSave
 	UpdateWorldSettings = "UpdateWorldSettings", -- Client -> Server: (worldId: string, patch: table) -> ActionResult
+	-- AVERON Realistic Workforce & Business Operations
+	PromoteEmployee = "PromoteEmployee", -- Client -> Server: (uid: string) -> ActionResult
+	SetEmployeeShift = "SetEmployeeShift", -- Client -> Server: (uid: string, shiftId: string) -> ActionResult
+	SetBusinessShiftMode = "SetBusinessShiftMode", -- Client -> Server: (businessId: string, shiftModeId: string) -> ActionResult
 }
 
 function Remotes.InitServer(): Folder

@@ -29,6 +29,12 @@ export type EmployeeSave = {
 	Name: string,
 	SkillLevel: number,
 	HiredAt: number,
+	Experience: number?,
+	Reliability: number?,
+	JobSatisfaction: number?,
+	Shift: string?, -- "day" | "evening" | "night"
+	RankStep: number?, -- 1..4 within role ladder (or promoted to "manager")
+	LastTrainedAt: number?,
 }
 
 export type HousingSave = {
@@ -90,6 +96,7 @@ export type BusinessOpsSave = {
 	Branches: number, -- 0..3
 	StaffMorale: number, -- 0..100
 	AutoRestock: boolean,
+	ShiftMode: string?, -- "standard_8h" | "extended_16h" | "ops_24h"
 }
 
 export type StockPositionSave = {

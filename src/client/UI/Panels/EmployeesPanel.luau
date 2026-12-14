@@ -199,33 +199,88 @@ function EmployeesPanel.Create(parent: Instance): Frame
 					continue
 				end
 
-				local card = Theme.CreateCard(scroll, emp.Uid, UDim2.new(1, -8, 0, 80), Theme.Colors.NavyElevated)
+				local rankTitle = EmployeeCatalog.GetRankTitle(emp.RoleId, emp.RankStep)
+				local curShift = emp.Shift or "day"
+				local expVal = emp.Experience or 0
+				local relVal = emp.Reliability or 85
+				local satVal = emp.JobSatisfaction or 80
+
+				local card = Theme.CreateCard(scroll, emp.Uid, UDim2.new(1, -8, 0, 96), Theme.Colors.NavyElevated)
 				Theme.AddPadding(card, 10, 12, 10, 12)
 
 				Theme.CreateLabel({
 					Parent = card,
-					Text = string.format("%s  —  %s (Skill Lv.%d/%d)", emp.Name, def.Title, emp.SkillLevel, def.MaxSkillLevel),
-					Size = UDim2.new(0.62, 0, 0, 20),
+					Text = string.format("%s  —  %s (Lv.%d/%d)", emp.Name, rankTitle, emp.SkillLevel, def.MaxSkillLevel),
+					Size = UDim2.new(0.60, 0, 0, 20),
 					Color = Theme.Colors.CrispWhite,
 					Font = Theme.Fonts.Heading,
 					TextSize = 14,
 				})
 
-				local effProd = EmployeeCatalog.GetEffectiveProductivityPct(def, emp.SkillLevel)
-				local effSat = EmployeeCatalog.GetEffectiveSatisfaction(def, emp.SkillLevel)
 				local effSal = EmployeeCatalog.GetEffectiveSalary(def, emp.SkillLevel)
 				Theme.CreateLabel({
 					Parent = card,
 					Text = string.format(
-						"+%.1f%% Productivity  •  +%d Satisfaction  •  Salary: %s",
-						effProd,
-						effSat,
+						"XP: %d  •  Reliability: %d%%  •  Satisfaction: %d%%  •  Salary: %s",
+						expVal,
+						relVal,
+						satVal,
 						Formatters.CurrencyPerSec(-effSal)
 					),
-					Size = UDim2.new(0.65, 0, 0, 18),
-					Position = UDim2.fromOffset(0, 28),
+					Size = UDim2.new(0.70, 0, 0, 18),
+					Position = UDim2.fromOffset(0, 24),
 					Color = Theme.Colors.EmeraldGreen,
-					TextSize = 12,
+					TextSize = 11,
+				})
+
+				-- Shift Selector Button (cycles day -> evening -> night)
+				local nextShift = if curShift == "day" then "evening" elseif curShift == "evening" then "night" else "day"
+				Theme.CreateButton({
+					Parent = card,
+					Name = "ShiftBtn",
+					Text = "Shift: " .. string.upper(curShift),
+					Size = UDim2.fromOffset(100, 24),
+					Position = UDim2.fromOffset(0, 48),
+					Color = Theme.Colors.NavySurface,
+					TextColor = Theme.Colors.ElectricBlue,
+					TextSize = 11,
+					OnClick = function()
+						if busy then return end
+						busy = true
+						task.spawn(function()
+							local fn = Remotes.GetFunction(Remotes.Functions.SetEmployeeShift)
+							pcall(function() return fn:InvokeServer(emp.Uid, nextShift) end)
+							busy = false
+						end)
+					end,
+				})
+
+				-- Promote Button (Career Ladder + Manager Ratio Guard)
+				Theme.CreateButton({
+					Parent = card,
+					Name = "PromoteBtn",
+					Text = "Promote",
+					Size = UDim2.fromOffset(88, 24),
+					Position = UDim2.fromOffset(108, 48),
+					Color = Theme.Colors.Gold,
+					TextColor = Theme.Colors.DeepNavy,
+					TextSize = 11,
+					OnClick = function()
+						if busy then return end
+						busy = true
+						task.spawn(function()
+							local fn = Remotes.GetFunction(Remotes.Functions.PromoteEmployee)
+							local ok, res = pcall(function() return fn:InvokeServer(emp.Uid) end)
+							if ok and res and not res.Success then
+								ClientState.ToastReceived:Fire({
+									Title = "Promotion Blocked",
+									Message = res.Message,
+									Kind = "error",
+								})
+							end
+							busy = false
+						end)
+					end,
 				})
 
 				if emp.SkillLevel < def.MaxSkillLevel then
@@ -235,8 +290,8 @@ function EmployeesPanel.Create(parent: Instance): Frame
 						Parent = card,
 						Name = "TrainBtn",
 						Text = "Train " .. Formatters.Currency(trainCost),
-						Size = UDim2.fromOffset(124, 34),
-						Position = UDim2.new(1, -196, 0, 12),
+						Size = UDim2.fromOffset(118, 34),
+						Position = UDim2.new(1, -190, 0, 12),
 						Color = if canTrain then Theme.Colors.ElectricBlue else Theme.Colors.NavySurface,
 						TextColor = if canTrain then Theme.Colors.DeepNavy else Theme.Colors.MutedSlate,
 						TextSize = 12,

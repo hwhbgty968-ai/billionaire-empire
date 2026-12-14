@@ -207,12 +207,19 @@ function PlayerDataMigration.MigrateAndValidate(raw: any, nowOverride: number?):
 					local skill = if isFiniteNumber(emp.SkillLevel)
 						then math.clamp(math.floor(emp.SkillLevel), 1, rDef.MaxSkillLevel)
 						else 1
+					local shiftVal = if type(emp.Shift) == "string" and EmployeeCatalog.IsValidShift(emp.Shift) then emp.Shift else "day"
 					table.insert(data.Employees, {
 						Uid = emp.Uid,
 						RoleId = emp.RoleId,
 						Name = if type(emp.Name) == "string" and #emp.Name > 0 then string.sub(emp.Name, 1, 24) else rDef.Title,
 						SkillLevel = skill,
 						HiredAt = if isFiniteNumber(emp.HiredAt) and emp.HiredAt > 0 then math.floor(emp.HiredAt) else now,
+						Experience = if isFiniteNumber(emp.Experience) and emp.Experience >= 0 then math.clamp(math.floor(emp.Experience), 0, 1000) else 0,
+						Reliability = if isFiniteNumber(emp.Reliability) then math.clamp(math.floor(emp.Reliability), 50, 100) else 85,
+						JobSatisfaction = if isFiniteNumber(emp.JobSatisfaction) then math.clamp(math.floor(emp.JobSatisfaction), 0, 100) else 80,
+						Shift = shiftVal,
+						RankStep = if isFiniteNumber(emp.RankStep) then math.clamp(math.floor(emp.RankStep), 1, 4) else 1,
+						LastTrainedAt = if isFiniteNumber(emp.LastTrainedAt) and emp.LastTrainedAt >= 0 then math.floor(emp.LastTrainedAt) else 0,
 					})
 				end
 			end
@@ -465,6 +472,9 @@ function PlayerDataMigration.MigrateAndValidate(raw: any, nowOverride: number?):
 				local tier = if type(ops.PricingTier) == "string" and BusinessChallengeCatalog.GetPricingTier(ops.PricingTier)
 					then ops.PricingTier
 					else "standard"
+				local shiftMode = if ops.ShiftMode == "extended_16h" or ops.ShiftMode == "ops_24h"
+					then ops.ShiftMode
+					else "standard_8h"
 				data.BusinessOps[bId] = {
 					Reputation = if isFiniteNumber(ops.Reputation) then math.clamp(math.floor(ops.Reputation + 0.5), 0, 100) else 60,
 					SupplyPct = if isFiniteNumber(ops.SupplyPct) then math.clamp(math.floor(ops.SupplyPct + 0.5), 0, 100) else 100,
@@ -472,6 +482,7 @@ function PlayerDataMigration.MigrateAndValidate(raw: any, nowOverride: number?):
 					Branches = if isFiniteNumber(ops.Branches) then math.clamp(math.floor(ops.Branches), 0, BusinessChallengeCatalog.MaxBranchesPerBusiness) else 0,
 					StaffMorale = if isFiniteNumber(ops.StaffMorale) then math.clamp(math.floor(ops.StaffMorale + 0.5), 0, 100) else 75,
 					AutoRestock = (ops.AutoRestock == true),
+					ShiftMode = shiftMode,
 				}
 			end
 		end

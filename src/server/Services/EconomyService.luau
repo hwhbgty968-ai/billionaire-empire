@@ -18,6 +18,7 @@ local CollectionCatalog = require(ReplicatedStorage.Shared.Config.CollectionCata
 local QuestCatalog = require(ReplicatedStorage.Shared.Config.QuestCatalog)
 local HousingCatalog = require(ReplicatedStorage.Shared.Config.HousingCatalog)
 local NpcCatalog = require(ReplicatedStorage.Shared.Config.NpcCatalog)
+local WorkforceRequirements = require(ReplicatedStorage.Shared.Config.WorkforceRequirements)
 local DataTypes = require(ReplicatedStorage.Shared.Types.DataTypes)
 local Remotes = require(ReplicatedStorage.Shared.Network.Remotes)
 
@@ -90,14 +91,12 @@ function EconomyService.ComputeMetrics(data: PlayerData): {
 		marketIdx = mi
 	end
 
-	-- Employee productivity, satisfaction, and payroll
-	local employeeProdPct = 0
+	-- Employee satisfaction and payroll (productivity is now strictly evaluated per business via WorkforceRequirements!)
 	local employeeSat = 0
 	local payrollPerSec = 0
 	for _, emp in ipairs(data.Employees) do
 		local rDef = EmployeeCatalog.Get(emp.RoleId)
 		if rDef then
-			employeeProdPct += EmployeeCatalog.GetEffectiveProductivityPct(rDef, emp.SkillLevel)
 			employeeSat += EmployeeCatalog.GetEffectiveSatisfaction(rDef, emp.SkillLevel)
 			payrollPerSec += EmployeeCatalog.GetEffectiveSalary(rDef, emp.SkillLevel)
 		end
@@ -106,16 +105,17 @@ function EconomyService.ComputeMetrics(data: PlayerData): {
 	-- Decor & architecture bonus to satisfaction (up to +20 pts for designing your plot)
 	local decorSat = math.min(20, #data.Structures * 2)
 	local totalBizLevels = 0
+	local ownedBizCount = 0
 	for _, bSave in pairs(data.Businesses) do
 		totalBizLevels += bSave.Level
+		ownedBizCount += 1
 	end
 	local qualitySat = math.min(15, totalBizLevels * 2)
-	local customerSatisfaction = math.clamp(math.floor(50 + employeeSat + decorSat + qualitySat + 0.5), 0, 100)
+	local customerSatisfaction = math.clamp(math.floor(45 + math.min(35, employeeSat) + decorSat + qualitySat + 0.5), 0, 100)
 
-	-- Satisfaction multiplier: 0.75x at 0%, 1.0x at 50%, 1.50x at 100%
-	local satisfactionMult = 0.75 + (customerSatisfaction / 100) * 0.75
-	local employeeMult = 1 + (employeeProdPct / 100)
-	local effectiveMult = upgradeMult
+	-- Satisfaction multiplier: 0.70x at 0%, 1.0x at 50%, 1.30x at 100%
+	local satisfactionMult = 0.70 + (customerSatisfaction / 100) * 0.60
+	local baseGlobalMult = upgradeMult
 		* districtMult
 		* collectionMult
 		* prestigeMult
@@ -123,25 +123,64 @@ function EconomyService.ComputeMetrics(data: PlayerData): {
 		* boostMult
 		* eventMult
 		* marketIdx
-		* employeeMult
 		* satisfactionMult
 
 	local revenuePerSec = 0
-	local businessExpensePerSec = 0
+	local totalExpensePerSec = 0
 	local businessValuation = 0
+	local workforceMultSum = 0
+
+	local allocWagesPerBiz = if ownedBizCount > 0 then (payrollPerSec / ownedBizCount) else 0
 
 	for businessId, bSave in pairs(data.Businesses) do
 		local def = BusinessCatalog.Get(businessId)
 		if def then
+			local ops = if data.BusinessOps then data.BusinessOps[businessId] else nil
+			local branches = if ops then (ops.Branches or 0) else 0
+			local shiftModeId = if ops then ops.ShiftMode else "standard_8h"
+
+			local staffEval = WorkforceRequirements.EvaluateBusinessStaffing(
+				def.Industry,
+				bSave.Level,
+				branches,
+				shiftModeId,
+				data.Employees
+			)
+			workforceMultSum += staffEval.EffectiveWorkforceMult
+
 			local opsRevMult, opsExpMult, opsValMult = 1.0, 1.0, 1.0
 			if _getBusinessOpsModifiers then
 				opsRevMult, opsExpMult, opsValMult = _getBusinessOpsModifiers(data, businessId)
 			end
-			revenuePerSec += BusinessCatalog.GetRevenuePerSec(def, bSave.Level, effectiveMult * opsRevMult)
-			businessExpensePerSec += BusinessCatalog.GetExpensePerSec(def, bSave.Level) * opsExpMult
-			businessValuation += math.floor(BusinessCatalog.GetValuation(def, bSave.Level) * opsValMult + 0.5)
+
+			local grossRev = BusinessCatalog.GetRevenuePerSec(def, bSave.Level, baseGlobalMult * opsRevMult * staffEval.EffectiveWorkforceMult)
+			local baseExp = BusinessCatalog.GetExpensePerSec(def, bSave.Level) * opsExpMult
+			local val = math.floor(BusinessCatalog.GetValuation(def, bSave.Level) * opsValMult + 0.5)
+
+			local pnl = WorkforceRequirements.ComputeBusinessPnL(
+				grossRev,
+				baseExp,
+				allocWagesPerBiz,
+				bSave.Level,
+				branches,
+				val,
+				shiftModeId
+			)
+
+			revenuePerSec += pnl.GrossRevenuePerSec
+			totalExpensePerSec += pnl.TotalExpensesPerSec
+			businessValuation += val
 		end
 	end
+
+	-- If player has employees on payroll with 0 businesses, payroll is still an active expense!
+	if ownedBizCount == 0 then
+		totalExpensePerSec = payrollPerSec
+	end
+
+	local avgWorkforceMult = if ownedBizCount > 0 then (workforceMultSum / ownedBizCount) else 1.0
+	local employeeProdPct = math.floor((avgWorkforceMult - 1.0) * 1000 + 0.5) / 10
+	local effectiveMult = baseGlobalMult * avgWorkforceMult
 
 	local housingVal = 0
 	if data.Housing and data.Housing.OwnedHomes then
@@ -162,7 +201,6 @@ function EconomyService.ComputeMetrics(data: PlayerData): {
 
 	local stockPortfolioValue = if _getPortfolioValuation then _getPortfolioValuation(data) else 0
 
-	local totalExpensePerSec = businessExpensePerSec + payrollPerSec
 	local profitPerSec = revenuePerSec - totalExpensePerSec
 	local bankBal = data.BankBalance or 0
 	local netWorth = math.floor(data.Cash + bankBal + businessValuation + assetValuation + stockPortfolioValue + 0.5)
@@ -176,7 +214,7 @@ function EconomyService.ComputeMetrics(data: PlayerData): {
 		BusinessValuation = businessValuation,
 		AssetValuation = assetValuation,
 		StockPortfolioValue = stockPortfolioValue,
-		EmployeeProductivityPct = math.floor(employeeProdPct * 10 + 0.5) / 10,
+		EmployeeProductivityPct = employeeProdPct,
 		CustomerSatisfaction = customerSatisfaction,
 		EffectiveRevenueMultiplier = effectiveMult,
 		NetWorth = netWorth,

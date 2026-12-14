@@ -14,6 +14,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BusinessCatalog = require(ReplicatedStorage.Shared.Config.BusinessCatalog)
 local BusinessChallengeCatalog = require(ReplicatedStorage.Shared.Config.BusinessChallengeCatalog)
+local WorkforceRequirements = require(ReplicatedStorage.Shared.Config.WorkforceRequirements)
 local DataTypes = require(ReplicatedStorage.Shared.Types.DataTypes)
 local Remotes = require(ReplicatedStorage.Shared.Network.Remotes)
 
@@ -52,8 +53,11 @@ local function ensureOps(data: PlayerData, businessId: string): BusinessOpsSave
 			Branches = 0,
 			StaffMorale = 75,
 			AutoRestock = false,
+			ShiftMode = "standard_8h",
 		}
 		data.BusinessOps[businessId] = ops
+	elseif not ops.ShiftMode then
+		ops.ShiftMode = "standard_8h"
 	end
 	return ops
 end
@@ -296,19 +300,71 @@ function BusinessOpsService.ResolveChallenge(player: Player, choiceId: any): Act
 	return { Success = true, Message = chosen.ResultText }
 end
 
+function BusinessOpsService.SetShiftMode(player: Player, businessId: any, shiftModeId: any): ActionResult
+	if not SecurityService.CheckRateLimit(player, "BusinessOps") then
+		return { Success = false, Message = "Please wait a moment." }
+	end
+	if not SecurityService.IsValidString(businessId, 64) or not SecurityService.IsValidString(shiftModeId, 24) then
+		return { Success = false, Message = "Invalid parameters." }
+	end
+	local shiftDef = WorkforceRequirements.ShiftModes[shiftModeId]
+	if not shiftDef then
+		return { Success = false, Message = "Unknown shift schedule." }
+	end
+	local data = PlayerDataService.GetData(player)
+	if not data or not data.Businesses[businessId] then
+		return { Success = false, Message = "You do not own this business." }
+	end
+
+	local ops = ensureOps(data, businessId)
+	ops.ShiftMode = shiftDef.Id
+	PlayerDataService.MarkDirty(player)
+	EconomyService.BroadcastState(player)
+	return { Success = true, Message = "Operating hours set to " .. shiftDef.Name .. "." }
+end
+
 function BusinessOpsService.GetOverview(player: Player): any
 	local data = PlayerDataService.GetData(player)
 	if not data then
 		return nil
 	end
+
+	local metrics = EconomyService.ComputeMetrics(data)
+	local ownedBizCount = 0
+	for _ in pairs(data.Businesses) do
+		ownedBizCount += 1
+	end
+	local allocWagesPerBiz = if ownedBizCount > 0 then (metrics.PayrollPerSec / ownedBizCount) else 0
+
 	local bizList = {}
 	for bId, bSave in pairs(data.Businesses) do
 		local def = BusinessCatalog.Get(bId)
 		if def then
 			local ops = ensureOps(data, bId)
-			local revMult = BusinessOpsService.GetBusinessModifiers(data, bId)
+			local revMult, expMult, valMult = BusinessOpsService.GetBusinessModifiers(data, bId)
 			local branchCost = BusinessChallengeCatalog.GetBranchCost(def.FoundCost, ops.Branches)
 			local restockCost = math.max(15, math.floor((100 - ops.SupplyPct) * BusinessChallengeCatalog.RestockBaseCostPerPercent * (1 + bSave.Level * 0.15) * (1 + ops.Branches * 0.4) + 0.5))
+
+			local staffEval = WorkforceRequirements.EvaluateBusinessStaffing(
+				def.Industry,
+				bSave.Level,
+				ops.Branches,
+				ops.ShiftMode,
+				data.Employees
+			)
+			local grossRev = BusinessCatalog.GetRevenuePerSec(def, bSave.Level, metrics.EffectiveRevenueMultiplier * revMult)
+			local baseExp = BusinessCatalog.GetExpensePerSec(def, bSave.Level) * expMult
+			local val = math.floor(BusinessCatalog.GetValuation(def, bSave.Level) * valMult + 0.5)
+			local pnl = WorkforceRequirements.ComputeBusinessPnL(
+				grossRev,
+				baseExp,
+				allocWagesPerBiz,
+				bSave.Level,
+				ops.Branches,
+				val,
+				ops.ShiftMode
+			)
+
 			table.insert(bizList, {
 				Id = bId,
 				Name = def.Name,
@@ -318,6 +374,7 @@ function BusinessOpsService.GetOverview(player: Player): any
 				Reputation = ops.Reputation,
 				SupplyPct = ops.SupplyPct,
 				PricingTier = ops.PricingTier,
+				ShiftMode = ops.ShiftMode or "standard_8h",
 				Branches = ops.Branches,
 				MaxBranches = BusinessChallengeCatalog.MaxBranchesPerBusiness,
 				BranchCost = branchCost,
@@ -326,6 +383,8 @@ function BusinessOpsService.GetOverview(player: Player): any
 				AutoRestock = ops.AutoRestock,
 				DistrictDemandMult = _districtDemand[def.DistrictId] or 1.0,
 				EffectiveOpsMult = math.floor(revMult * 100 + 0.5) / 100,
+				Staffing = staffEval,
+				PnL = pnl,
 			})
 		end
 	end

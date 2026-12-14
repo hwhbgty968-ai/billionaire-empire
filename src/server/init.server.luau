@@ -127,6 +127,18 @@ Remotes.GetFunction(Remotes.Functions.FireEmployee).OnServerInvoke = function(pl
 	return EmployeeService.FireEmployee(player, uid)
 end
 
+Remotes.GetFunction(Remotes.Functions.PromoteEmployee).OnServerInvoke = function(player: Player, uid: any)
+	return EmployeeService.PromoteEmployee(player, uid)
+end
+
+Remotes.GetFunction(Remotes.Functions.SetEmployeeShift).OnServerInvoke = function(player: Player, uid: any, shiftId: any)
+	return EmployeeService.SetEmployeeShift(player, uid, shiftId)
+end
+
+Remotes.GetFunction(Remotes.Functions.SetBusinessShiftMode).OnServerInvoke = function(player: Player, businessId: any, shiftModeId: any)
+	return BusinessOpsService.SetShiftMode(player, businessId, shiftModeId)
+end
+
 Remotes.GetFunction(Remotes.Functions.UnlockDistrict).OnServerInvoke = function(player: Player, districtId: any)
 	return CityService.UnlockDistrict(player, districtId)
 end

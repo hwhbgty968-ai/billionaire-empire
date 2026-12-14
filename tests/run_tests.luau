@@ -22,6 +22,7 @@ local StockCatalog = require("../src/shared/Config/StockCatalog")
 local BusinessChallengeCatalog = require("../src/shared/Config/BusinessChallengeCatalog")
 local NpcCatalog = require("../src/shared/Config/NpcCatalog")
 local ItemCatalog = require("../src/shared/Config/ItemCatalog")
+local WorkforceRequirements = require("../src/shared/Config/WorkforceRequirements")
 local PlayerDataMigration = require("../src/shared/Utils/PlayerDataMigration")
 local Formatters = require("../src/shared/Utils/Formatters")
 local GridMath = require("../src/shared/Utils/GridMath")
@@ -616,6 +617,80 @@ test("10-step Acceptance Test: Join -> Load -> Earn -> Bank -> Inventory -> Leav
 	assertEq(#reloaded.FinancialHistory, 2, "Step 9: FinancialHistory persisted")
 	assertEq(reloaded.Profile.Skills.Finance, 5, "Step 9: Skills persisted")
 	assertEq(reloaded.Housing.CurrentHomeId, "starter_apartment", "Step 10: Existing housing intact")
+end)
+
+-- 11. Realistic Economy, Employee Role Dependencies & P&L Tests
+test("WorkforceRequirements blocks Manager-only exploit (0 operational staff => 0% manager boost)", function()
+	local onlyManagers = {
+		{ Uid = "m1", RoleId = "manager", SkillLevel = 5, Reliability = 100, JobSatisfaction = 100 },
+		{ Uid = "m2", RoleId = "manager", SkillLevel = 5, Reliability = 100, JobSatisfaction = 100 },
+		{ Uid = "m3", RoleId = "manager", SkillLevel = 5, Reliability = 100, JobSatisfaction = 100 },
+	}
+	local eval = WorkforceRequirements.EvaluateBusinessStaffing("Food & Restaurants", 1, 0, "standard_8h", onlyManagers)
+	assertEq(eval.ManagerBonusMult, 1.0, "Managers with 0 operational staff must give strictly 1.0x (0% boost)")
+	assertTrue(eval.OperationalCoverage <= 0.25, "Operational coverage must stay at baseline when all required roles are missing")
+	assertTrue(#eval.MissingRoles >= 3, "Restaurant without chef/cashier/cleaner must report missing operational roles")
+end)
+
+test("WorkforceRequirements rewards balanced operational staff + manager coordination", function()
+	local balancedTeam = {
+		{ Uid = "c1", RoleId = "chef", SkillLevel = 2, Reliability = 95, JobSatisfaction = 90 },
+		{ Uid = "k1", RoleId = "cashier", SkillLevel = 2, Reliability = 95, JobSatisfaction = 90 },
+		{ Uid = "cl1", RoleId = "cleaner", SkillLevel = 2, Reliability = 95, JobSatisfaction = 90 },
+		{ Uid = "m1", RoleId = "manager", SkillLevel = 2, Reliability = 95, JobSatisfaction = 90 },
+	}
+	local eval = WorkforceRequirements.EvaluateBusinessStaffing("Food & Restaurants", 1, 0, "standard_8h", balancedTeam)
+	assertEq(eval.OperationalCoverage, 1.0, "Balanced team must hit 100% operational coverage")
+	assertEq(#eval.MissingRoles, 0, "Balanced team must have 0 missing roles")
+	assertTrue(eval.ManagerBonusMult > 1.1, "Manager with real operational staff must provide coordination bonus")
+	assertTrue(eval.EffectiveWorkforceMult > 1.1, "Effective workforce multiplier must exceed 1.1x")
+end)
+
+test("WorkforceRequirements.ComputeBusinessPnL allows operating losses and applies 16% corporate tax on profit", function()
+	-- Profitable business: positive net profit and 16% corporate tax applied
+	local profitPnL = WorkforceRequirements.ComputeBusinessPnL(100, 10, 15, 1, 0, 5000, "standard_8h")
+	assertTrue(profitPnL.TaxPerSec > 0, "Profitable business must pay fictional corporate tax")
+	assertTrue(profitPnL.NetProfitPerSec > 0, "Well-managed business should earn net profit")
+	assertTrue(profitPnL.ProfitMarginPct > 0 and profitPnL.ProfitMarginPct < 100, "Profit margin must be realistic")
+
+	-- Overstaffed / poorly managed business: negative net profit (can lose money!) and $0 tax
+	local lossPnL = WorkforceRequirements.ComputeBusinessPnL(12, 10, 45, 2, 0, 5000, "ops_24h")
+	assertEq(lossPnL.TaxPerSec, 0, "Unprofitable business must pay $0 corporate tax")
+	assertTrue(lossPnL.NetProfitPerSec < 0, "Overstaffed 24h business with low revenue must lose money")
+end)
+
+test("WorkforceRequirements shift modes scale staff requirements and utility overhead", function()
+	local smallTeam = {
+		{ Uid = "ca1", RoleId = "cashier", SkillLevel = 1, Reliability = 90, JobSatisfaction = 85 },
+		{ Uid = "as1", RoleId = "assistant", SkillLevel = 1, Reliability = 90, JobSatisfaction = 85 },
+		{ Uid = "cl1", RoleId = "cleaner", SkillLevel = 1, Reliability = 90, JobSatisfaction = 85 },
+	}
+	local eval8h = WorkforceRequirements.EvaluateBusinessStaffing("Retail", 1, 0, "standard_8h", smallTeam)
+	local eval24h = WorkforceRequirements.EvaluateBusinessStaffing("Retail", 1, 0, "ops_24h", smallTeam)
+	assertEq(eval8h.OperationalCoverage, 1.0, "3-person team covers 8h Standard")
+	assertTrue(eval24h.OperationalCoverage < 1.0, "Same 3-person team cannot fully cover 24h Operations")
+	assertTrue(#eval24h.MissingRoles > 0, "24h Operations must report staffing shortage for 3-person team")
+end)
+
+test("PlayerDataMigration non-destructively preserves and defaults new Employee & ShiftMode fields", function()
+	local legacySave = {
+		SchemaVersion = 10,
+		Cash = 5000,
+		Employees = {
+			{ Uid = "emp_old_1", RoleId = "cashier", Name = "Maya", SkillLevel = 2, HiredAt = 1700000000 },
+		},
+		BusinessOps = {
+			corner_coffee_kiosk = { Reputation = 80, SupplyPct = 90, PricingTier = "standard", Branches = 1, StaffMorale = 85, AutoRestock = true },
+		},
+	}
+	local migrated = PlayerDataMigration.MigrateAndValidate(legacySave, 1700001000)
+	assertEq(#migrated.Employees, 1, "Existing employee preserved")
+	assertEq(migrated.Employees[1].Name, "Maya")
+	assertEq(migrated.Employees[1].Shift, "day", "Default shift populated safely")
+	assertEq(migrated.Employees[1].RankStep, 1, "Default rank step populated safely")
+	assertEq(migrated.Employees[1].Reliability, 85, "Default reliability populated safely")
+	assertEq(migrated.BusinessOps.corner_coffee_kiosk.ShiftMode, "standard_8h", "Default ShiftMode populated safely")
+	assertEq(migrated.BusinessOps.corner_coffee_kiosk.Branches, 1, "Existing branches preserved")
 end)
 
 print(string.format("\n=== TEST SUMMARY: %d passed, %d failed ===", passed, failed))
