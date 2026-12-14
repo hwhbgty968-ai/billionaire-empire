@@ -144,6 +144,28 @@ function HudView.Mount(screenGui: ScreenGui)
 				end
 			end
 		end
+
+		-- Scale Central Plaza Fountain particle jets cleanly for High / Med / Low quality
+		local PlazaLandscapeConfig = require(ReplicatedStorage.Shared.Config.PlazaLandscapeConfig)
+		local fq = PlazaLandscapeConfig.FountainQuality[mode] or PlazaLandscapeConfig.FountainQuality.High
+		for _, emitter in ipairs(CollectionService:GetTagged("AveronFountainEmitter")) do
+			if emitter:IsA("ParticleEmitter") then
+				local tier = emitter:GetAttribute("Tier")
+				if tier == "Core" then
+					emitter.Enabled = true
+					emitter.Rate = fq.CoreRate
+				elseif tier == "Ring4" then
+					emitter.Enabled = fq.Ring4Enabled
+					emitter.Rate = fq.Ring4Rate
+				elseif tier == "Ring8" then
+					emitter.Enabled = fq.Ring8Enabled
+					emitter.Rate = fq.Ring8Rate
+				elseif tier == "Mist" then
+					emitter.Enabled = fq.MistEnabled
+					emitter.Rate = fq.MistRate
+				end
+			end
+		end
 	end
 
 	qualityBtn = Theme.CreateButton({

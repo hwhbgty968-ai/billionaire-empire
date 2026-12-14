@@ -25,6 +25,7 @@ local StaffingEngine = require("../src/shared/Config/StaffingEngine")
 local LightingPresets = require("../src/shared/Config/LightingPresets")
 local ElevationConfig = require("../src/shared/Config/ElevationConfig")
 local StreetFurnitureConfig = require("../src/shared/Config/StreetFurnitureConfig")
+local PlazaLandscapeConfig = require("../src/shared/Config/PlazaLandscapeConfig")
 local PlayerDataMigration = require("../src/shared/Utils/PlayerDataMigration")
 local Formatters = require("../src/shared/Utils/Formatters")
 local GridMath = require("../src/shared/Utils/GridMath")
@@ -785,6 +786,19 @@ test("StreetFurnitureConfig defines foreground trio, fictional ads, valid spline
 	assertTrue(#lampPts >= 6, "Lamp spline produces evenly spaced placements")
 	local bollardPts = StreetFurnitureConfig.SampleSpline(StreetFurnitureConfig.BollardSplines[1])
 	assertTrue(#bollardPts >= 12, "Bollard spline produces evenly spaced placements")
+end)
+
+-- 16. AVERON Visual Prompt 5: PlazaLandscapeConfig fountain particle budgets & landscaping invariants
+test("PlazaLandscapeConfig scales fountain particles across High/Med/Low and defines 4 tree species & benches", function()
+	local highPps = PlazaLandscapeConfig.ComputeFountainParticlesPerSec("High")
+	local medPps = PlazaLandscapeConfig.ComputeFountainParticlesPerSec("Med")
+	local lowPps = PlazaLandscapeConfig.ComputeFountainParticlesPerSec("Low")
+
+	assertTrue(highPps > medPps and medPps > lowPps and lowPps > 0, "Fountain particles must scale High > Med > Low > 0")
+	assertTrue(lowPps <= 60, "Low quality fountain particle budget must stay <= 60/sec for mobile")
+	assertEq(#PlazaLandscapeConfig.TreeSpecies, 4, "At least 4 tree species defined")
+	assertEq(#PlazaLandscapeConfig.FountainFacingBenches, 4, "4 benches facing the fountain")
+	assertEq(PlazaLandscapeConfig.FestivalEventId, "city_festival", "Stage overlay matches EventService city_festival ID")
 end)
 
 print(string.format("\n=== TEST SUMMARY: %d passed, %d failed ===", passed, failed))

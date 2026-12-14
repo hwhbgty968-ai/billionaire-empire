@@ -8,9 +8,12 @@
 
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local EconomyService = require(script.Parent.EconomyService)
 local NewsService = require(script.Parent.NewsService)
+local DistrictPlazaAndRoadsBuilder = require(script.Parent.Parent.Builders.DistrictPlazaAndRoadsBuilder)
+local PlazaLandscapeConfig = require(ReplicatedStorage.Shared.Config.PlazaLandscapeConfig)
 
 export type WorldEventDef = {
 	Id: string,
@@ -88,6 +91,7 @@ function EventService.Init()
 		local idx = 0
 		while true do
 			_activeEvent = nil
+			DistrictPlazaAndRoadsBuilder.SetFestivalStageVisible(false)
 			_marketIndex = math.floor((0.72 + math.random() * 0.46) * 100 + 0.5) / 100
 			for _, p in ipairs(Players:GetPlayers()) do
 				EconomyService.BroadcastState(p)
@@ -98,6 +102,7 @@ function EventService.Init()
 			idx = (idx % #EventService.Catalog) + 1
 			local ev = EventService.Catalog[idx]
 			_activeEvent = ev
+			DistrictPlazaAndRoadsBuilder.SetFestivalStageVisible(ev.Id == PlazaLandscapeConfig.FestivalEventId)
 			NewsService.Publish("World", "WORLD EVENT: " .. ev.Name, ev.Description)
 			for _, p in ipairs(Players:GetPlayers()) do
 				EconomyService.SendToast(p, "WORLD EVENT: " .. ev.Name, ev.Description, "warning")

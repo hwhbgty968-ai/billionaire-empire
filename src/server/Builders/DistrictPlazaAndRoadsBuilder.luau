@@ -19,9 +19,12 @@ local RunService = game:GetService("RunService")
 
 local DistrictAtmosphereBuilder = require(script.Parent.DistrictAtmosphereBuilder)
 local StreetFurnitureConfig = require(ReplicatedStorage.Shared.Config.StreetFurnitureConfig)
+local PlazaLandscapeConfig = require(ReplicatedStorage.Shared.Config.PlazaLandscapeConfig)
 local StreamingTags = require(ReplicatedStorage.Shared.Config.StreamingTags)
 
 local DistrictPlazaAndRoadsBuilder = {}
+DistrictPlazaAndRoadsBuilder.TAG_FOUNTAIN_EMITTER = "AveronFountainEmitter"
+DistrictPlazaAndRoadsBuilder.TAG_FESTIVAL_STAGE = "AveronFestivalStage"
 
 local function part(props: {
 	Name: string,
@@ -74,83 +77,162 @@ local function part(props: {
 	return p
 end
 
--- 3 distinct, layered, natural-looking tree species (no blocky cubes!)
+-- 4 lush, multi-branch, layered uplit tree species (zero blocky trees; foliage Decorative + tagged Vegetation)
 function DistrictPlazaAndRoadsBuilder.BuildTree(parent: Instance, pos: Vector3, species: string, scale: number?)
 	local sc = scale or 1.0
 	local m = Instance.new("Model")
 	m.Name = "Tree_" .. species
 	m.Parent = parent
 
+	-- Warm architectural ground uplight ring at the base of every street/plaza tree (emissive Neon, zero extra light cost)
+	local uplight = part({
+		Name = "TreeGroundUplight",
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(0.14, 2.8 * sc, 2.8 * sc),
+		CFrame = CFrame.new(pos + Vector3.new(0, 0.08, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = Color3.fromRGB(255, 204, 128),
+		Material = Enum.Material.Neon,
+		Decorative = true,
+		CastShadow = false,
+		Tag = StreamingTags.Vegetation,
+		Parent = m,
+	})
+	CollectionService:AddTag(uplight, DistrictAtmosphereBuilder.TAG_NIGHT_LIGHT)
+
+	-- Flared root collar
+	part({
+		Name = "RootFlare",
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(1.2 * sc, 1.85 * sc, 1.85 * sc),
+		CFrame = CFrame.new(pos + Vector3.new(0, 0.6 * sc, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = Color3.fromRGB(78, 56, 38),
+		Material = Enum.Material.Wood,
+		Tag = StreamingTags.Vegetation,
+		Parent = m,
+	})
+
 	if species == "oak" then
-		-- Flared bark trunk + upper bough + 5 layered leafy clusters
 		part({
 			Name = "Trunk",
 			Shape = Enum.PartType.Cylinder,
-			Size = Vector3.new(9.5 * sc, 1.4 * sc, 1.4 * sc),
-			CFrame = CFrame.new(pos + Vector3.new(0, 4.75 * sc, 0)) * CFrame.Angles(0, 0, math.rad(90)),
-			Color = Color3.fromRGB(92, 66, 46),
+			Size = Vector3.new(9.2 * sc, 1.35 * sc, 1.35 * sc),
+			CFrame = CFrame.new(pos + Vector3.new(0, 4.6 * sc, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Color = Color3.fromRGB(88, 62, 42),
 			Material = Enum.Material.Wood,
+			Tag = StreamingTags.Vegetation,
 			Parent = m,
 		})
+		-- 2 angled upper boughs
+		for _, b in ipairs({ { off = Vector3.new(1.4, 7.6, 0.8), rz = -28 }, { off = Vector3.new(-1.3, 7.8, -0.7), rz = 26 } }) do
+			part({
+				Name = "TreeBough",
+				Shape = Enum.PartType.Cylinder,
+				Size = Vector3.new(4.2 * sc, 0.65 * sc, 0.65 * sc),
+				CFrame = CFrame.new(pos + b.off * sc) * CFrame.Angles(0, 0, math.rad(90 + b.rz)),
+				Color = Color3.fromRGB(84, 58, 40),
+				Material = Enum.Material.Wood,
+				Decorative = true,
+				Tag = StreamingTags.Vegetation,
+				Parent = m,
+			})
+		end
 		local clusters = {
-			{ off = Vector3.new(0, 10.8, 0), sz = 7.4, col = Color3.fromRGB(48, 108, 62) },
-			{ off = Vector3.new(2.8, 9.6, 1.4), sz = 5.6, col = Color3.fromRGB(58, 124, 68) },
-			{ off = Vector3.new(-2.6, 9.8, -1.6), sz = 5.4, col = Color3.fromRGB(42, 96, 54) },
-			{ off = Vector3.new(1.2, 12.6, -1.2), sz = 5.0, col = Color3.fromRGB(72, 138, 76) },
-			{ off = Vector3.new(-1.6, 9.2, 2.5), sz = 4.8, col = Color3.fromRGB(52, 114, 64) },
+			{ off = Vector3.new(0, 11.2, 0), sz = 7.8, col = Color3.fromRGB(46, 106, 58) },
+			{ off = Vector3.new(3.2, 9.8, 1.5), sz = 5.8, col = Color3.fromRGB(58, 124, 68) },
+			{ off = Vector3.new(-3.0, 10.0, -1.7), sz = 5.6, col = Color3.fromRGB(40, 94, 52) },
+			{ off = Vector3.new(1.4, 13.0, -1.3), sz = 5.2, col = Color3.fromRGB(74, 140, 76) },
+			{ off = Vector3.new(-1.8, 9.4, 2.8), sz = 5.0, col = Color3.fromRGB(52, 116, 64) },
+			{ off = Vector3.new(2.2, 11.8, -2.2), sz = 4.6, col = Color3.fromRGB(64, 132, 70) },
+			{ off = Vector3.new(-2.4, 12.2, 1.4), sz = 4.4, col = Color3.fromRGB(82, 146, 78) },
 		}
 		for i, cl in ipairs(clusters) do
 			part({
 				Name = "Canopy_" .. tostring(i),
 				Shape = Enum.PartType.Ball,
-				Size = Vector3.new(cl.sz * sc, cl.sz * 0.82 * sc, cl.sz * sc),
+				Size = Vector3.new(cl.sz * sc, cl.sz * 0.78 * sc, cl.sz * sc),
 				Position = pos + cl.off * sc,
 				Color = cl.col,
-				Material = Enum.Material.Grass,
-				CanCollide = false,
+				Material = Enum.Material.LeafyGrass,
+				Decorative = true,
+				Tag = StreamingTags.Vegetation,
 				Parent = m,
 			})
 		end
 	elseif species == "cypress" then
-		-- Tall tapered Mediterranean cypress
 		part({
 			Name = "Trunk",
 			Shape = Enum.PartType.Cylinder,
-			Size = Vector3.new(4.5 * sc, 0.85 * sc, 0.85 * sc),
-			CFrame = CFrame.new(pos + Vector3.new(0, 2.25 * sc, 0)) * CFrame.Angles(0, 0, math.rad(90)),
-			Color = Color3.fromRGB(84, 60, 42),
+			Size = Vector3.new(4.8 * sc, 0.85 * sc, 0.85 * sc),
+			CFrame = CFrame.new(pos + Vector3.new(0, 2.4 * sc, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Color = Color3.fromRGB(82, 58, 40),
 			Material = Enum.Material.Wood,
+			Tag = StreamingTags.Vegetation,
 			Parent = m,
 		})
-		for i = 1, 4 do
-			local r = (4.0 - i * 0.65) * sc
+		for i = 1, 5 do
+			local r = (4.3 - i * 0.62) * sc
 			part({
 				Name = "FoliageTier_" .. tostring(i),
 				Shape = Enum.PartType.Ball,
-				Size = Vector3.new(r, r * 1.45, r),
-				Position = pos + Vector3.new(0, (4.2 + i * 2.5) * sc, 0),
-				Color = Color3.fromRGB(36 + i * 5, 92 + i * 7, 56 + i * 4),
-				Material = Enum.Material.Grass,
-				CanCollide = false,
+				Size = Vector3.new(r, r * 1.48, r),
+				Position = pos + Vector3.new(0, (3.8 + i * 2.3) * sc, 0),
+				Color = Color3.fromRGB(34 + i * 6, 88 + i * 8, 52 + i * 5),
+				Material = Enum.Material.LeafyGrass,
+				Decorative = true,
+				Tag = StreamingTags.Vegetation,
+				Parent = m,
+			})
+		end
+	elseif species == "maple" then
+		-- Warm golden-amber autumn maple (harmonizes with sunset sky!)
+		part({
+			Name = "Trunk",
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(8.2 * sc, 1.15 * sc, 1.15 * sc),
+			CFrame = CFrame.new(pos + Vector3.new(0, 4.1 * sc, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Color = Color3.fromRGB(86, 60, 44),
+			Material = Enum.Material.Wood,
+			Tag = StreamingTags.Vegetation,
+			Parent = m,
+		})
+		local autumn = {
+			{ off = Vector3.new(0, 9.8, 0), sz = 6.8, col = Color3.fromRGB(204, 118, 48) },
+			{ off = Vector3.new(2.6, 8.8, 1.4), sz = 5.2, col = Color3.fromRGB(224, 146, 56) },
+			{ off = Vector3.new(-2.4, 9.0, -1.5), sz = 5.0, col = Color3.fromRGB(186, 94, 42) },
+			{ off = Vector3.new(0.8, 11.6, -1.0), sz = 4.6, col = Color3.fromRGB(238, 168, 68) },
+			{ off = Vector3.new(-1.4, 8.6, 2.2), sz = 4.4, col = Color3.fromRGB(212, 128, 52) },
+		}
+		for i, cl in ipairs(autumn) do
+			part({
+				Name = "MapleCanopy_" .. tostring(i),
+				Shape = Enum.PartType.Ball,
+				Size = Vector3.new(cl.sz * sc, cl.sz * 0.8 * sc, cl.sz * sc),
+				Position = pos + cl.off * sc,
+				Color = cl.col,
+				Material = Enum.Material.LeafyGrass,
+				Decorative = true,
+				Tag = StreamingTags.Vegetation,
 				Parent = m,
 			})
 		end
 	else
-		-- Flowering ornamental courtyard tree (warm blossom accents)
+		-- Flowering ornamental courtyard tree (warm sunset blossom accents)
 		part({
 			Name = "Trunk",
 			Shape = Enum.PartType.Cylinder,
 			Size = Vector3.new(7.5 * sc, 1.0 * sc, 1.0 * sc),
 			CFrame = CFrame.new(pos + Vector3.new(0, 3.75 * sc, 0)) * CFrame.Angles(0, 0, math.rad(90)),
-			Color = Color3.fromRGB(98, 72, 54),
+			Color = Color3.fromRGB(96, 70, 52),
 			Material = Enum.Material.Wood,
+			Tag = StreamingTags.Vegetation,
 			Parent = m,
 		})
 		local blooms = {
-			{ off = Vector3.new(0, 8.6, 0), sz = 6.0, col = Color3.fromRGB(238, 174, 188) },
-			{ off = Vector3.new(2.2, 7.8, 1.2), sz = 4.6, col = Color3.fromRGB(246, 198, 206) },
-			{ off = Vector3.new(-2.1, 8.0, -1.4), sz = 4.5, col = Color3.fromRGB(224, 156, 174) },
-			{ off = Vector3.new(0.4, 10.0, -0.8), sz = 4.0, col = Color3.fromRGB(252, 214, 220) },
+			{ off = Vector3.new(0, 8.8, 0), sz = 6.4, col = Color3.fromRGB(238, 174, 188) },
+			{ off = Vector3.new(2.4, 7.9, 1.3), sz = 4.9, col = Color3.fromRGB(246, 198, 206) },
+			{ off = Vector3.new(-2.3, 8.1, -1.5), sz = 4.8, col = Color3.fromRGB(224, 156, 174) },
+			{ off = Vector3.new(0.5, 10.4, -0.8), sz = 4.4, col = Color3.fromRGB(252, 214, 220) },
+			{ off = Vector3.new(-1.2, 7.6, 2.0), sz = 4.2, col = Color3.fromRGB(232, 166, 182) },
 		}
 		for i, bl in ipairs(blooms) do
 			part({
@@ -160,43 +242,93 @@ function DistrictPlazaAndRoadsBuilder.BuildTree(parent: Instance, pos: Vector3, 
 				Position = pos + bl.off * sc,
 				Color = bl.col,
 				Material = Enum.Material.LeafyGrass,
-				CanCollide = false,
+				Decorative = true,
+				Tag = StreamingTags.Vegetation,
 				Parent = m,
 			})
 		end
 	end
 end
 
-local function buildPlanterBox(parent: Instance, pos: Vector3, sizeX: number, sizeZ: number, treeSpecies: string?)
-	-- Raised architectural stone planter with soil, hedge/flowers & optional tree
+local function buildPlanterBox(parent: Instance, pos: Vector3, sizeX: number, sizeZ: number, treeSpecies: string?, withFlowers: boolean?)
+	-- Raised architectural stone planter with stepped coping, clipped layered hedge & optional tree/flowers
 	part({
 		Name = "PlanterRim",
-		Size = Vector3.new(sizeX, 1.6, sizeZ),
-		Position = pos + Vector3.new(0, 0.8, 0),
-		Color = Color3.fromRGB(194, 188, 178),
+		Size = Vector3.new(sizeX, 1.5, sizeZ),
+		Position = pos + Vector3.new(0, 0.75, 0),
+		Color = Color3.fromRGB(186, 180, 172),
 		Material = Enum.Material.Concrete,
+		Tag = StreamingTags.Vegetation,
+		Parent = parent,
+	})
+	part({
+		Name = "PlanterCoping",
+		Size = Vector3.new(sizeX + 0.35, 0.28, sizeZ + 0.35),
+		Position = pos + Vector3.new(0, 1.56, 0),
+		Color = Color3.fromRGB(214, 208, 198),
+		Material = Enum.Material.Marble,
+		Decorative = true,
+		Tag = StreamingTags.Vegetation,
 		Parent = parent,
 	})
 	part({
 		Name = "PlanterSoil",
-		Size = Vector3.new(sizeX - 1.0, 0.35, sizeZ - 1.0),
-		Position = pos + Vector3.new(0, 1.55, 0),
-		Color = Color3.fromRGB(64, 52, 42),
+		Size = Vector3.new(sizeX - 1.0, 0.3, sizeZ - 1.0),
+		Position = pos + Vector3.new(0, 1.58, 0),
+		Color = Color3.fromRGB(62, 50, 40),
 		Material = Enum.Material.Ground,
+		Decorative = true,
+		Tag = StreamingTags.Vegetation,
 		Parent = parent,
 	})
-	-- Low manicured shrub border
+	-- Clipped two-tone manicured hedge mass (richer LeafyGrass texture)
 	part({
-		Name = "PlanterShrub",
-		Size = Vector3.new(sizeX - 1.4, 1.1, sizeZ - 1.4),
-		Position = pos + Vector3.new(0, 2.15, 0),
-		Color = Color3.fromRGB(54, 116, 66),
-		Material = Enum.Material.Grass,
-		CanCollide = false,
+		Name = "PlanterHedgeBase",
+		Size = Vector3.new(sizeX - 1.2, 1.35, sizeZ - 1.2),
+		Position = pos + Vector3.new(0, 2.3, 0),
+		Color = Color3.fromRGB(42, 98, 52),
+		Material = Enum.Material.LeafyGrass,
+		Decorative = true,
+		Tag = StreamingTags.Vegetation,
 		Parent = parent,
 	})
+	part({
+		Name = "PlanterHedgeCrown",
+		Size = Vector3.new(sizeX - 1.6, 0.55, sizeZ - 1.6),
+		Position = pos + Vector3.new(0, 3.05, 0),
+		Color = Color3.fromRGB(62, 128, 68),
+		Material = Enum.Material.LeafyGrass,
+		Decorative = true,
+		CastShadow = false,
+		Tag = StreamingTags.Vegetation,
+		Parent = parent,
+	})
+	if withFlowers then
+		local flowerColors = {
+			Color3.fromRGB(246, 196, 72),
+			Color3.fromRGB(238, 118, 138),
+			Color3.fromRGB(168, 132, 238),
+			Color3.fromRGB(248, 244, 232),
+		}
+		local count = math.max(2, math.floor(sizeX / 2.6))
+		for i = 1, count do
+			local frac = (i / (count + 1)) - 0.5
+			part({
+				Name = "FlowerCluster_" .. tostring(i),
+				Shape = Enum.PartType.Ball,
+				Size = Vector3.new(1.15, 0.65, 1.15),
+				Position = pos + Vector3.new(frac * (sizeX - 2.2), 3.32, (if i % 2 == 0 then 0.55 else -0.55)),
+				Color = flowerColors[(i % #flowerColors) + 1],
+				Material = Enum.Material.LeafyGrass,
+				Decorative = true,
+				CastShadow = false,
+				Tag = StreamingTags.Vegetation,
+				Parent = parent,
+			})
+		end
+	end
 	if treeSpecies then
-		DistrictPlazaAndRoadsBuilder.BuildTree(parent, pos + Vector3.new(0, 1.5, 0), treeSpecies, 0.95)
+		DistrictPlazaAndRoadsBuilder.BuildTree(parent, pos + Vector3.new(0, 1.6, 0), treeSpecies, 0.95)
 	end
 end
 
@@ -797,87 +929,327 @@ local function buildCentralCivicPlaza(parent: Instance)
 			CollectionService:AddTag(inset, DistrictAtmosphereBuilder.TAG_NIGHT_LIGHT)
 		end
 	end
-	-- Manicured foreground clipped hedge backing the Target PLAZA/HERO foreground bench trio!
-	buildPlanterBox(plaza, Vector3.new(-26.2, 0, 21.6), 12.5, 4.2, nil)
+	-- Manicured foreground clipped hedge with flowers backing the Target PLAZA/HERO foreground bench trio!
+	buildPlanterBox(plaza, Vector3.new(-26.2, 0, 21.6), 12.5, 4.2, nil, true)
 
-	-- 1. TIERED ARCHITECTURAL FOUNTAIN (West-Center of Plaza: X = -22, Z = 0)
-	local fPos = Vector3.new(-22, 0, 0)
+	-- 1. SHOWPIECE 2-TIER ELECTRIC-BLUE & WHITE FOUNTAIN + RADIAL CIRCULAR PLAZA (X = -22, Z = 0)
+	local fc = PlazaLandscapeConfig.FountainCenter
+	local fPos = Vector3.new(fc[1], fc[2], fc[3])
+	local fountainModel = Instance.new("Model")
+	fountainModel.Name = "AveronShowpieceFountain"
+	fountainModel.Parent = plaza
+
+	-- Glossy wet dark-granite circular apron reflecting the blue & white fountain lights
+	part({
+		Name = "FountainWetReflectiveApron",
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(0.08, 25.5, 25.5),
+		CFrame = CFrame.new(fPos + Vector3.new(0, 0.08, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = Color3.fromRGB(48, 56, 70),
+		Material = Enum.Material.Glass,
+		Transparency = 0.42,
+		Reflectance = 0.88,
+		Decorative = true,
+		CastShadow = false,
+		Tag = StreamingTags.HeroLandmark,
+		Parent = fountainModel,
+	})
+	-- Circular radial paving border ring & 4 radiating stone walkways
+	part({
+		Name = "PlazaRadialStoneRing",
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(0.14, 29.0, 29.0),
+		CFrame = CFrame.new(fPos + Vector3.new(0, 0.04, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = Color3.fromRGB(168, 164, 156),
+		Material = Enum.Material.Concrete,
+		Decorative = true,
+		CastShadow = false,
+		Tag = StreamingTags.HeroLandmark,
+		Parent = fountainModel,
+	})
+	for _, rad in ipairs({
+		{ size = Vector3.new(54, 0.08, 5.2), pos = Vector3.new(4, 0.075, 0) },
+		{ size = Vector3.new(5.2, 0.08, 44), pos = Vector3.new(-22, 0.075, 0) },
+	}) do
+		part({
+			Name = "PlazaRadiatingWalkway",
+			Size = rad.size,
+			Position = rad.pos,
+			Color = Color3.fromRGB(224, 218, 208),
+			Material = Enum.Material.Concrete,
+			Decorative = true,
+			CastShadow = false,
+			Tag = StreamingTags.HeroLandmark,
+			Parent = fountainModel,
+		})
+	end
+
+	-- Stepped stone seating ring (Tier 0)
+	part({
+		Name = "FountainSteppedRing",
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(0.9, 21.0, 21.0),
+		CFrame = CFrame.new(fPos + Vector3.new(0, 0.45, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = Color3.fromRGB(192, 186, 178),
+		Material = Enum.Material.Marble,
+		Tag = StreamingTags.HeroLandmark,
+		Parent = fountainModel,
+	})
+	-- Lower Basin Stone Rim (Tier 1)
 	part({
 		Name = "FountainOuterRim",
 		Shape = Enum.PartType.Cylinder,
-		Size = Vector3.new(1.8, 15, 15),
-		CFrame = CFrame.new(fPos + Vector3.new(0, 0.9, 0)) * CFrame.Angles(0, 0, math.rad(90)),
-		Color = Color3.fromRGB(204, 198, 188),
+		Size = Vector3.new(2.0, 17.6, 17.6),
+		CFrame = CFrame.new(fPos + Vector3.new(0, 1.0, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = Color3.fromRGB(214, 208, 200),
 		Material = Enum.Material.Marble,
-		Parent = plaza,
+		Tag = StreamingTags.HeroLandmark,
+		Parent = fountainModel,
 	})
 	local water = part({
 		Name = "FountainWaterBasin",
 		Shape = Enum.PartType.Cylinder,
-		Size = Vector3.new(1.4, 13.2, 13.2),
-		CFrame = CFrame.new(fPos + Vector3.new(0, 1.0, 0)) * CFrame.Angles(0, 0, math.rad(90)),
-		Color = Color3.fromRGB(56, 178, 214),
+		Size = Vector3.new(1.5, 15.6, 15.6),
+		CFrame = CFrame.new(fPos + Vector3.new(0, 1.15, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = Color3.fromRGB(28, 168, 245),
 		Material = Enum.Material.Glass,
-		Transparency = 0.22,
-		Reflectance = 0.5,
-		CanCollide = false,
-		Parent = plaza,
+		Transparency = 0.18,
+		Reflectance = 0.65,
+		Decorative = true,
+		Tag = StreamingTags.HeroLandmark,
+		Parent = fountainModel,
 	})
+	-- Electric-blue & white underwater neon uplight rings (matches target fountain glow!)
+	local blueRing = part({
+		Name = "FountainElectricBlueRing",
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(0.28, 14.2, 14.2),
+		CFrame = CFrame.new(fPos + Vector3.new(0, 1.78, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = Color3.fromRGB(36, 188, 255),
+		Material = Enum.Material.Neon,
+		Transparency = 0.25,
+		Decorative = true,
+		CastShadow = false,
+		Tag = StreamingTags.HeroLandmark,
+		Parent = fountainModel,
+	})
+	CollectionService:AddTag(blueRing, DistrictAtmosphereBuilder.TAG_NIGHT_LIGHT)
+
+	-- Upper Pedestal & Tier-2 Bowl
 	part({
 		Name = "FountainCenterColumn",
 		Shape = Enum.PartType.Cylinder,
-		Size = Vector3.new(5.6, 3.2, 3.2),
-		CFrame = CFrame.new(fPos + Vector3.new(0, 2.8, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+		Size = Vector3.new(5.8, 3.4, 3.4),
+		CFrame = CFrame.new(fPos + Vector3.new(0, 2.9, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = Color3.fromRGB(220, 214, 206),
+		Material = Enum.Material.Marble,
+		Tag = StreamingTags.HeroLandmark,
+		Parent = fountainModel,
+	})
+	part({
+		Name = "FountainUpperBowl",
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(1.1, 7.6, 7.6),
+		CFrame = CFrame.new(fPos + Vector3.new(0, 4.3, 0)) * CFrame.Angles(0, 0, math.rad(90)),
 		Color = Color3.fromRGB(216, 210, 202),
 		Material = Enum.Material.Marble,
-		Parent = plaza,
+		Tag = StreamingTags.HeroLandmark,
+		Parent = fountainModel,
+	})
+	part({
+		Name = "FountainUpperWaterGlow",
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(0.35, 6.4, 6.4),
+		CFrame = CFrame.new(fPos + Vector3.new(0, 4.78, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = Color3.fromRGB(168, 232, 255),
+		Material = Enum.Material.Neon,
+		Transparency = 0.2,
+		Decorative = true,
+		CastShadow = false,
+		Tag = StreamingTags.HeroLandmark,
+		Parent = fountainModel,
 	})
 	local nozzle = part({
 		Name = "FountainNozzle",
-		Size = Vector3.new(1, 0.5, 1),
-		Position = fPos + Vector3.new(0, 5.8, 0),
+		Size = Vector3.new(1.2, 0.7, 1.2),
+		Position = fPos + Vector3.new(0, 6.1, 0),
 		Color = Color3.fromRGB(205, 168, 78),
 		Material = Enum.Material.Metal,
-		CanCollide = false,
-		Parent = plaza,
+		Decorative = true,
+		Tag = StreamingTags.HeroLandmark,
+		Parent = fountainModel,
 	})
-	-- Animated water spray jets
-	local spray = Instance.new("ParticleEmitter")
-	spray.Name = "FountainWaterSpray"
-	spray.Color = ColorSequence.new(Color3.fromRGB(224, 246, 255))
-	spray.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 0.9) })
-	spray.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(1, 1) })
-	spray.Lifetime = NumberRange.new(1.1, 1.6)
-	spray.Rate = 28
-	spray.Speed = NumberRange.new(9, 13)
-	spray.SpreadAngle = Vector2.new(26, 26)
-	spray.Acceleration = Vector3.new(0, -18, 0)
-	spray.Parent = nozzle
 
-	local fLight = Instance.new("PointLight")
-	fLight.Color = Color3.fromRGB(120, 224, 245)
-	fLight.Brightness = 1.8
-	fLight.Range = 22
-	fLight.Parent = water
-	CollectionService:AddTag(fLight, DistrictAtmosphereBuilder.TAG_NIGHT_LIGHT)
+	-- Tall Central White-Blue Water Jet ("Core" tier — active on High, Med, and Low)
+	local qHigh = PlazaLandscapeConfig.FountainQuality.High
+	local coreJet = Instance.new("ParticleEmitter")
+	coreJet.Name = "FountainCoreTallJet"
+	coreJet.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(160, 234, 255)),
+		ColorSequenceKeypoint.new(0.45, Color3.fromRGB(238, 250, 255)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(56, 189, 248)),
+	})
+	coreJet.LightEmission = 0.75
+	coreJet.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.45), NumberSequenceKeypoint.new(1, 1.35) })
+	coreJet.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.15), NumberSequenceKeypoint.new(1, 1) })
+	coreJet.Lifetime = NumberRange.new(1.3, 1.8)
+	coreJet.Rate = qHigh.CoreRate
+	coreJet.Speed = NumberRange.new(18, 23)
+	coreJet.SpreadAngle = Vector2.new(10, 10)
+	coreJet.Acceleration = Vector3.new(0, -24, 0)
+	coreJet:SetAttribute("Tier", "Core")
+	coreJet.Parent = nozzle
+	CollectionService:AddTag(coreJet, DistrictPlazaAndRoadsBuilder.TAG_FOUNTAIN_EMITTER)
+
+	-- 8 Radial Arcing Water Jets around the basin (4 "Ring4" + 4 "Ring8" for High/Med/Low quality scaling!)
+	for i = 1, 8 do
+		local angle = (i - 1) * (math.pi / 4)
+		local r = 5.8
+		local jPos = fPos + Vector3.new(math.cos(angle) * r, 2.0, math.sin(angle) * r)
+		local jPart = part({
+			Name = "FountainRingNozzle_" .. tostring(i),
+			Size = Vector3.new(0.45, 0.45, 0.45),
+			CFrame = CFrame.lookAt(jPos, fPos + Vector3.new(0, 14, 0)),
+			Color = Color3.fromRGB(190, 158, 76),
+			Material = Enum.Material.Metal,
+			Decorative = true,
+			CastShadow = false,
+			Tag = StreamingTags.HeroLandmark,
+			Parent = fountainModel,
+		})
+		local tier = if i % 2 == 1 then "Ring4" else "Ring8"
+		local ringJet = Instance.new("ParticleEmitter")
+		ringJet.Name = "FountainRingJet_" .. tostring(i)
+		ringJet.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(56, 189, 248)),
+			ColorSequenceKeypoint.new(0.6, Color3.fromRGB(210, 244, 255)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(36, 160, 245)),
+		})
+		ringJet.LightEmission = 0.65
+		ringJet.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.28), NumberSequenceKeypoint.new(1, 0.85) })
+		ringJet.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 1) })
+		ringJet.Lifetime = NumberRange.new(1.0, 1.45)
+		ringJet.Rate = if tier == "Ring4" then qHigh.Ring4Rate else qHigh.Ring8Rate
+		ringJet.Speed = NumberRange.new(13, 16)
+		ringJet.SpreadAngle = Vector2.new(8, 8)
+		ringJet.Acceleration = Vector3.new(0, -20, 0)
+		ringJet.EmissionDirection = Enum.NormalId.Front
+		ringJet:SetAttribute("Tier", tier)
+		ringJet.Parent = jPart
+		CollectionService:AddTag(ringJet, DistrictPlazaAndRoadsBuilder.TAG_FOUNTAIN_EMITTER)
+	end
+
+	-- Soft Glowing Base Mist ("Mist" tier — disabled on Low quality)
+	local mist = Instance.new("ParticleEmitter")
+	mist.Name = "FountainBaseMist"
+	mist.Color = ColorSequence.new(Color3.fromRGB(168, 228, 255))
+	mist.LightEmission = 0.5
+	mist.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 2.0), NumberSequenceKeypoint.new(1, 4.6) })
+	mist.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.72), NumberSequenceKeypoint.new(1, 1) })
+	mist.Lifetime = NumberRange.new(1.5, 2.4)
+	mist.Rate = qHigh.MistRate
+	mist.Speed = NumberRange.new(1.5, 3.0)
+	mist.SpreadAngle = Vector2.new(65, 65)
+	mist:SetAttribute("Tier", "Mist")
+	mist.Parent = water
+	CollectionService:AddTag(mist, DistrictPlazaAndRoadsBuilder.TAG_FOUNTAIN_EMITTER)
+
+	-- Underwater Blue & White PointLights (budgeted: 2 total)
+	local blueLight = Instance.new("PointLight")
+	blueLight.Color = Color3.fromRGB(36, 178, 255)
+	blueLight.Brightness = 2.6
+	blueLight.Range = 34
+	blueLight.Shadows = false
+	blueLight.Parent = water
+	CollectionService:AddTag(blueLight, DistrictAtmosphereBuilder.TAG_NIGHT_LIGHT)
+
+	local whiteLight = Instance.new("PointLight")
+	whiteLight.Color = Color3.fromRGB(228, 246, 255)
+	whiteLight.Brightness = 1.6
+	whiteLight.Range = 24
+	whiteLight.Shadows = false
+	whiteLight.Parent = nozzle
+	CollectionService:AddTag(whiteLight, DistrictAtmosphereBuilder.TAG_NIGHT_LIGHT)
+
+	-- Soft spatial fountain water sound with natural distance rolloff
+	local waterSfx = Instance.new("Sound")
+	waterSfx.Name = "FountainWaterAmbience"
+	waterSfx.SoundId = "rbxassetid://9112854440"
+	waterSfx.Volume = 0.32
+	waterSfx.Looped = true
+	waterSfx.RollOffMinDistance = 10
+	waterSfx.RollOffMaxDistance = 68
+	waterSfx.Parent = water
+	if RunService:IsRunning() then
+		pcall(function()
+			waterSfx:Play()
+		end)
+	end
+
+	-- 4 Glowing Wooden Benches facing directly inward toward the fountain!
+	for _, bSpec in ipairs(PlazaLandscapeConfig.FountainFacingBenches) do
+		buildGlowingWoodenBench(
+			plaza,
+			Vector3.new(bSpec.Position[1], bSpec.Position[2], bSpec.Position[3]),
+			bSpec.YawDeg,
+			false
+		)
+	end
+
+	-- Textured LeafyGrass pocket lawns & clipped hedge dividers (eliminates blank tile fields!)
+	for _, lawn in ipairs({
+		{ pos = Vector3.new(4, 0, -18), sx = 12, sz = 7 },
+		{ pos = Vector3.new(4, 0, 18), sx = 12, sz = 7 },
+	}) do
+		part({
+			Name = "PlazaPocketLawn",
+			Size = Vector3.new(lawn.sx, 0.22, lawn.sz),
+			Position = lawn.pos + Vector3.new(0, 0.11, 0),
+			Color = Color3.fromRGB(62, 124, 68),
+			Material = Enum.Material.LeafyGrass,
+			Decorative = true,
+			Tag = StreamingTags.Vegetation,
+			Parent = plaza,
+		})
+		buildPlanterBox(plaza, lawn.pos + Vector3.new(0, 0, if lawn.pos.Z < 0 then -3.5 else 3.5), lawn.sx, 2.6, nil, true)
+	end
 
 	-- 2. CITY MUSIC FESTIVAL & CIVIC EVENT STAGE (North-East Plaza: X = 22, Z = -14)
+	-- Permanent timber terrace deck + dynamic show/hide FestivalStageOverlay tied to EventService ("city_festival")!
 	local sPos = Vector3.new(22, 0, -14)
 	part({
 		Name = "FestivalStageDeck",
-		Size = Vector3.new(18, 1.8, 12),
-		Position = sPos + Vector3.new(0, 0.9, 0),
+		Size = Vector3.new(18, 1.4, 12),
+		Position = sPos + Vector3.new(0, 0.7, 0),
 		Color = Color3.fromRGB(132, 88, 56),
 		Material = Enum.Material.WoodPlanks,
+		Tag = StreamingTags.HeroLandmark,
 		Parent = plaza,
 	})
+	-- Stepped seating edge along the front of the event terrace
+	part({
+		Name = "EventTerraceStep",
+		Size = Vector3.new(18, 0.65, 2.2),
+		Position = sPos + Vector3.new(0, 0.325, 7.0),
+		Color = Color3.fromRGB(196, 190, 182),
+		Material = Enum.Material.Concrete,
+		Tag = StreamingTags.HeroLandmark,
+		Parent = plaza,
+	})
+
+	local stageOverlay = Instance.new("Model")
+	stageOverlay.Name = "FestivalStageOverlay"
+	stageOverlay.Parent = plaza
+	CollectionService:AddTag(stageOverlay, DistrictPlazaAndRoadsBuilder.TAG_FESTIVAL_STAGE)
+
 	part({
 		Name = "FestivalStageCanopy",
 		Size = Vector3.new(19, 0.7, 13),
 		Position = sPos + Vector3.new(0, 11.2, 0),
 		Color = Color3.fromRGB(24, 34, 54),
 		Material = Enum.Material.Metal,
-		Parent = plaza,
+		Tag = StreamingTags.HeroLandmark,
+		Parent = stageOverlay,
 	})
 	local stageBanner = part({
 		Name = "FestivalStageBackdrop",
@@ -885,15 +1257,17 @@ local function buildCentralCivicPlaza(parent: Instance)
 		Position = sPos + Vector3.new(0, 5.8, -5.6),
 		Color = Color3.fromRGB(18, 28, 48),
 		Material = Enum.Material.SmoothPlastic,
-		Parent = plaza,
+		Tag = StreamingTags.HeroLandmark,
+		Parent = stageOverlay,
 	})
 	local sgui = Instance.new("SurfaceGui")
 	sgui.Face = Enum.NormalId.Front
+	sgui.LightInfluence = 0.2
 	sgui.Parent = stageBanner
 	local slbl = Instance.new("TextLabel")
 	slbl.Size = UDim2.fromScale(1, 1)
 	slbl.BackgroundTransparency = 1
-	slbl.Text = "AVERON CIVIC STAGE\nLIVE EVENTS & FESTIVALS"
+	slbl.Text = "AVERON CIVIC STAGE\nCITY MUSIC FESTIVAL"
 	slbl.TextColor3 = Color3.fromRGB(245, 185, 66)
 	slbl.Font = Enum.Font.GothamBold
 	slbl.TextScaled = true
@@ -907,7 +1281,8 @@ local function buildCentralCivicPlaza(parent: Instance)
 				Position = sPos + Vector3.new(xOff, 6.0, zOff),
 				Color = Color3.fromRGB(62, 70, 82),
 				Material = Enum.Material.Metal,
-				Parent = plaza,
+				Tag = StreamingTags.HeroLandmark,
+				Parent = stageOverlay,
 			})
 		end
 	end
@@ -1270,8 +1645,8 @@ local function buildStreetFurnitureFolder(parent: Instance): number
 
 	local placedCount = 0
 
-	-- 1. Evenly spaced modern streetlamps & avenue tree planters along LampSplines
-	local speciesCycle = { "oak", "cypress", "flowering" }
+	-- 1. Evenly spaced modern streetlamps & avenue tree planters along LampSplines (4 uplit tree species)
+	local speciesCycle = PlazaLandscapeConfig.TreeSpecies
 	for _, spline in ipairs(StreetFurnitureConfig.LampSplines) do
 		local pts = StreetFurnitureConfig.SampleSpline(spline)
 		for idx, pt in ipairs(pts) do
@@ -1287,7 +1662,8 @@ local function buildStreetFurnitureFolder(parent: Instance): number
 					Vector3.new(tx, 0, pt[3] + (if pt[3] < 0 then -2.4 else 2.4)),
 					5.5,
 					5.5,
-					speciesCycle[(idx % 3) + 1]
+					speciesCycle[(idx % #speciesCycle) + 1],
+					idx % 2 == 0
 				)
 				placedCount += 1
 			end
@@ -1337,6 +1713,20 @@ local function buildStreetFurnitureFolder(parent: Instance): number
 	end
 
 	return placedCount
+end
+
+-- Show or hide the City Music Festival stage overlay cleanly without breaking EventService logic
+function DistrictPlazaAndRoadsBuilder.SetFestivalStageVisible(isActive: boolean)
+	for _, stageModel in ipairs(CollectionService:GetTagged(DistrictPlazaAndRoadsBuilder.TAG_FESTIVAL_STAGE)) do
+		for _, desc in ipairs(stageModel:GetDescendants()) do
+			if desc:IsA("BasePart") then
+				desc.Transparency = if isActive then 0 else 1
+				desc.CanCollide = isActive
+			elseif desc:IsA("SurfaceGui") then
+				desc.Enabled = isActive
+			end
+		end
+	end
 end
 
 -- Editor-time Studio placement entry point (called by tools/PlaceStreetFurniture.studio.luau)
