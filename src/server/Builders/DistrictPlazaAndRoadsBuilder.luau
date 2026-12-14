@@ -14,8 +14,12 @@
 ]]
 
 local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local DistrictAtmosphereBuilder = require(script.Parent.DistrictAtmosphereBuilder)
+local StreetFurnitureConfig = require(ReplicatedStorage.Shared.Config.StreetFurnitureConfig)
+local StreamingTags = require(ReplicatedStorage.Shared.Config.StreamingTags)
 
 local DistrictPlazaAndRoadsBuilder = {}
 
@@ -30,6 +34,9 @@ local function part(props: {
 	Transparency: number?,
 	Reflectance: number?,
 	CanCollide: boolean?,
+	Decorative: boolean?,
+	CastShadow: boolean?,
+	Tag: string?,
 	Parent: Instance,
 }): Part
 	local p = Instance.new("Part")
@@ -47,11 +54,23 @@ local function part(props: {
 	p.Material = props.Material or Enum.Material.SmoothPlastic
 	p.Transparency = props.Transparency or 0
 	p.Reflectance = props.Reflectance or 0
-	p.CanCollide = if props.CanCollide == nil then true else props.CanCollide
+	if props.Decorative then
+		p.CanCollide = false
+		p.CanTouch = false
+		p.CanQuery = false
+	else
+		p.CanCollide = if props.CanCollide == nil then true else props.CanCollide
+	end
+	if props.CastShadow ~= nil then
+		p.CastShadow = props.CastShadow
+	end
 	p.Anchored = true
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
 	p.Parent = props.Parent
+	if props.Tag then
+		CollectionService:AddTag(p, props.Tag)
+	end
 	return p
 end
 
@@ -274,67 +293,441 @@ local function buildTrafficLight(parent: Instance, pos: Vector3, facingSignX: nu
 	end
 end
 
-local function buildBusShelter(parent: Instance, pos: Vector3, faceZ: number)
+local function buildGlowingBollard(parent: Instance, pos: Vector3, heroLight: boolean?)
+	local m = Instance.new("Model")
+	m.Name = "GlowingBollard"
+	m.Parent = parent
+
+	part({
+		Name = "BollardShaft",
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(2.7, 0.95, 0.95),
+		CFrame = CFrame.new(pos + Vector3.new(0, 1.35, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = Color3.fromRGB(34, 40, 50),
+		Material = Enum.Material.Metal,
+		Reflectance = 0.25,
+		Decorative = true,
+		Tag = StreamingTags.StreetFurniture,
+		Parent = m,
+	})
+	local band = part({
+		Name = "BollardGlowBand",
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(0.45, 0.92, 0.92),
+		CFrame = CFrame.new(pos + Vector3.new(0, 2.85, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = Color3.fromRGB(255, 206, 128),
+		Material = Enum.Material.Neon,
+		Decorative = true,
+		CastShadow = false,
+		Tag = StreamingTags.StreetFurniture,
+		Parent = m,
+	})
+	CollectionService:AddTag(band, DistrictAtmosphereBuilder.TAG_NIGHT_LIGHT)
+	part({
+		Name = "BollardCap",
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(0.22, 1.0, 1.0),
+		CFrame = CFrame.new(pos + Vector3.new(0, 3.16, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = Color3.fromRGB(48, 54, 66),
+		Material = Enum.Material.Metal,
+		Decorative = true,
+		Tag = StreamingTags.StreetFurniture,
+		Parent = m,
+	})
+
+	if heroLight then
+		local pl = Instance.new("PointLight")
+		pl.Color = Color3.fromRGB(255, 198, 122)
+		pl.Brightness = 1.35
+		pl.Range = 14
+		pl.Shadows = false
+		pl.Enabled = true
+		pl.Parent = band
+		CollectionService:AddTag(pl, DistrictAtmosphereBuilder.TAG_NIGHT_LIGHT)
+	end
+end
+
+local function buildGlowingWoodenBench(parent: Instance, pos: Vector3, yawDeg: number, heroLight: boolean?)
+	local m = Instance.new("Model")
+	m.Name = "GlowingWoodenBench"
+	m.Parent = parent
+
+	local cf = CFrame.new(pos) * CFrame.Angles(0, math.rad(yawDeg), 0)
+	local timber = Color3.fromRGB(148, 92, 52)
+	local steel = Color3.fromRGB(36, 42, 52)
+
+	-- Architectural dark steel leg frames & base plinth
+	for _, xOff in ipairs({ -2.4, 2.4 }) do
+		part({
+			Name = "BenchLeg",
+			Size = Vector3.new(0.4, 1.55, 1.9),
+			CFrame = cf * CFrame.new(xOff, 0.78, 0),
+			Color = steel,
+			Material = Enum.Material.Metal,
+			Tag = StreamingTags.StreetFurniture,
+			Parent = m,
+		})
+	end
+	-- Recessed warm-amber under-glow LED strip (matches target foreground bench!)
+	local led = part({
+		Name = "BenchUnderGlowLED",
+		Size = Vector3.new(5.4, 0.16, 0.45),
+		CFrame = cf * CFrame.new(0, 1.32, 0.55),
+		Color = Color3.fromRGB(255, 196, 108),
+		Material = Enum.Material.Neon,
+		Decorative = true,
+		CastShadow = false,
+		Tag = StreamingTags.StreetFurniture,
+		Parent = m,
+	})
+	CollectionService:AddTag(led, DistrictAtmosphereBuilder.TAG_NIGHT_LIGHT)
+
+	if heroLight then
+		local pl = Instance.new("PointLight")
+		pl.Color = Color3.fromRGB(255, 190, 104)
+		pl.Brightness = 1.25
+		pl.Range = 12
+		pl.Shadows = false
+		pl.Enabled = true
+		pl.Parent = led
+		CollectionService:AddTag(pl, DistrictAtmosphereBuilder.TAG_NIGHT_LIGHT)
+	end
+
+	-- 3 slatted timber seat planks
+	for _, zOff in ipairs({ -0.58, 0, 0.58 }) do
+		part({
+			Name = "BenchSeatSlat",
+			Size = Vector3.new(6.2, 0.22, 0.48),
+			CFrame = cf * CFrame.new(0, 1.65, zOff),
+			Color = timber,
+			Material = Enum.Material.WoodPlanks,
+			Tag = StreamingTags.StreetFurniture,
+			Parent = m,
+		})
+	end
+	-- 2 angled slatted timber backrest planks
+	for idx, yOff in ipairs({ 2.35, 3.05 }) do
+		part({
+			Name = "BenchBackSlat_" .. tostring(idx),
+			Size = Vector3.new(6.2, 0.52, 0.2),
+			CFrame = cf * CFrame.new(0, yOff, -0.92 - (idx - 1) * 0.14) * CFrame.Angles(math.rad(-14), 0, 0),
+			Color = timber,
+			Material = Enum.Material.WoodPlanks,
+			Decorative = true,
+			Tag = StreamingTags.StreetFurniture,
+			Parent = m,
+		})
+	end
+end
+
+local function buildSlattedLitterBin(parent: Instance, pos: Vector3, yawDeg: number)
+	local m = Instance.new("Model")
+	m.Name = "SlattedLitterBin"
+	m.Parent = parent
+
+	local cf = CFrame.new(pos) * CFrame.Angles(0, math.rad(yawDeg), 0)
+	local metal = Color3.fromRGB(36, 42, 50)
+	-- Inner dark liner core
+	part({
+		Name = "BinCore",
+		Size = Vector3.new(1.55, 2.7, 1.55),
+		CFrame = cf * CFrame.new(0, 1.35, 0),
+		Color = Color3.fromRGB(20, 24, 30),
+		Material = Enum.Material.Metal,
+		Tag = StreamingTags.StreetFurniture,
+		Parent = m,
+	})
+	-- Top rim & base plinth
+	part({
+		Name = "BinTopRim",
+		Size = Vector3.new(1.85, 0.22, 1.85),
+		CFrame = cf * CFrame.new(0, 2.75, 0),
+		Color = Color3.fromRGB(54, 62, 74),
+		Material = Enum.Material.Metal,
+		Decorative = true,
+		Tag = StreamingTags.StreetFurniture,
+		Parent = m,
+	})
+	-- Architectural vertical slats on front & back faces
+	for _, xOff in ipairs({ -0.62, -0.21, 0.21, 0.62 }) do
+		for _, zOff in ipairs({ -0.82, 0.82 }) do
+			part({
+				Name = "BinSlat",
+				Size = Vector3.new(0.18, 2.45, 0.12),
+				CFrame = cf * CFrame.new(xOff, 1.4, zOff),
+				Color = metal,
+				Material = Enum.Material.Metal,
+				Decorative = true,
+				CastShadow = false,
+				Tag = StreamingTags.StreetFurniture,
+				Parent = m,
+			})
+		end
+	end
+end
+
+local function buildBusShelter(parent: Instance, pos: Vector3, yawDeg: number, heroLight: boolean?)
 	local m = Instance.new("Model")
 	m.Name = "BusStopShelter"
 	m.Parent = parent
 
+	local cf = CFrame.new(pos) * CFrame.Angles(0, math.rad(yawDeg), 0)
 	part({
 		Name = "ShelterRoof",
-		Size = Vector3.new(12, 0.45, 5.2),
-		Position = pos + Vector3.new(0, 8.6, 0),
-		Color = Color3.fromRGB(36, 44, 56),
+		Size = Vector3.new(12.5, 0.45, 5.2),
+		CFrame = cf * CFrame.new(0, 8.6, 0),
+		Color = Color3.fromRGB(30, 36, 46),
 		Material = Enum.Material.Metal,
+		Tag = StreamingTags.StreetFurniture,
 		Parent = m,
 	})
 	part({
 		Name = "ShelterBackGlass",
-		Size = Vector3.new(11.4, 7.8, 0.25),
-		Position = pos + Vector3.new(0, 4.4, -faceZ * 2.2),
+		Size = Vector3.new(11.6, 7.8, 0.25),
+		CFrame = cf * CFrame.new(0, 4.4, -2.2),
 		Color = Color3.fromRGB(185, 220, 240),
 		Material = Enum.Material.Glass,
-		Transparency = 0.45,
-		Reflectance = 0.25,
+		Transparency = 0.42,
+		Reflectance = 0.35,
+		Decorative = true,
+		Tag = StreamingTags.StreetFurniture,
 		Parent = m,
 	})
-	for _, xOff in ipairs({ -5.6, 5.6 }) do
+	for _, xOff in ipairs({ -5.8, 5.8 }) do
 		part({
 			Name = "ShelterPost",
 			Size = Vector3.new(0.45, 8.5, 0.45),
-			Position = pos + Vector3.new(xOff, 4.25, -faceZ * 2.2),
-			Color = Color3.fromRGB(48, 56, 68),
+			CFrame = cf * CFrame.new(xOff, 4.25, -2.2),
+			Color = Color3.fromRGB(44, 52, 64),
 			Material = Enum.Material.Metal,
+			Tag = StreamingTags.StreetFurniture,
 			Parent = m,
 		})
 	end
-	-- Wooden bench inside shelter
 	part({
 		Name = "ShelterBench",
-		Size = Vector3.new(7.5, 0.45, 1.8),
-		Position = pos + Vector3.new(0, 1.9, -faceZ * 1.0),
-		Color = Color3.fromRGB(152, 102, 62),
+		Size = Vector3.new(7.4, 0.4, 1.7),
+		CFrame = cf * CFrame.new(-0.8, 1.85, -1.0),
+		Color = Color3.fromRGB(152, 100, 58),
 		Material = Enum.Material.WoodPlanks,
+		Tag = StreamingTags.StreetFurniture,
 		Parent = m,
 	})
-	-- Illuminated route map panel
+	-- Lit Vertical Advert Panel (cycles fictional AVERON ads; pink-magenta glow matching target!)
 	local adBox = part({
-		Name = "BusRoutePanel",
-		Size = Vector3.new(0.4, 5.6, 3.6),
-		Position = pos + Vector3.new(5.6, 4.4, 0),
-		Color = Color3.fromRGB(24, 34, 52),
+		Name = "BusAdvertPanel",
+		Size = Vector3.new(0.45, 6.2, 3.8),
+		CFrame = cf * CFrame.new(5.8, 4.3, 0),
+		Color = Color3.fromRGB(22, 28, 42),
 		Material = Enum.Material.Metal,
+		Tag = StreamingTags.StreetFurniture,
+		Parent = m,
+	})
+
+	local labels: { { Frame: Frame, Brand: TextLabel, Headline: TextLabel } } = {}
+	for _, face in ipairs({ Enum.NormalId.Left, Enum.NormalId.Right }) do
+		local sgui = Instance.new("SurfaceGui")
+		sgui.Face = face
+		sgui.LightInfluence = 0.15
+		sgui.Brightness = 1.6
+		sgui.Parent = adBox
+
+		local bg = Instance.new("Frame")
+		bg.Size = UDim2.fromScale(1, 1)
+		bg.BorderSizePixel = 0
+		bg.BackgroundColor3 = Color3.fromRGB(34, 16, 48)
+		bg.Parent = sgui
+
+		local brandLbl = Instance.new("TextLabel")
+		brandLbl.Size = UDim2.fromScale(0.9, 0.35)
+		brandLbl.Position = UDim2.fromScale(0.05, 0.18)
+		brandLbl.BackgroundTransparency = 1
+		brandLbl.Font = Enum.Font.GothamBlack
+		brandLbl.TextScaled = true
+		brandLbl.TextColor3 = Color3.fromRGB(236, 72, 153)
+		brandLbl.Text = "AVERON MOTORS"
+		brandLbl.Parent = bg
+
+		local headLbl = Instance.new("TextLabel")
+		headLbl.Size = UDim2.fromScale(0.88, 0.32)
+		headLbl.Position = UDim2.fromScale(0.06, 0.55)
+		headLbl.BackgroundTransparency = 1
+		headLbl.Font = Enum.Font.GothamBold
+		headLbl.TextScaled = true
+		headLbl.TextColor3 = Color3.fromRGB(248, 250, 252)
+		headLbl.Text = "THE NEW GT-E COUPÉ"
+		headLbl.Parent = bg
+
+		table.insert(labels, { Frame = bg, Brand = brandLbl, Headline = headLbl })
+	end
+
+	if heroLight then
+		local pl = Instance.new("PointLight")
+		pl.Color = Color3.fromRGB(244, 132, 204)
+		pl.Brightness = 1.4
+		pl.Range = 16
+		pl.Shadows = false
+		pl.Enabled = true
+		pl.Parent = adBox
+		CollectionService:AddTag(pl, DistrictAtmosphereBuilder.TAG_NIGHT_LIGHT)
+	end
+
+	-- Animate fictional brand ads only during active gameplay (zero loop in Studio Edit mode!)
+	if RunService:IsRunning() then
+		task.spawn(function()
+			local adIdx = 1
+			local ads = StreetFurnitureConfig.BusStopAds
+			while adBox.Parent do
+				local ad = ads[adIdx]
+				for _, entry in ipairs(labels) do
+					entry.Frame.BackgroundColor3 = Color3.fromRGB(ad.Bg[1], ad.Bg[2], ad.Bg[3])
+					entry.Brand.TextColor3 = Color3.fromRGB(ad.Accent[1], ad.Accent[2], ad.Accent[3])
+					entry.Brand.Text = ad.Brand
+					entry.Headline.Text = ad.Headline
+				end
+				adIdx = (adIdx % #ads) + 1
+				task.wait(8)
+			end
+		end)
+	end
+end
+
+local function buildDigitalInfoKiosk(parent: Instance, pos: Vector3, yawDeg: number, labelText: string?)
+	local m = Instance.new("Model")
+	m.Name = "DigitalInfoKiosk"
+	m.Parent = parent
+
+	local cf = CFrame.new(pos) * CFrame.Angles(0, math.rad(yawDeg), 0)
+	local body = part({
+		Name = "KioskFrame",
+		Size = Vector3.new(2.8, 7.2, 0.75),
+		CFrame = cf * CFrame.new(0, 3.6, 0),
+		Color = Color3.fromRGB(22, 30, 44),
+		Material = Enum.Material.Metal,
+		Tag = StreamingTags.StreetFurniture,
+		Parent = m,
+	})
+	for _, face in ipairs({ Enum.NormalId.Front, Enum.NormalId.Back }) do
+		local sgui = Instance.new("SurfaceGui")
+		sgui.Face = face
+		sgui.LightInfluence = 0.15
+		sgui.Brightness = 1.5
+		sgui.Parent = body
+
+		local bg = Instance.new("Frame")
+		bg.Size = UDim2.fromScale(0.88, 0.76)
+		bg.Position = UDim2.fromScale(0.06, 0.10)
+		bg.BorderSizePixel = 0
+		bg.BackgroundColor3 = Color3.fromRGB(14, 48, 86)
+		bg.Parent = sgui
+
+		local lbl = Instance.new("TextLabel")
+		lbl.Size = UDim2.fromScale(0.9, 0.85)
+		lbl.Position = UDim2.fromScale(0.05, 0.08)
+		lbl.BackgroundTransparency = 1
+		lbl.Font = Enum.Font.GothamBold
+		lbl.TextScaled = true
+		lbl.TextColor3 = Color3.fromRGB(160, 228, 255)
+		lbl.Text = labelText or "AVERON CITY\nDIRECTORY"
+		lbl.Parent = bg
+	end
+end
+
+local function buildBikeRack(parent: Instance, pos: Vector3, yawDeg: number)
+	local m = Instance.new("Model")
+	m.Name = "BikeRack"
+	m.Parent = parent
+
+	local cf = CFrame.new(pos) * CFrame.Angles(0, math.rad(yawDeg), 0)
+	part({
+		Name = "RackBaseRail",
+		Size = Vector3.new(5.6, 0.16, 1.4),
+		CFrame = cf * CFrame.new(0, 0.08, 0),
+		Color = Color3.fromRGB(48, 56, 68),
+		Material = Enum.Material.Metal,
+		Decorative = true,
+		Tag = StreamingTags.StreetFurniture,
+		Parent = m,
+	})
+	for _, xOff in ipairs({ -2.0, 0, 2.0 }) do
+		part({
+			Name = "BikeLoop",
+			Size = Vector3.new(0.22, 2.1, 1.2),
+			CFrame = cf * CFrame.new(xOff, 1.1, 0),
+			Color = Color3.fromRGB(178, 186, 198),
+			Material = Enum.Material.Metal,
+			Decorative = true,
+			Tag = StreamingTags.StreetFurniture,
+			Parent = m,
+		})
+	end
+end
+
+local function buildFireHydrant(parent: Instance, pos: Vector3)
+	local m = Instance.new("Model")
+	m.Name = "FireHydrant"
+	m.Parent = parent
+
+	part({
+		Name = "HydrantBody",
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(2.1, 0.85, 0.85),
+		CFrame = CFrame.new(pos + Vector3.new(0, 1.05, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = Color3.fromRGB(196, 44, 48),
+		Material = Enum.Material.Metal,
+		Decorative = true,
+		Tag = StreamingTags.StreetFurniture,
+		Parent = m,
+	})
+	part({
+		Name = "HydrantBonnet",
+		Shape = Enum.PartType.Ball,
+		Size = Vector3.new(0.95, 0.7, 0.95),
+		Position = pos + Vector3.new(0, 2.15, 0),
+		Color = Color3.fromRGB(178, 38, 42),
+		Material = Enum.Material.Metal,
+		Decorative = true,
+		Tag = StreamingTags.StreetFurniture,
+		Parent = m,
+	})
+end
+
+local function buildRoadSign(parent: Instance, pos: Vector3, yawDeg: number, labelText: string?)
+	local m = Instance.new("Model")
+	m.Name = "RoadSign"
+	m.Parent = parent
+
+	local cf = CFrame.new(pos) * CFrame.Angles(0, math.rad(yawDeg), 0)
+	part({
+		Name = "SignPole",
+		Size = Vector3.new(0.24, 8.2, 0.24),
+		CFrame = cf * CFrame.new(0, 4.1, 0),
+		Color = Color3.fromRGB(132, 140, 152),
+		Material = Enum.Material.Metal,
+		Decorative = true,
+		Tag = StreamingTags.StreetFurniture,
+		Parent = m,
+	})
+	local board = part({
+		Name = "SignBoard",
+		Size = Vector3.new(2.6, 1.9, 0.16),
+		CFrame = cf * CFrame.new(0, 7.6, 0),
+		Color = Color3.fromRGB(26, 44, 72),
+		Material = Enum.Material.Metal,
+		Decorative = true,
+		Tag = StreamingTags.StreetFurniture,
 		Parent = m,
 	})
 	local sgui = Instance.new("SurfaceGui")
-	sgui.Face = Enum.NormalId.Left
-	sgui.Parent = adBox
+	sgui.Face = Enum.NormalId.Front
+	sgui.Parent = board
 	local lbl = Instance.new("TextLabel")
 	lbl.Size = UDim2.fromScale(1, 1)
-	lbl.BackgroundColor3 = Color3.fromRGB(16, 28, 48)
-	lbl.Text = "AVERON TRANSIT\nLINE 01\nCENTRAL PLAZA"
-	lbl.TextColor3 = Color3.fromRGB(245, 185, 66)
+	lbl.BackgroundTransparency = 1
 	lbl.Font = Enum.Font.GothamBold
 	lbl.TextScaled = true
+	lbl.TextColor3 = Color3.fromRGB(248, 250, 252)
+	lbl.Text = labelText or "AVERON\nDISTRICT"
 	lbl.Parent = sgui
 end
 
@@ -344,27 +737,68 @@ local function buildCentralCivicPlaza(parent: Instance)
 	plaza.Parent = parent
 
 	-- Purposeful central civic square flanking SpawnLocation (X = -38..38, Z = -26..26)
-	-- Warm patterned travertine plaza deck (replaces old empty flat blue pad!)
+	-- Large-format warm travertine stone deck with visible architectural tile joints
 	part({
 		Name = "CivicPlazaBase",
 		Size = Vector3.new(76, 0.55, 52),
 		Position = Vector3.new(0, -0.22, 0),
-		Color = Color3.fromRGB(218, 212, 202),
-		Material = Enum.Material.Cobblestone,
+		Color = Color3.fromRGB(214, 208, 198),
+		Material = Enum.Material.Slate,
 		Parent = plaza,
 	})
-	-- Decorative dark granite inset border rings
-	for _, zOff in ipairs({ -22, 22 }) do
+	-- Large-format stone tile mortar joint grid (12x12 stud paving pattern — breaks up flat slabs!)
+	for x = -30, 30, 12 do
 		part({
-			Name = "PlazaInlayStrip",
-			Size = Vector3.new(70, 0.08, 1.8),
-			Position = Vector3.new(0, 0.08, zOff),
-			Color = Color3.fromRGB(78, 86, 98),
-			Material = Enum.Material.Slate,
-			CanCollide = false,
+			Name = "PlazaTileJointX",
+			Size = Vector3.new(0.18, 0.04, 48),
+			Position = Vector3.new(x, 0.065, 0),
+			Color = Color3.fromRGB(118, 120, 126),
+			Material = Enum.Material.Concrete,
+			Decorative = true,
+			CastShadow = false,
 			Parent = plaza,
 		})
 	end
+	for z = -18, 18, 12 do
+		part({
+			Name = "PlazaTileJointZ",
+			Size = Vector3.new(72, 0.04, 0.18),
+			Position = Vector3.new(0, 0.065, z),
+			Color = Color3.fromRGB(118, 120, 126),
+			Material = Enum.Material.Concrete,
+			Decorative = true,
+			CastShadow = false,
+			Parent = plaza,
+		})
+	end
+	-- Contrasting dark granite border strips + warm inset edge LED markers
+	for _, zOff in ipairs({ -24.5, 24.5 }) do
+		part({
+			Name = "PlazaInlayStrip",
+			Size = Vector3.new(74, 0.08, 1.8),
+			Position = Vector3.new(0, 0.08, zOff),
+			Color = Color3.fromRGB(68, 76, 88),
+			Material = Enum.Material.Slate,
+			Decorative = true,
+			CastShadow = false,
+			Parent = plaza,
+		})
+		for x = -32, 32, 16 do
+			local inset = part({
+				Name = "PlazaInsetEdgeLED",
+				Size = Vector3.new(1.2, 0.06, 0.35),
+				Position = Vector3.new(x, 0.11, zOff),
+				Color = Color3.fromRGB(255, 210, 138),
+				Material = Enum.Material.Neon,
+				Decorative = true,
+				CastShadow = false,
+				Parent = plaza,
+			})
+			CollectionService:AddTag(inset, DistrictAtmosphereBuilder.TAG_NIGHT_LIGHT)
+		end
+	end
+	-- Manicured foreground clipped hedge backing the Target PLAZA/HERO foreground bench trio!
+	buildPlanterBox(plaza, Vector3.new(-26.2, 0, 21.6), 12.5, 4.2, nil)
 
 	-- 1. TIERED ARCHITECTURAL FOUNTAIN (West-Center of Plaza: X = -22, Z = 0)
 	local fPos = Vector3.new(-22, 0, 0)
@@ -553,8 +987,8 @@ local function buildCentralCivicPlaza(parent: Instance)
 		Parent = plaza,
 	})
 
-	-- 5. CORNER RAISED PLANTERS WITH LAYERED TREES & SEATING BENCHES
-	buildPlanterBox(plaza, Vector3.new(-32, 0, 17), 9, 9, "flowering")
+	-- 5. CORNER RAISED PLANTERS WITH LAYERED TREES (SW planter shifted clear of Hero Foreground Trio!)
+	buildPlanterBox(plaza, Vector3.new(-36, 0, 23.5), 7, 5, "flowering")
 	buildPlanterBox(plaza, Vector3.new(-32, 0, -17), 9, 9, "oak")
 	buildPlanterBox(plaza, Vector3.new(32, 0, -21), 8, 6, "cypress")
 	buildPlanterBox(plaza, Vector3.new(32, 0, 21), 8, 6, "flowering")
@@ -565,8 +999,38 @@ local function buildDetailedRoadNetwork(parent: Instance)
 	roads.Name = "AveronDetailedRoads"
 	roads.Parent = parent
 
-	-- Wet Reflective Asphalt Sheen Layer (catches orange-pink sunset sky, headlights & neon reflections!)
-	local wetSheen = part({
+	-- 1. Subtle Asphalt Wear Variation: tyre-wear tracks & weathered patches (breaks up flat black slab!)
+	for _, laneZ in ipairs(StreetFurnitureConfig.RoadLanesZ) do
+		for _, wheelOff in ipairs({ -2.1, 2.1 }) do
+			part({
+				Name = "TyreWearTrack",
+				Size = Vector3.new(430, 0.025, 1.45),
+				Position = Vector3.new(0, -0.09, laneZ + wheelOff),
+				Color = Color3.fromRGB(20, 23, 30),
+				Material = Enum.Material.Asphalt,
+				Transparency = 0.35,
+				Decorative = true,
+				CastShadow = false,
+				Parent = roads,
+			})
+		end
+	end
+	for i, patch in ipairs(StreetFurnitureConfig.AsphaltPatches) do
+		part({
+			Name = "AsphaltPatch_" .. tostring(i),
+			Size = Vector3.new(patch.SX, 0.025, patch.SZ),
+			Position = Vector3.new(patch.X, -0.088, patch.Z),
+			Color = Color3.fromRGB(patch.Tone, patch.Tone + 4, patch.Tone + 10),
+			Material = Enum.Material.Asphalt,
+			Transparency = 0.25,
+			Decorative = true,
+			CastShadow = false,
+			Parent = roads,
+		})
+	end
+
+	-- 2. Wet Reflective Asphalt Sheen Layer & Rain Puddles (Prompt 2 reflection pipeline)
+	part({
 		Name = "WetAsphaltReflectiveGlaze",
 		Size = Vector3.new(440, 0.04, 27.6),
 		Position = Vector3.new(0, -0.075, 0),
@@ -574,14 +1038,10 @@ local function buildDetailedRoadNetwork(parent: Instance)
 		Material = Enum.Material.Glass,
 		Transparency = 0.62,
 		Reflectance = 0.78,
-		CanCollide = false,
+		Decorative = true,
+		CastShadow = false,
 		Parent = roads,
 	})
-	wetSheen.CastShadow = false
-	wetSheen.CanQuery = false
-	wetSheen.CanTouch = false
-
-	-- Organic reflective rain puddles along foreground crosswalk, lanes, and curb gutters
 	local puddles = {
 		{ x = -54, z = 4.5, sx = 24, sz = 9.5 },
 		{ x = -38, z = -3.5, sx = 18, sz = 7.5 },
@@ -593,7 +1053,7 @@ local function buildDetailedRoadNetwork(parent: Instance)
 		{ x = 92, z = -4.0, sx = 28, sz = 9.0 },
 	}
 	for i, pd in ipairs(puddles) do
-		local puddle = part({
+		part({
 			Name = "RainPuddle_" .. tostring(i),
 			Size = Vector3.new(pd.sx, 0.03, pd.sz),
 			Position = Vector3.new(pd.x, -0.055, pd.z),
@@ -601,16 +1061,14 @@ local function buildDetailedRoadNetwork(parent: Instance)
 			Material = Enum.Material.Glass,
 			Transparency = 0.42,
 			Reflectance = 0.92,
-			CanCollide = false,
+			Decorative = true,
+			CastShadow = false,
 			Parent = roads,
 		})
-		puddle.CastShadow = false
-		puddle.CanQuery = false
-		puddle.CanTouch = false
 	end
 
 	-- Subtle wet specular sheen on Central Civic Plaza stone paving
-	local plazaSheen = part({
+	part({
 		Name = "PlazaWetStoneSheen",
 		Size = Vector3.new(74, 0.03, 50),
 		Position = Vector3.new(0, 0.075, 0),
@@ -618,53 +1076,158 @@ local function buildDetailedRoadNetwork(parent: Instance)
 		Material = Enum.Material.Glass,
 		Transparency = 0.78,
 		Reflectance = 0.55,
-		CanCollide = false,
+		Decorative = true,
+		CastShadow = false,
 		Parent = roads,
 	})
-	plazaSheen.CastShadow = false
-	plazaSheen.CanQuery = false
-	plazaSheen.CanTouch = false
 
-	-- Raised concrete kerbs & gutters along Starter Boulevard (Z = +/-14.4)
-	for _, zSide in ipairs({ -14.4, 14.4 }) do
+	-- 3. Solid White Outer Lane Lines, Concrete Gutter Strips, Raised Kerbs & Contrasting Sidewalk Borders
+	for _, zSign in ipairs({ -1, 1 }) do
+		-- Solid white outer edge line
+		part({
+			Name = "RoadSolidEdgeLine",
+			Size = Vector3.new(436, 0.05, 0.35),
+			Position = Vector3.new(0, -0.065, zSign * 12.6),
+			Color = Color3.fromRGB(236, 240, 244),
+			Material = Enum.Material.SmoothPlastic,
+			Decorative = true,
+			CastShadow = false,
+			Parent = roads,
+		})
+		-- Recessed darker concrete gutter strip
+		part({
+			Name = "RoadGutterStrip",
+			Size = Vector3.new(440, 0.06, 1.3),
+			Position = Vector3.new(0, -0.08, zSign * 13.45),
+			Color = Color3.fromRGB(82, 88, 98),
+			Material = Enum.Material.Concrete,
+			Decorative = true,
+			CastShadow = false,
+			Parent = roads,
+		})
+		-- Raised concrete kerb
 		part({
 			Name = "BoulevardKerb",
 			Size = Vector3.new(440, 0.55, 1.1),
-			Position = Vector3.new(0, 0.05, zSide),
+			Position = Vector3.new(0, 0.05, zSign * 14.4),
 			Color = Color3.fromRGB(184, 188, 194),
 			Material = Enum.Material.Concrete,
 			Parent = roads,
 		})
+		-- Contrasting dark granite sidewalk border strip along kerb
+		part({
+			Name = "SidewalkGraniteBorder",
+			Size = Vector3.new(440, 0.06, 1.2),
+			Position = Vector3.new(0, 0.075, zSign * 15.55),
+			Color = Color3.fromRGB(74, 82, 94),
+			Material = Enum.Material.Slate,
+			Decorative = true,
+			CastShadow = false,
+			Parent = roads,
+		})
+		-- Large-format sidewalk stone tile transverse joints every 14 studs (distinct from Plaza grid!)
+		for x = -196, 196, 14 do
+			if math.abs(x) > 38 then
+				part({
+					Name = "SidewalkStoneJoint",
+					Size = Vector3.new(0.16, 0.04, 8.2),
+					Position = Vector3.new(x, 0.065, zSign * 19.2),
+					Color = Color3.fromRGB(124, 126, 132),
+					Material = Enum.Material.Concrete,
+					Decorative = true,
+					CastShadow = false,
+					Parent = roads,
+				})
+			end
+		end
 	end
 
-	-- Zebra Crosswalks + Stop Bars + Yellow Tactile Paving at X = -44 and X = +44
-	for _, xCross in ipairs({ -44, 44, -124, 124 }) do
-		for zStripe = -11, 11, 3.2 do
+	-- 4. Crisp Zebra Crossings + Stop Lines + Direction Arrows + Yellow Tactile Paving
+	for _, xCross in ipairs(StreetFurnitureConfig.CrossingsX) do
+		for zStripe = -11.2, 11.2, 3.1 do
 			part({
 				Name = "ZebraStripe",
-				Size = Vector3.new(5.5, 0.07, 1.6),
-				Position = Vector3.new(xCross, -0.06, zStripe),
-				Color = Color3.fromRGB(244, 246, 248),
+				Size = Vector3.new(6.0, 0.07, 1.85),
+				Position = Vector3.new(xCross, -0.058, zStripe),
+				Color = Color3.fromRGB(246, 248, 250),
 				Material = Enum.Material.SmoothPlastic,
-				CanCollide = false,
+				Decorative = true,
+				CastShadow = false,
+				Parent = roads,
+			})
+		end
+		-- White stop lines before each crossing in both travel directions
+		part({
+			Name = "StopLineEastbound",
+			Size = Vector3.new(1.1, 0.06, 11.2),
+			Position = Vector3.new(xCross - 5.2, -0.062, 6.4),
+			Color = Color3.fromRGB(242, 244, 248),
+			Material = Enum.Material.SmoothPlastic,
+			Decorative = true,
+			CastShadow = false,
+			Parent = roads,
+		})
+		part({
+			Name = "StopLineWestbound",
+			Size = Vector3.new(1.1, 0.06, 11.2),
+			Position = Vector3.new(xCross + 5.2, -0.062, -6.4),
+			Color = Color3.fromRGB(242, 244, 248),
+			Material = Enum.Material.SmoothPlastic,
+			Decorative = true,
+			CastShadow = false,
+			Parent = roads,
+		})
+		-- Painted white lane direction arrows
+		for _, arrowSpec in ipairs({ { x = xCross - 14, z = 6.5, dir = 1 }, { x = xCross + 14, z = -6.5, dir = -1 } }) do
+			part({
+				Name = "LaneArrowShaft",
+				Size = Vector3.new(5.2, 0.05, 0.65),
+				Position = Vector3.new(arrowSpec.x, -0.062, arrowSpec.z),
+				Color = Color3.fromRGB(238, 242, 246),
+				Material = Enum.Material.SmoothPlastic,
+				Decorative = true,
+				CastShadow = false,
+				Parent = roads,
+			})
+			part({
+				Name = "LaneArrowHeadL",
+				Size = Vector3.new(2.2, 0.05, 0.55),
+				CFrame = CFrame.new(arrowSpec.x + arrowSpec.dir * 2.2, -0.062, arrowSpec.z - 0.65)
+					* CFrame.Angles(0, math.rad(arrowSpec.dir * -35), 0),
+				Color = Color3.fromRGB(238, 242, 246),
+				Material = Enum.Material.SmoothPlastic,
+				Decorative = true,
+				CastShadow = false,
+				Parent = roads,
+			})
+			part({
+				Name = "LaneArrowHeadR",
+				Size = Vector3.new(2.2, 0.05, 0.55),
+				CFrame = CFrame.new(arrowSpec.x + arrowSpec.dir * 2.2, -0.062, arrowSpec.z + 0.65)
+					* CFrame.Angles(0, math.rad(arrowSpec.dir * 35), 0),
+				Color = Color3.fromRGB(238, 242, 246),
+				Material = Enum.Material.SmoothPlastic,
+				Decorative = true,
+				CastShadow = false,
 				Parent = roads,
 			})
 		end
 		-- Yellow tactile paving bumps on both sidewalks at the crossing
-		for _, zSide in ipairs({ -15.8, 15.8 }) do
+		for _, zSide in ipairs({ -16.4, 16.4 }) do
 			part({
 				Name = "TactilePaving",
-				Size = Vector3.new(5.5, 0.1, 1.5),
+				Size = Vector3.new(6.0, 0.09, 1.5),
 				Position = Vector3.new(xCross, 0.09, zSide),
 				Color = Color3.fromRGB(235, 188, 44),
 				Material = Enum.Material.DiamondPlate,
-				CanCollide = false,
+				Decorative = true,
+				CastShadow = false,
 				Parent = roads,
 			})
 		end
 	end
 
-	-- Manholes & storm drain grates along gutters
+	-- 5. Manholes & Storm Drain Grates along gutters
 	for x = -140, 140, 48 do
 		part({
 			Name = "RoadManhole",
@@ -673,7 +1236,8 @@ local function buildDetailedRoadNetwork(parent: Instance)
 			CFrame = CFrame.new(x, -0.07, 7.5) * CFrame.Angles(0, 0, math.rad(90)),
 			Color = Color3.fromRGB(64, 68, 76),
 			Material = Enum.Material.Metal,
-			CanCollide = false,
+			Decorative = true,
+			CastShadow = false,
 			Parent = roads,
 		})
 		part({
@@ -682,81 +1246,111 @@ local function buildDetailedRoadNetwork(parent: Instance)
 			Position = Vector3.new(x + 12, -0.07, -13.2),
 			Color = Color3.fromRGB(54, 58, 66),
 			Material = Enum.Material.DiamondPlate,
-			CanCollide = false,
+			Decorative = true,
+			CastShadow = false,
 			Parent = roads,
 		})
 	end
 
-	-- Traffic lights at key boulevard intersections
+	-- 6. Traffic lights at key boulevard intersections
 	buildTrafficLight(roads, Vector3.new(-48, 0, -16), 1)
 	buildTrafficLight(roads, Vector3.new(48, 0, 16), -1)
+end
 
-	-- Glass Bus Stop Shelters on North & South sidewalks
-	buildBusShelter(roads, Vector3.new(-82, 0, -20.5), 1)
-	buildBusShelter(roads, Vector3.new(82, 0, 20.5), -1)
+-- Deterministic, config-driven street furniture placer (shared by Studio Edit tool & runtime fallback)
+local function buildStreetFurnitureFolder(parent: Instance): number
+	local existing = parent:FindFirstChild("AveronStreetFurniture")
+	if existing then
+		existing:Destroy()
+	end
 
-	-- Modern curved streetlamps, benches, EV chargers, bins & avenue trees along sidewalks
+	local folder = Instance.new("Folder")
+	folder.Name = "AveronStreetFurniture"
+	folder.Parent = parent
+
+	local placedCount = 0
+
+	-- 1. Evenly spaced modern streetlamps & avenue tree planters along LampSplines
 	local speciesCycle = { "oak", "cypress", "flowering" }
-	local idx = 0
-	for x = -150, 150, 38 do
-		if math.abs(x) > 36 then
-			idx += 1
-			for _, zSide in ipairs({ -20.5, 20.5 }) do
-				local armDir = if zSide < 0 then 1 else -1
-				buildModernStreetLamp(roads, Vector3.new(x, 0, zSide), armDir)
+	for _, spline in ipairs(StreetFurnitureConfig.LampSplines) do
+		local pts = StreetFurnitureConfig.SampleSpline(spline)
+		for idx, pt in ipairs(pts) do
+			local pos = Vector3.new(pt[1], pt[2], pt[3])
+			buildModernStreetLamp(folder, pos, spline.SideSign)
+			placedCount += 1
 
-				-- Avenue tree planter offset between lamps
-				if math.abs(x + 16) > 40 and math.abs(x + 16 - 56) > 12 then
-					buildPlanterBox(roads, Vector3.new(x + 16, 0, zSide + (if zSide < 0 then -2.5 else 2.5)), 5.5, 5.5, speciesCycle[(idx % 3) + 1])
-				end
-
-				-- Street bench + trash bin + EV charger alternating
-				if idx % 2 == 0 then
-					part({
-						Name = "StreetBench",
-						Size = Vector3.new(5.5, 0.45, 1.7),
-						Position = Vector3.new(x - 10, 1.7, zSide),
-						Color = Color3.fromRGB(146, 98, 60),
-						Material = Enum.Material.WoodPlanks,
-						Parent = roads,
-					})
-					part({
-						Name = "TrashBin",
-						Shape = Enum.PartType.Cylinder,
-						Size = Vector3.new(2.8, 1.4, 1.4),
-						CFrame = CFrame.new(x - 6, 1.4, zSide) * CFrame.Angles(0, 0, math.rad(90)),
-						Color = Color3.fromRGB(48, 56, 68),
-						Material = Enum.Material.Metal,
-						Parent = roads,
-					})
-				else
-					-- EV Charging Post
-					part({
-						Name = "EVChargerBody",
-						Size = Vector3.new(1.1, 4.4, 0.8),
-						Position = Vector3.new(x - 8, 2.2, zSide),
-						Color = Color3.fromRGB(236, 240, 244),
-						Material = Enum.Material.SmoothPlastic,
-						Parent = roads,
-					})
-					part({
-						Name = "EVChargerStatus",
-						Size = Vector3.new(0.7, 0.35, 0.85),
-						Position = Vector3.new(x - 8, 3.8, zSide),
-						Color = Color3.fromRGB(16, 185, 129),
-						Material = Enum.Material.Neon,
-						CanCollide = false,
-						Parent = roads,
-					})
-				end
+			-- Avenue tree planter offset between lamps (clear of plaza & skybridge)
+			local tx = pt[1] + 16
+			if math.abs(tx) > 42 and math.abs(tx - 56) > 12 and math.abs(tx + 49) > 12 then
+				buildPlanterBox(
+					folder,
+					Vector3.new(tx, 0, pt[3] + (if pt[3] < 0 then -2.4 else 2.4)),
+					5.5,
+					5.5,
+					speciesCycle[(idx % 3) + 1]
+				)
+				placedCount += 1
 			end
 		end
 	end
+
+	-- 2. Evenly spaced glowing cylindrical bollards along BollardSplines (emissive Neon, zero extra light cost)
+	for _, spline in ipairs(StreetFurnitureConfig.BollardSplines) do
+		local pts = StreetFurnitureConfig.SampleSpline(spline)
+		for _, pt in ipairs(pts) do
+			-- Keep clear of zebra crossings (+/-44, +/-124) & hero foreground trio (-34.. -26)
+			local nearCrossing = false
+			for _, cx in ipairs(StreetFurnitureConfig.CrossingsX) do
+				if math.abs(pt[1] - cx) < 6 then
+					nearCrossing = true
+					break
+				end
+			end
+			if not nearCrossing and not (pt[3] > 0 and pt[1] >= -36 and pt[1] <= -22) then
+				buildGlowingBollard(folder, Vector3.new(pt[1], pt[2], pt[3]), false)
+				placedCount += 1
+			end
+		end
+	end
+
+	-- 3. Curated hero foreground trio, animated bus shelters, digital kiosks, benches, bins, bike racks, hydrants & road signs
+	for _, prop in ipairs(StreetFurnitureConfig.HeroAndDistrictProps) do
+		local pos = Vector3.new(prop.Position[1], prop.Position[2], prop.Position[3])
+		if prop.Kind == "Bollard" then
+			buildGlowingBollard(folder, pos, prop.HeroLight)
+		elseif prop.Kind == "Bench" then
+			buildGlowingWoodenBench(folder, pos, prop.YawDeg, prop.HeroLight)
+		elseif prop.Kind == "LitterBin" then
+			buildSlattedLitterBin(folder, pos, prop.YawDeg)
+		elseif prop.Kind == "BusShelter" then
+			buildBusShelter(folder, pos, prop.YawDeg, prop.HeroLight)
+		elseif prop.Kind == "InfoKiosk" then
+			buildDigitalInfoKiosk(folder, pos, prop.YawDeg, prop.Label)
+		elseif prop.Kind == "BikeRack" then
+			buildBikeRack(folder, pos, prop.YawDeg)
+		elseif prop.Kind == "FireHydrant" then
+			buildFireHydrant(folder, pos)
+		elseif prop.Kind == "RoadSign" then
+			buildRoadSign(folder, pos, prop.YawDeg, prop.Label)
+		end
+		placedCount += 1
+	end
+
+	return placedCount
+end
+
+-- Editor-time Studio placement entry point (called by tools/PlaceStreetFurniture.studio.luau)
+function DistrictPlazaAndRoadsBuilder.RebuildStreetFurnitureInStudio(worldFolder: Instance): number
+	return buildStreetFurnitureFolder(worldFolder)
 end
 
 function DistrictPlazaAndRoadsBuilder.Build(parent: Instance)
 	buildCentralCivicPlaza(parent)
 	buildDetailedRoadNetwork(parent)
+	-- Skip runtime prop placement if pre-baked in Studio Edit Mode!
+	if not parent:FindFirstChild("AveronStreetFurniture") then
+		buildStreetFurnitureFolder(parent)
+	end
 end
 
 return DistrictPlazaAndRoadsBuilder

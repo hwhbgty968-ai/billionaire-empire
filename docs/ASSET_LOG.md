@@ -9,4 +9,5 @@ Every external free Roblox Toolbox / Creator Store mesh, model, texture, or audi
 
 | Date | Asset Name | Category | Creator | Roblox Asset ID | Licence | Script Scan | Used In |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| *(No external Toolbox/Marketplace assets imported yet — Prompt 1 sets up pipeline only.)* | — | — | — | — | — | — | — |
+| 2026-12-14 | `GlowingBollard`, `GlowingWoodenBench`, `SlattedLitterBin`, `BusStopShelter`, `DigitalInfoKiosk`, `BikeRack`, `FireHydrant`, `RoadSign` | `street_furniture` (Procedural Luau Assemblies — zero external Toolbox meshes imported in remote VM) | AVERON (Original) | N/A (Procedural) | Original Project Code | N/A (First-party) | `DistrictPlazaAndRoadsBuilder.luau` / `StreetFurnitureConfig.luau` |
+| *(Optional Studio upgrade: swap any assembly above with a FREE, script-stripped Creator Store mesh and log its exact Asset ID + Creator here.)* | — | — | — | — | — | — | — |

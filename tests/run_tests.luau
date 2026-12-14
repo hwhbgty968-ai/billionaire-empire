@@ -24,6 +24,7 @@ local NpcCatalog = require("../src/shared/Config/NpcCatalog")
 local StaffingEngine = require("../src/shared/Config/StaffingEngine")
 local LightingPresets = require("../src/shared/Config/LightingPresets")
 local ElevationConfig = require("../src/shared/Config/ElevationConfig")
+local StreetFurnitureConfig = require("../src/shared/Config/StreetFurnitureConfig")
 local PlayerDataMigration = require("../src/shared/Utils/PlayerDataMigration")
 local Formatters = require("../src/shared/Utils/Formatters")
 local GridMath = require("../src/shared/Utils/GridMath")
@@ -757,6 +758,33 @@ test("ElevationConfig enforces <= 9% road grades, <= 8% pedestrian ramps, and 3-
 	assertTrue(count >= 6, "Expected at least 6 configured slopes")
 	assertEq(ElevationConfig.IsSlopeValid(10, 50, "road"), false, "20% road slope must be rejected")
 	assertEq(ElevationConfig.IsSlopeValid(10, 100, "ramp"), false, "10% pedestrian ramp must be rejected")
+end)
+
+-- 15. AVERON Visual Prompt 4: StreetFurnitureConfig spline sampling & light budget
+test("StreetFurnitureConfig defines foreground trio, fictional ads, valid splines, and obeys dynamic light budget", function()
+	assertTrue(#StreetFurnitureConfig.BusStopAds >= 3, "At least 3 fictional bus stop ads defined")
+	assertTrue(
+		StreetFurnitureConfig.CountHeroDynamicLights() <= StreetFurnitureConfig.MaxAddedDynamicLights,
+		"Added dynamic hero lights must stay within budget"
+	)
+
+	local kinds: { [string]: number } = {}
+	for _, prop in ipairs(StreetFurnitureConfig.HeroAndDistrictProps) do
+		kinds[prop.Kind] = (kinds[prop.Kind] or 0) + 1
+	end
+	assertTrue((kinds["Bollard"] or 0) >= 2, "Hero foreground bollards configured")
+	assertTrue((kinds["LitterBin"] or 0) >= 1, "Hero foreground slatted litter bin configured")
+	assertTrue((kinds["Bench"] or 0) >= 1, "Hero foreground glowing wooden bench configured")
+	assertTrue((kinds["BusShelter"] or 0) >= 2, "Animated bus shelters configured")
+	assertTrue((kinds["InfoKiosk"] or 0) >= 2, "Digital info kiosks configured")
+	assertTrue((kinds["BikeRack"] or 0) >= 2, "Bike racks configured")
+	assertTrue((kinds["FireHydrant"] or 0) >= 2, "Fire hydrants configured")
+	assertTrue((kinds["RoadSign"] or 0) >= 2, "Road signs configured")
+
+	local lampPts = StreetFurnitureConfig.SampleSpline(StreetFurnitureConfig.LampSplines[1])
+	assertTrue(#lampPts >= 6, "Lamp spline produces evenly spaced placements")
+	local bollardPts = StreetFurnitureConfig.SampleSpline(StreetFurnitureConfig.BollardSplines[1])
+	assertTrue(#bollardPts >= 12, "Bollard spline produces evenly spaced placements")
 end)
 
 print(string.format("\n=== TEST SUMMARY: %d passed, %d failed ===", passed, failed))
