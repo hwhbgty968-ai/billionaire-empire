@@ -365,13 +365,31 @@ end
 	(proper R15 proportions, head, face, arms, legs, and tailored outfit colors).
 ]]
 function CityArchitectureBuilder.BuildNpcAvatar(parent: Instance, name: string, role: string, pos: Vector3, jacketColor: Color3): Part
+	-- Deterministic appearance variety per NPC name (skin tone + trouser palette)
+	local seed = string.byte(name, 1) + string.byte(name, #name)
+	local skinTones = {
+		Color3.fromRGB(238, 206, 182),
+		Color3.fromRGB(214, 174, 142),
+		Color3.fromRGB(168, 122, 92),
+		Color3.fromRGB(122, 84, 62),
+		Color3.fromRGB(242, 214, 192),
+	}
+	local trouserTones = {
+		Color3.fromRGB(34, 40, 52),
+		Color3.fromRGB(62, 58, 52),
+		Color3.fromRGB(46, 56, 72),
+		Color3.fromRGB(82, 76, 68),
+	}
+	local skin = skinTones[(seed % #skinTones) + 1]
+	local trousers = trouserTones[(seed % #trouserTones) + 1]
+
 	local desc = Instance.new("HumanoidDescription")
-	desc.HeadColor = Color3.fromRGB(234, 202, 176)
+	desc.HeadColor = skin
 	desc.LeftArmColor = jacketColor
 	desc.RightArmColor = jacketColor
 	desc.TorsoColor = jacketColor
-	desc.LeftLegColor = Color3.fromRGB(38, 44, 56)
-	desc.RightLegColor = Color3.fromRGB(38, 44, 56)
+	desc.LeftLegColor = trousers
+	desc.RightLegColor = trousers
 
 	local ok, rig = pcall(function()
 		return Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15)
@@ -394,8 +412,19 @@ function CityArchitectureBuilder.BuildNpcAvatar(parent: Instance, name: string, 
 		end
 		if hrp and hrp:IsA("BasePart") then
 			hrp.Anchored = true
-			model:PivotTo(CFrame.new(pos + Vector3.new(0, 0.3, 0)) * CFrame.Angles(0, math.rad(180), 0))
+			local baseCf = CFrame.new(pos + Vector3.new(0, 0.3, 0)) * CFrame.Angles(0, math.rad(180 + ((seed % 5) - 2) * 14), 0)
+			model:PivotTo(baseCf)
 			anchorPart = hrp :: Part
+			-- Subtle natural idle sway so NPCs feel alive instead of frozen
+			task.spawn(function()
+				local t = (seed % 10) * 0.4
+				while model.Parent do
+					t += 0.15
+					local yawSway = math.sin(t * 0.8) * math.rad(3.5)
+					model:PivotTo(baseCf * CFrame.Angles(0, yawSway, 0))
+					task.wait(0.15)
+				end
+			end)
 		else
 			anchorPart = part({ Name = "Torso", Size = Vector3.new(2, 2, 1), Position = pos + Vector3.new(0, 1.5, 0), Color = jacketColor, Parent = model })
 		end
@@ -405,7 +434,7 @@ function CityArchitectureBuilder.BuildNpcAvatar(parent: Instance, name: string, 
 		model.Name = "NPC_" .. name
 		model.Parent = parent
 		anchorPart = part({ Name = "Torso", Size = Vector3.new(1.85, 2.35, 1.05), Position = pos + Vector3.new(0, 1.45, 0), Color = jacketColor, Material = Enum.Material.Fabric, Parent = model })
-		headPart = part({ Name = "Head", Size = Vector3.new(1.25, 1.25, 1.25), Position = pos + Vector3.new(0, 3.25, 0), Color = Color3.fromRGB(234, 202, 176), Shape = Enum.PartType.Ball, Parent = model })
+		headPart = part({ Name = "Head", Size = Vector3.new(1.25, 1.25, 1.25), Position = pos + Vector3.new(0, 3.25, 0), Color = skin, Shape = Enum.PartType.Ball, Parent = model })
 	end
 
 	-- Clean, subtle nearby-only name tag (<= 36 studs)
@@ -504,6 +533,187 @@ function CityArchitectureBuilder.BuildCrosswalk(parent: Instance, pos: Vector3, 
 	for dz = -spanZ * 0.4, spanZ * 0.4, 3.6 do
 		part({ Name = "CrosswalkStripe", Size = Vector3.new(6.5, 0.08, 1.7), Position = pos + Vector3.new(0, -0.06, dz), Color = Color3.fromRGB(238, 240, 244), Material = Enum.Material.SmoothPlastic, CanCollide = false, Parent = parent })
 	end
+end
+
+--[[
+	Builds a detailed 3-to-5 storey urban mid-rise building with accessible ground-floor
+	glazed retail storefront, awning, upper residential/office windows, and rooftop parapet.
+]]
+function CityArchitectureBuilder.BuildMidRiseStorefront(parent: Instance, cfg: {
+	Name: string,
+	ShopLabel: string,
+	Position: Vector3,
+	Width: number,
+	Depth: number,
+	Stories: number,
+	WallColor: Color3,
+	AwningColor: Color3,
+	FacingZ: number, -- +1 or -1
+})
+	local m = Instance.new("Model")
+	m.Name = cfg.Name
+	m.Parent = parent
+
+	local pos = cfg.Position
+	local w, d = cfg.Width, cfg.Depth
+	local groundH = 11
+	local upperH = math.max(1, cfg.Stories - 1) * 10
+	local totalH = groundH + upperH
+	local frontZ = cfg.FacingZ * (d * 0.5)
+	local darkSteel = Color3.fromRGB(38, 42, 50)
+
+	-- Ground-floor stone retail base + warm illuminated shopfront glass
+	part({ Name = "RetailBase", Size = Vector3.new(w, groundH, d), Position = pos + Vector3.new(0, groundH * 0.5, 0), Color = Color3.fromRGB(214, 210, 202), Material = Enum.Material.Limestone, Parent = m })
+	part({ Name = "ShopWindowGlass", Size = Vector3.new(w - 3.5, 6.8, 0.35), Position = pos + Vector3.new(0, 4.4, frontZ + cfg.FacingZ * 0.05), Color = Color3.fromRGB(255, 228, 178), Material = Enum.Material.Glass, Transparency = 0.25, Reflectance = 0.28, CanCollide = false, Parent = m })
+	-- Recessed storefront entrance door frame
+	part({ Name = "ShopDoorFrame", Size = Vector3.new(4.2, 7.6, 0.5), Position = pos + Vector3.new(0, 3.8, frontZ + cfg.FacingZ * 0.12), Color = darkSteel, Material = Enum.Material.Metal, CanCollide = false, Parent = m })
+	-- Architectural fabric/metal shop awning
+	part({ Name = "ShopAwning", Size = Vector3.new(w - 1.5, 0.65, 3.4), Position = pos + Vector3.new(0, 8.6, frontZ + cfg.FacingZ * 1.6), Color = cfg.AwningColor, Material = Enum.Material.Fabric, CanCollide = false, Parent = m })
+
+	-- Tasteful storefront sign fascia
+	local sign = part({ Name = "ShopFascia", Size = Vector3.new(w * 0.68, 1.8, 0.4), Position = pos + Vector3.new(0, 9.9, frontZ + cfg.FacingZ * 0.35), Color = darkSteel, Material = Enum.Material.Metal, CanCollide = false, Parent = m })
+	local sgui = Instance.new("SurfaceGui")
+	sgui.Face = if cfg.FacingZ > 0 then Enum.NormalId.Back else Enum.NormalId.Front
+	sgui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	sgui.PixelsPerStud = 30
+	sgui.Parent = sign
+	local lbl = Instance.new("TextLabel")
+	lbl.Size = UDim2.fromScale(1, 1)
+	lbl.BackgroundTransparency = 1
+	lbl.Text = cfg.ShopLabel
+	lbl.TextColor3 = Color3.fromRGB(248, 250, 252)
+	lbl.Font = Enum.Font.GothamBold
+	lbl.TextScaled = true
+	lbl.Parent = sgui
+
+	-- Upper brick/plaster storeys with recessed dark-framed windows
+	part({ Name = "UpperBody", Size = Vector3.new(w - 0.6, upperH, d - 0.6), Position = pos + Vector3.new(0, groundH + upperH * 0.5, 0), Color = cfg.WallColor, Material = Enum.Material.Brick, Parent = m })
+	for st = 1, cfg.Stories - 1 do
+		local wy = groundH + (st - 0.5) * 10
+		local winCount = math.max(2, math.floor(w / 7))
+		local stepX = (w - 5) / winCount
+		for wi = 1, winCount do
+			local wx = -((w - 5) * 0.5) + (wi - 0.5) * stepX
+			part({ Name = "UpperWin", Size = Vector3.new(3.2, 4.6, 0.3), Position = pos + Vector3.new(wx, wy, frontZ - cfg.FacingZ * 0.2), Color = Color3.fromRGB(58, 78, 102), Material = Enum.Material.Glass, Reflectance = 0.45, CanCollide = false, Parent = m })
+		end
+	end
+
+	-- Roof cornice & rooftop HVAC unit
+	part({ Name = "RoofCornice", Size = Vector3.new(w + 0.8, 1.2, d + 0.8), Position = pos + Vector3.new(0, totalH + 0.6, 0), Color = Color3.fromRGB(192, 188, 180), Material = Enum.Material.Concrete, Parent = m })
+	part({ Name = "RooftopHvac", Size = Vector3.new(4.5, 2.4, 3.8), Position = pos + Vector3.new(w * 0.18, totalH + 2.2, 0), Color = Color3.fromRGB(146, 152, 160), Material = Enum.Material.Metal, CanCollide = false, Parent = m })
+end
+
+--[[
+	Builds a stepped Art-Deco limestone & bronze skyscraper for architectural skyline variety.
+]]
+function CityArchitectureBuilder.BuildArtDecoTower(parent: Instance, cfg: {
+	Name: string,
+	Position: Vector3,
+	Width: number,
+	Depth: number,
+	Height: number,
+})
+	local m = Instance.new("Model")
+	m.Name = cfg.Name
+	m.Parent = parent
+
+	local pos = cfg.Position
+	local stone = Color3.fromRGB(206, 198, 184)
+	local bronze = Color3.fromRGB(132, 106, 72)
+	local glass = Color3.fromRGB(52, 72, 92)
+
+	-- Tier 1 (Base 55%), Tier 2 (Setback 30%), Tier 3 (Crown 15%)
+	local h1 = cfg.Height * 0.55
+	local h2 = cfg.Height * 0.30
+	local h3 = cfg.Height * 0.15
+
+	part({ Name = "DecoTier1", Size = Vector3.new(cfg.Width, h1, cfg.Depth), Position = pos + Vector3.new(0, h1 * 0.5, 0), Color = stone, Material = Enum.Material.Limestone, Parent = m })
+	part({ Name = "DecoGlass1", Size = Vector3.new(cfg.Width + 0.25, h1 - 12, cfg.Depth - 6), Position = pos + Vector3.new(0, h1 * 0.5 + 3, 0), Color = glass, Material = Enum.Material.Glass, Reflectance = 0.45, CanCollide = false, Parent = m })
+	part({ Name = "DecoTier2", Size = Vector3.new(cfg.Width * 0.78, h2, cfg.Depth * 0.78), Position = pos + Vector3.new(0, h1 + h2 * 0.5, 0), Color = stone, Material = Enum.Material.Limestone, Parent = m })
+	part({ Name = "DecoGlass2", Size = Vector3.new(cfg.Width * 0.78 + 0.25, h2 - 6, cfg.Depth * 0.55), Position = pos + Vector3.new(0, h1 + h2 * 0.5, 0), Color = glass, Material = Enum.Material.Glass, Reflectance = 0.48, CanCollide = false, Parent = m })
+	part({ Name = "DecoCrown", Size = Vector3.new(cfg.Width * 0.52, h3, cfg.Depth * 0.52), Position = pos + Vector3.new(0, h1 + h2 + h3 * 0.5, 0), Color = bronze, Material = Enum.Material.Metal, Parent = m })
+	part({ Name = "DecoSpire", Size = Vector3.new(1.5, 28, 1.5), Position = pos + Vector3.new(0, cfg.Height + 14, 0), Color = Color3.fromRGB(232, 206, 134), Material = Enum.Material.Metal, CanCollide = false, Parent = m })
+end
+
+--[[
+	Builds an intentionally designed Public Park with stone paths, central water fountain,
+	raised flowerbeds, wooden benches, garden bollards, and shaded trees.
+]]
+function CityArchitectureBuilder.BuildPublicPark(parent: Instance, name: string, center: Vector3, sizeX: number, sizeZ: number)
+	local m = Instance.new("Model")
+	m.Name = name
+	m.Parent = parent
+
+	-- Manicured lawn terrace with concrete perimeter kerb
+	part({ Name = "ParkLawn", Size = Vector3.new(sizeX, 0.45, sizeZ), Position = center + Vector3.new(0, -0.1, 0), Color = Color3.fromRGB(68, 118, 62), Material = Enum.Material.LeafyGrass, Parent = m })
+	-- Intersecting stone walkways
+	part({ Name = "PathEW", Size = Vector3.new(sizeX, 0.52, 7.5), Position = center + Vector3.new(0, -0.05, 0), Color = Color3.fromRGB(208, 204, 196), Material = Enum.Material.Cobblestone, Parent = m })
+	part({ Name = "PathNS", Size = Vector3.new(7.5, 0.52, sizeZ), Position = center + Vector3.new(0, -0.05, 0), Color = Color3.fromRGB(208, 204, 196), Material = Enum.Material.Cobblestone, Parent = m })
+
+	-- Central Stone Fountain with glowing water basin
+	part({ Name = "FountainBasin", Size = Vector3.new(12, 1.8, 12), Position = center + Vector3.new(0, 1.0, 0), Color = Color3.fromRGB(196, 194, 188), Material = Enum.Material.Marble, Shape = Enum.PartType.Cylinder, CFrame = CFrame.new(center + Vector3.new(0, 1.0, 0)) * CFrame.Angles(0, 0, math.rad(90)), Parent = m })
+	part({ Name = "FountainWater", Size = Vector3.new(10.2, 0.4, 10.2), Position = center + Vector3.new(0, 1.75, 0), Color = Color3.fromRGB(82, 178, 218), Material = Enum.Material.Glass, Transparency = 0.25, Reflectance = 0.4, Shape = Enum.PartType.Cylinder, CFrame = CFrame.new(center + Vector3.new(0, 1.75, 0)) * CFrame.Angles(0, 0, math.rad(90)), CanCollide = false, Parent = m })
+	part({ Name = "FountainPedestal", Size = Vector3.new(2.6, 4.6, 2.6), Position = center + Vector3.new(0, 3.0, 0), Color = Color3.fromRGB(208, 204, 196), Material = Enum.Material.Marble, Parent = m })
+
+	-- 4 Corner Flowerbeds + Benches + Shade Trees
+	local flowerColors = { Color3.fromRGB(224, 92, 114), Color3.fromRGB(242, 192, 68), Color3.fromRGB(168, 112, 224), Color3.fromRGB(238, 134, 72) }
+	local corners = {
+		{ -sizeX * 0.3, -sizeZ * 0.28 },
+		{ sizeX * 0.3, -sizeZ * 0.28 },
+		{ -sizeX * 0.3, sizeZ * 0.28 },
+		{ sizeX * 0.3, sizeZ * 0.28 },
+	}
+	for i, c in ipairs(corners) do
+		local fp = center + Vector3.new(c[1], 0, c[2])
+		part({ Name = "FlowerbedCurb", Size = Vector3.new(9.5, 1.0, 5.5), Position = fp + Vector3.new(0, 0.5, 0), Color = Color3.fromRGB(184, 180, 174), Material = Enum.Material.Concrete, Parent = m })
+		part({ Name = "Flowers", Size = Vector3.new(8.5, 0.7, 4.5), Position = fp + Vector3.new(0, 1.05, 0), Color = flowerColors[i], Material = Enum.Material.Grass, CanCollide = false, Parent = m })
+		CityArchitectureBuilder.BuildTree(m, fp + Vector3.new(0, 0, if c[2] > 0 then 5.5 else -5.5), 0.9)
+		-- Park bench facing the fountain
+		part({ Name = "ParkBench", Size = Vector3.new(5.4, 0.35, 1.5), Position = center + Vector3.new(c[1] * 0.55, 1.45, c[2] * 0.45), Color = Color3.fromRGB(124, 82, 46), Material = Enum.Material.Wood, Parent = m })
+	end
+end
+
+--[[
+	Builds a realistic asphalt Parking Area with painted white stall lines & concrete wheel stops.
+]]
+function CityArchitectureBuilder.BuildParkingLot(parent: Instance, name: string, center: Vector3, stalls: number)
+	local m = Instance.new("Model")
+	m.Name = name
+	m.Parent = parent
+
+	local stallW = 10
+	local totalW = stalls * stallW + 8
+	local totalD = 24
+	part({ Name = "ParkingAsphalt", Size = Vector3.new(totalW, 0.45, totalD), Position = center + Vector3.new(0, -0.32, 0), Color = Color3.fromRGB(48, 52, 60), Material = Enum.Material.Asphalt, Parent = m })
+	for i = 0, stalls do
+		local lx = -totalW * 0.5 + 4 + i * stallW
+		part({ Name = "StallLine", Size = Vector3.new(0.35, 0.08, 16), Position = center + Vector3.new(lx, -0.06, 2), Color = Color3.fromRGB(238, 240, 244), CanCollide = false, Parent = m })
+		if i < stalls then
+			part({ Name = "WheelStop", Size = Vector3.new(6.2, 0.45, 0.7), Position = center + Vector3.new(lx + stallW * 0.5, 0.12, 8.2), Color = Color3.fromRGB(196, 200, 206), Material = Enum.Material.Concrete, Parent = m })
+		end
+	end
+end
+
+function CityArchitectureBuilder.BuildRoadSign(parent: Instance, pos: Vector3, text: string)
+	local m = Instance.new("Model")
+	m.Name = "RoadSign"
+	m.Parent = parent
+
+	part({ Name = "SignPost", Size = Vector3.new(0.28, 9.5, 0.28), Position = pos + Vector3.new(0, 4.75, 0), Color = Color3.fromRGB(64, 70, 80), Material = Enum.Material.Metal, Parent = m })
+	local plate = part({ Name = "SignPlate", Size = Vector3.new(7.2, 2.0, 0.18), Position = pos + Vector3.new(0, 8.8, 0), Color = Color3.fromRGB(22, 92, 64), Material = Enum.Material.Metal, CanCollide = false, Parent = m })
+	local sgui = Instance.new("SurfaceGui")
+	sgui.Face = Enum.NormalId.Front
+	sgui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	sgui.PixelsPerStud = 30
+	sgui.Parent = plate
+	local lbl = Instance.new("TextLabel")
+	lbl.Size = UDim2.fromScale(1, 1)
+	lbl.BackgroundTransparency = 1
+	lbl.Text = text
+	lbl.TextColor3 = Color3.fromRGB(248, 250, 252)
+	lbl.Font = Enum.Font.GothamBold
+	lbl.TextScaled = true
+	lbl.Parent = sgui
 end
 
 return CityArchitectureBuilder

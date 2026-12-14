@@ -525,7 +525,7 @@ function WorldService.Init(): { PlotSlot }
 	createPart({ Name = "ResidentialAvenue", Size = Vector3.new(380, 0.5, 22), Position = Vector3.new(0, -0.35, 126), Color = Color3.fromRGB(52, 56, 64), Material = Enum.Material.Asphalt, Parent = worldFolder })
 	createPart({ Name = "ResidentialSidewalk", Size = Vector3.new(380, 0.7, 7), Position = Vector3.new(0, -0.2, 139), Color = Color3.fromRGB(198, 202, 208), Material = Enum.Material.Concrete, Parent = worldFolder })
 
-	-- Terraced Hillside Retaining Wall + Smooth Sloped Scenic Overlook Ramp (<= 8 deg grade!)
+	-- Terraced Hillside Retaining Wall + Smooth Sloped Scenic Overlook Ramp (with solid concrete embankment — zero floating road!)
 	createPart({ Name = "HillsideRetainingWall", Size = Vector3.new(440, 16, 4), Position = Vector3.new(0, 7.5, 212), Color = Color3.fromRGB(162, 158, 150), Material = Enum.Material.Concrete, Parent = worldFolder })
 	local rampStart = Vector3.new(175, 0, 138)
 	local rampEnd = Vector3.new(175, 16, 248)
@@ -538,26 +538,34 @@ function WorldService.Init(): { PlotSlot }
 		Material = Enum.Material.Asphalt,
 		Parent = worldFolder,
 	})
+	-- Solid tapered concrete embankment piers underneath sloped avenue (zero floating road!)
+	for i = 1, 5 do
+		local t = i / 5
+		local p = rampStart:Lerp(rampEnd, t)
+		createPart({ Name = "RampEmbankment_" .. tostring(i), Size = Vector3.new(18.4, math.max(1, p.Y), 22), Position = Vector3.new(p.X, p.Y * 0.5 - 0.5, p.Z), Color = Color3.fromRGB(168, 166, 160), Material = Enum.Material.Concrete, Parent = worldFolder })
+	end
 	-- Hillside Scenic Overlook Terrace at Y = 16 overlooking the entire bay & skyline!
 	createPart({ Name = "HillsideOverlookPlaza", Size = Vector3.new(120, 2, 54), Position = Vector3.new(115, 15.2, 266), Color = Color3.fromRGB(204, 200, 192), Material = Enum.Material.Cobblestone, Parent = worldFolder })
 	for ox = 65, 165, 25 do
 		CityArchitectureBuilder.BuildTree(worldFolder, Vector3.new(ox, 16, 288), 1.15)
 	end
 
-	-- Elevated Waterfront Expressway Flyover (Y = 18) with concrete piers & smooth ramps
+	-- Elevated Waterfront Expressway Flyover (Y = 18) with concrete piers & grounded ramps
 	createPart({ Name = "CoastalFlyoverDeck", Size = Vector3.new(420, 2.0, 22), Position = Vector3.new(0, 18, -172), Color = Color3.fromRGB(52, 56, 64), Material = Enum.Material.Asphalt, Parent = worldFolder })
 	for px = -180, 180, 60 do
 		createPart({ Name = "FlyoverPier", Size = Vector3.new(4.5, 19, 4.5), Position = Vector3.new(px, 8.5, -172), Color = Color3.fromRGB(178, 182, 188), Material = Enum.Material.Concrete, Parent = worldFolder })
 	end
 	local westRampA, westRampB = Vector3.new(-320, 0, -172), Vector3.new(-210, 18, -172)
 	createPart({ Name = "FlyoverWestRamp", Size = Vector3.new(22, 1.4, (westRampB - westRampA).Magnitude), CFrame = CFrame.lookAt((westRampA + westRampB) * 0.5, westRampB), Color = Color3.fromRGB(52, 56, 64), Material = Enum.Material.Asphalt, Parent = worldFolder })
+	createPart({ Name = "WestRampAbutment", Size = Vector3.new(46, 12, 21), Position = Vector3.new(-238, 5.5, -172), Color = Color3.fromRGB(168, 170, 174), Material = Enum.Material.Concrete, Parent = worldFolder })
 	local eastRampA, eastRampB = Vector3.new(210, 18, -172), Vector3.new(320, 0, -172)
 	createPart({ Name = "FlyoverEastRamp", Size = Vector3.new(22, 1.4, (eastRampB - eastRampA).Magnitude), CFrame = CFrame.lookAt((eastRampA + eastRampB) * 0.5, eastRampB), Color = Color3.fromRGB(52, 56, 64), Material = Enum.Material.Asphalt, Parent = worldFolder })
+	createPart({ Name = "EastRampAbutment", Size = Vector3.new(46, 12, 21), Position = Vector3.new(238, 5.5, -172), Color = Color3.fromRGB(168, 170, 174), Material = Enum.Material.Concrete, Parent = worldFolder })
 
 	-- Iconic AVERON Bay Suspension Bridge spanning the Coastal Bay!
 	CityArchitectureBuilder.BuildSuspensionBridge(worldFolder, Vector3.new(-240, 0, -310), 480, 26)
 
-	-- Glazed Pedestrian Skybridge spanning Starter Boulevard + Hillside Road Tunnel + Street Furniture
+	-- Glazed Pedestrian Skybridge, Hillside Road Tunnel, Crosswalks, Traffic Signals, Street Furniture & Road Signs
 	CityArchitectureBuilder.BuildPedestrianSkybridge(worldFolder, Vector3.new(-45, 0, 0), 44, 15)
 	CityArchitectureBuilder.BuildRoadTunnel(worldFolder, Vector3.new(0, 0, 185), 54)
 	CityArchitectureBuilder.BuildCrosswalk(worldFolder, Vector3.new(-22, 0, 0), 26)
@@ -568,6 +576,42 @@ function WorldService.Init(): { PlotSlot }
 	CityArchitectureBuilder.BuildStreetFurniture(worldFolder, Vector3.new(-82, 0, 22))
 	CityArchitectureBuilder.BuildStreetFurniture(worldFolder, Vector3.new(82, 0, 22))
 	CityArchitectureBuilder.BuildStreetFurniture(worldFolder, Vector3.new(-82, 0, 141))
+	CityArchitectureBuilder.BuildRoadSign(worldFolder, Vector3.new(-24, 0, 22), "STARTER BLVD")
+	CityArchitectureBuilder.BuildRoadSign(worldFolder, Vector3.new(24, 0, -22), "BAY BRIDGE ↑")
+	CityArchitectureBuilder.BuildRoadSign(worldFolder, Vector3.new(-16, 0, 138), "OAKVIEW AVE")
+	CityArchitectureBuilder.BuildRoadSign(worldFolder, Vector3.new(160, 0, 138), "OVERLOOK HILL →")
+
+	-- Crisp Raised Concrete Road-to-Grass Kerbs along Starter Blvd & Residential Ave
+	for _, zKerb in ipairs({ -22.2, 22.2 }) do
+		createPart({ Name = "BlvdKerb", Size = Vector3.new(540, 0.9, 0.7), Position = Vector3.new(0, -0.05, zKerb), Color = Color3.fromRGB(174, 178, 184), Material = Enum.Material.Concrete, Parent = worldFolder })
+	end
+	createPart({ Name = "ResKerbNorth", Size = Vector3.new(380, 0.9, 0.7), Position = Vector3.new(0, -0.05, 114.6), Color = Color3.fromRGB(174, 178, 184), Material = Enum.Material.Concrete, Parent = worldFolder })
+
+	-- 2 Intentional Public Parks (fountains, stone paths, flowerbeds, benches, shade trees) & 2 Asphalt Parking Lots
+	CityArchitectureBuilder.BuildPublicPark(worldFolder, "AveronCentralPark", Vector3.new(-188, 0, 68), 54, 48)
+	CityArchitectureBuilder.BuildPublicPark(worldFolder, "WaterfrontGardenPark", Vector3.new(188, 0, -68), 54, 48)
+	CityArchitectureBuilder.BuildParkingLot(worldFolder, "OakviewParkingLot", Vector3.new(-188, 0, 152), 5)
+	CityArchitectureBuilder.BuildParkingLot(worldFolder, "CommercialParkingLot", Vector3.new(188, 0, 68), 5)
+
+	-- 6 Urban Mid-Rise Storefront Buildings (balancing tall skyscrapers & filling streetscape with ground-floor shops!)
+	local midriseFolder = Instance.new("Folder")
+	midriseFolder.Name = "MidRiseStorefronts"
+	midriseFolder.Parent = worldFolder
+	local midrises = {
+		{ Name = "SolarisCafeBlock", ShopLabel = "SOLARIS COFFEE", Position = Vector3.new(-185, 0, -56), Width = 28, Depth = 22, Stories = 4, WallColor = Color3.fromRGB(162, 102, 82), AwningColor = Color3.fromRGB(36, 92, 68), FacingZ = 1 },
+		{ Name = "HarborBakeryBlock", ShopLabel = "HARBOR BAKERY", Position = Vector3.new(-185, 0, -92), Width = 26, Depth = 22, Stories = 3, WallColor = Color3.fromRGB(204, 192, 172), AwningColor = Color3.fromRGB(156, 52, 56), FacingZ = 1 },
+		{ Name = "OakviewMarketBlock", ShopLabel = "OAKVIEW MARKET", Position = Vector3.new(192, 0, 12), Width = 28, Depth = 22, Stories = 4, WallColor = Color3.fromRGB(148, 124, 104), AwningColor = Color3.fromRGB(38, 72, 118), FacingZ = -1 },
+		{ Name = "MetroPharmacyBlock", ShopLabel = "METRO PHARMACY", Position = Vector3.new(-215, 0, 12), Width = 26, Depth = 22, Stories = 3, WallColor = Color3.fromRGB(186, 178, 166), AwningColor = Color3.fromRGB(24, 118, 92), FacingZ = -1 },
+		{ Name = "ApexStudioBlock", ShopLabel = "APEX DESIGN STUDIO", Position = Vector3.new(82, 0, -148), Width = 28, Depth = 22, Stories = 5, WallColor = Color3.fromRGB(132, 138, 148), AwningColor = Color3.fromRGB(48, 56, 72), FacingZ = 1 },
+		{ Name = "SovereignBoutiqueBlock", ShopLabel = "SOVEREIGN BOUTIQUE", Position = Vector3.new(-74, 0, -148), Width = 28, Depth = 22, Stories = 4, WallColor = Color3.fromRGB(196, 186, 170), AwningColor = Color3.fromRGB(142, 108, 54), FacingZ = 1 },
+	}
+	for _, mr in ipairs(midrises) do
+		CityArchitectureBuilder.BuildMidRiseStorefront(midriseFolder, mr)
+	end
+
+	-- 2 Stepped Art-Deco Landmark Towers for Skyline Architectural Variety
+	CityArchitectureBuilder.BuildArtDecoTower(worldFolder, { Name = "AveronHeritageDecoTower", Position = Vector3.new(212, 0, -148), Width = 32, Depth = 30, Height = 196 })
+	CityArchitectureBuilder.BuildArtDecoTower(worldFolder, { Name = "BayviewArtDecoTower", Position = Vector3.new(-212, 0, -148), Width = 30, Depth = 30, Height = 178 })
 
 	-- 6 Player Commercial Lots (exact original PlotService coordinates preserved!)
 	local spacingX = GameConfig.Plots.PlotSpacingX
