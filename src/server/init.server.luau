@@ -128,6 +128,27 @@ Remotes.GetFunction(Remotes.Functions.AssignEmployee).OnServerInvoke = function(
 	return EmployeeService.AssignEmployee(player, uid, businessId)
 end
 
+-- Dev-only Reference Camera Rig gate (Studio or game CreatorId ONLY; never granted to regular players)
+local function isDevCameraAuthorized(player: Player): boolean
+	local RunService = game:GetService("RunService")
+	return RunService:IsStudio() or (game.CreatorId > 0 and player.UserId == game.CreatorId)
+end
+
+Remotes.GetFunction(Remotes.Functions.GetDevCameraAccess).OnServerInvoke = function(player: Player)
+	return isDevCameraAuthorized(player)
+end
+
+Remotes.GetFunction(Remotes.Functions.SetDevCameraTime).OnServerInvoke = function(player: Player, clockTime: any)
+	if not isDevCameraAuthorized(player) then
+		return false
+	end
+	if type(clockTime) ~= "number" or clockTime ~= clockTime or clockTime < 0 or clockTime > 24 then
+		return false
+	end
+	game:GetService("Lighting").ClockTime = clockTime
+	return true
+end
+
 Remotes.GetFunction(Remotes.Functions.UnlockDistrict).OnServerInvoke = function(player: Player, districtId: any)
 	return CityService.UnlockDistrict(player, districtId)
 end

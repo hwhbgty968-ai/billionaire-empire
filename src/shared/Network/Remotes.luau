@@ -83,6 +83,9 @@ Remotes.Functions = {
 	GetNewsFeed = "GetNewsFeed", -- Client -> Server -> { NewsItem }
 	-- AVERON Prompt 4: Operational Staffing Assignment
 	AssignEmployee = "AssignEmployee", -- Client -> Server: (uid: string, businessId: string?) -> ActionResult
+	-- AVERON Visual QA (Dev-Only, Server-Gated to Studio/Owner)
+	GetDevCameraAccess = "GetDevCameraAccess", -- Client -> Server -> boolean
+	SetDevCameraTime = "SetDevCameraTime", -- Client -> Server: (clockTime: number) -> boolean
 }
 
 function Remotes.InitServer(): Folder
