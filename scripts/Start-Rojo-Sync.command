@@ -48,7 +48,8 @@ echo "Checking Rojo Roblox Studio plugin..."
   while true; do
     sleep 5
     if git diff --quiet && git diff --cached --quiet; then
-      git pull --ff-only origin main >/dev/null 2>&1 || true
+      CURRENT_BRANCH="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo main)"
+      git pull --ff-only origin "$CURRENT_BRANCH" >/dev/null 2>&1 || true
     fi
   done
 ) &
