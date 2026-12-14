@@ -10,13 +10,13 @@
 
 | # | Target Element | Status | Current State (Prompt 1 Audit) | Target Prompt |
 | :---: | :--- | :---: | :--- | :---: |
-| 1 | **Orange-pink sunset sky & low sun** | `PARTIAL` | Golden-hour `ClockTime = 16.85` + `Atmosphere` + `Clouds`, but lacks rich orange-pink sunset skybox textures & low-horizon sun disc directly behind the left avenue | Prompt 2 |
+| 1 | **Orange-pink sunset sky & low sun** | `PARTIAL` *(Prompt 2 built — Studio screenshot pending)* | Upgraded `DistrictAtmosphereBuilder`: `ClockTime = 17.65`, `GeographicLatitude = 18.5`, orange-peach horizon fading to pink-violet sky, salmon-pink `Terrain.Clouds`, `SunAngularSize = 22`, dusk lights ON at `17.25` | Prompt 2 (Verify in Studio) |
 | 2 | **Blue-lit glass towers (varied silhouettes, glowing vertical edges)** | `PARTIAL` | 9 procedural glass/mullion towers exist, but lack vertical blue LED architectural edge lighting, deeper window interior parallax, and denser skyline layering | Prompt 3 |
 | 3 | **AVERON billboard tower (left skyline)** | `NOT STARTED` | No dedicated left-skyline monolith with large glowing white `"A / AVERON"` logo above the flyover | Prompt 3 |
 | 4 | **Elevated road flyover (left midground)** | `PARTIAL` | West Elevated Flyover (`Y = 18`, `X = -156`) exists with piers & ramps, but needs sleeker modern deck fascia, streetlamps on top, and closer framing into the HERO shot | Prompt 4 |
 | 5 | **Ambient aerial drones / helicopters** | `NOT STARTED` | No airborne drones or helicopters in the skyline | Prompt 8 |
 | 6 | **Black sports car (detailed mesh, headlights, reflections)** | `NOT STARTED` | Ambient cars are simple 7-part box primitives; no sleek low-poly/mesh black sports car with bright LED DRLs on the boulevard | Prompt 7 |
-| 7 | **Wet reflective asphalt road** | `NOT STARTED` | Standard dry `Enum.Material.Asphalt`; no rain-sheen reflections, puddle decals, or warm sunset specular bounce across the road | Prompt 2 & 5 |
+| 7 | **Wet reflective asphalt road** | `PARTIAL` *(Prompt 2 built — Studio screenshot pending)* | Added darkened charcoal asphalt base + `WetAsphaltReflectiveGlaze` (`Reflectance = 0.78`) + 8 organic `RainPuddle` sheets (`Reflectance = 0.92`) + `PlazaWetStoneSheen` | Prompt 2 & 5 (Verify in Studio) |
 | 8 | **Zebra crossing (crisp white bars in foreground)** | `PARTIAL` | Zebra crossings exist at `X = +/-44`, but need wider spacing, sharper street-level alignment with the HERO camera, and wet wear detail | Prompt 5 |
 | 9 | **Lit central plaza fountain (electric-blue uplighting, tall spray)** | `PARTIAL` | Tiered fountain exists at `(-22, 0, 0)` with `ParticleEmitter`, but lacks dramatic multi-tier electric-blue water jets, bright cyan-blue basin uplights, and wide circular coping | Prompt 6 |
 | 10 | **Business Centre colonnade building (behind fountain)** | `NOT STARTED` | No curved/colonnaded `"BUSINESS CENTRE"` mid-rise with warm illuminated ground-floor windows directly behind the fountain | Prompt 3 & 6 |

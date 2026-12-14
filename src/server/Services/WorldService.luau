@@ -194,12 +194,12 @@ function WorldService.Init(): { PlotSlot }
 		Parent = worldFolder,
 	})
 
-	-- Main Starter Boulevard (runs East-West along Z = 0)
+	-- Main Starter Boulevard (runs East-West along Z = 0; darkened wet charcoal base for specular reflections)
 	createPart({
 		Name = "StarterBoulevard",
 		Size = Vector3.new(440, 0.5, 28),
 		Position = Vector3.new(0, -0.35, 0),
-		Color = Color3.fromRGB(48, 54, 64),
+		Color = Color3.fromRGB(28, 32, 40),
 		Material = Enum.Material.Asphalt,
 		Parent = worldFolder,
 	})

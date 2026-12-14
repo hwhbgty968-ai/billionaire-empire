@@ -565,6 +565,66 @@ local function buildDetailedRoadNetwork(parent: Instance)
 	roads.Name = "AveronDetailedRoads"
 	roads.Parent = parent
 
+	-- Wet Reflective Asphalt Sheen Layer (catches orange-pink sunset sky, headlights & neon reflections!)
+	local wetSheen = part({
+		Name = "WetAsphaltReflectiveGlaze",
+		Size = Vector3.new(440, 0.04, 27.6),
+		Position = Vector3.new(0, -0.075, 0),
+		Color = Color3.fromRGB(36, 42, 54),
+		Material = Enum.Material.Glass,
+		Transparency = 0.62,
+		Reflectance = 0.78,
+		CanCollide = false,
+		Parent = roads,
+	})
+	wetSheen.CastShadow = false
+	wetSheen.CanQuery = false
+	wetSheen.CanTouch = false
+
+	-- Organic reflective rain puddles along foreground crosswalk, lanes, and curb gutters
+	local puddles = {
+		{ x = -54, z = 4.5, sx = 24, sz = 9.5 },
+		{ x = -38, z = -3.5, sx = 18, sz = 7.5 },
+		{ x = -68, z = -6.0, sx = 28, sz = 8.0 },
+		{ x = -18, z = 8.5, sx = 20, sz = 6.5 },
+		{ x = 22, z = -5.0, sx = 22, sz = 8.5 },
+		{ x = 52, z = 5.5, sx = 26, sz = 9.0 },
+		{ x = -95, z = 3.0, sx = 30, sz = 10.0 },
+		{ x = 92, z = -4.0, sx = 28, sz = 9.0 },
+	}
+	for i, pd in ipairs(puddles) do
+		local puddle = part({
+			Name = "RainPuddle_" .. tostring(i),
+			Size = Vector3.new(pd.sx, 0.03, pd.sz),
+			Position = Vector3.new(pd.x, -0.055, pd.z),
+			Color = Color3.fromRGB(48, 56, 74),
+			Material = Enum.Material.Glass,
+			Transparency = 0.42,
+			Reflectance = 0.92,
+			CanCollide = false,
+			Parent = roads,
+		})
+		puddle.CastShadow = false
+		puddle.CanQuery = false
+		puddle.CanTouch = false
+	end
+
+	-- Subtle wet specular sheen on Central Civic Plaza stone paving
+	local plazaSheen = part({
+		Name = "PlazaWetStoneSheen",
+		Size = Vector3.new(74, 0.03, 50),
+		Position = Vector3.new(0, 0.075, 0),
+		Color = Color3.fromRGB(210, 202, 194),
+		Material = Enum.Material.Glass,
+		Transparency = 0.78,
+		Reflectance = 0.55,
+		CanCollide = false,
+		Parent = roads,
+	})
+	plazaSheen.CastShadow = false
+	plazaSheen.CanQuery = false
+	plazaSheen.CanTouch = false
+
 	-- Raised concrete kerbs & gutters along Starter Boulevard (Z = +/-14.4)
 	for _, zSide in ipairs({ -14.4, 14.4 }) do
 		part({
