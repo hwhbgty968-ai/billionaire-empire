@@ -10,6 +10,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local DistrictAtmosphereBuilder = require(script.Parent.Parent.Builders.DistrictAtmosphereBuilder)
+local DistrictElevationBuilder = require(script.Parent.Parent.Builders.DistrictElevationBuilder)
+local DistrictPlazaAndRoadsBuilder = require(script.Parent.Parent.Builders.DistrictPlazaAndRoadsBuilder)
+local DistrictArchitectureBuilder = require(script.Parent.Parent.Builders.DistrictArchitectureBuilder)
 
 export type PlotSlot = {
 	Index: number,
@@ -75,57 +79,58 @@ local function buildPlotPad(index: number, origin: Vector3, facingZSign: number,
 	customersFolder.Name = "Customers"
 	customersFolder.Parent = plotFolder
 
-	-- Main buildable surface (top surface sits cleanly at Y = 0)
+	-- Refined architectural travertine/concrete buildable lot (top surface cleanly at Y = 0)
 	local pad = createPart({
 		Name = "PlotFloor",
 		Size = Vector3.new(sizeX, 1, sizeZ),
 		Position = origin + Vector3.new(0, -0.5, 0),
-		Color = Color3.fromRGB(226, 232, 240),
+		Color = Color3.fromRGB(214, 210, 202),
 		Material = Enum.Material.Concrete,
 		Parent = plotFolder,
 	})
 	pad:SetAttribute("IsPlotFloor", true)
 	pad:SetAttribute("PlotIndex", index)
 
-	-- Glowing perimeter strips
+	-- Architectural stone perimeter curbs (replaces garish neon-cyan border strips!)
 	local borderParts: { BasePart } = {}
-	local defaultGlow = Color3.fromRGB(56, 189, 248)
-	local thickness = 0.8
+	local defaultCurb = Color3.fromRGB(168, 174, 182)
+	local thickness = 0.75
 
 	local borders = {
-		{ Size = Vector3.new(sizeX + thickness * 2, 0.35, thickness), Offset = Vector3.new(0, 0.1, -sizeZ / 2 - thickness / 2) },
-		{ Size = Vector3.new(sizeX + thickness * 2, 0.35, thickness), Offset = Vector3.new(0, 0.1, sizeZ / 2 + thickness / 2) },
-		{ Size = Vector3.new(thickness, 0.35, sizeZ), Offset = Vector3.new(-sizeX / 2 - thickness / 2, 0.1, 0) },
-		{ Size = Vector3.new(thickness, 0.35, sizeZ), Offset = Vector3.new(sizeX / 2 + thickness / 2, 0.1, 0) },
+		{ Size = Vector3.new(sizeX + thickness * 2, 0.4, thickness), Offset = Vector3.new(0, 0.12, -sizeZ / 2 - thickness / 2) },
+		{ Size = Vector3.new(sizeX + thickness * 2, 0.4, thickness), Offset = Vector3.new(0, 0.12, sizeZ / 2 + thickness / 2) },
+		{ Size = Vector3.new(thickness, 0.4, sizeZ), Offset = Vector3.new(-sizeX / 2 - thickness / 2, 0.12, 0) },
+		{ Size = Vector3.new(thickness, 0.4, sizeZ), Offset = Vector3.new(sizeX / 2 + thickness / 2, 0.12, 0) },
 	}
 	for i, b in ipairs(borders) do
 		local bp = createPart({
 			Name = "Border_" .. tostring(i),
 			Size = b.Size,
 			Position = origin + b.Offset,
-			Color = defaultGlow,
-			Material = Enum.Material.Neon,
+			Color = defaultCurb,
+			Material = Enum.Material.Concrete,
 			CanCollide = false,
 			Parent = plotFolder,
 		})
 		table.insert(borderParts, bp)
 	end
 
-	-- Plot entrance pylon sign facing the boulevard
+	-- Plot entrance architectural monolith sign facing the boulevard
 	local signOffsetZ = facingZSign * (sizeZ / 2 + 3)
 	local pylon = createPart({
 		Name = "PlotSignPylon",
-		Size = Vector3.new(12, 7, 1.2),
-		Position = origin + Vector3.new(-sizeX / 2 + 8, 3.5, signOffsetZ),
-		Color = Color3.fromRGB(11, 18, 33),
+		Size = Vector3.new(11, 6.2, 1.1),
+		Position = origin + Vector3.new(-sizeX / 2 + 8, 3.1, signOffsetZ),
+		Color = Color3.fromRGB(22, 30, 44),
+		Material = Enum.Material.Metal,
 		Parent = plotFolder,
 	})
 	createPart({
 		Name = "SignGoldTrim",
-		Size = Vector3.new(12.2, 0.35, 1.4),
-		Position = pylon.Position + Vector3.new(0, 3.3, 0),
-		Color = Color3.fromRGB(245, 185, 66),
-		Material = Enum.Material.Neon,
+		Size = Vector3.new(11.2, 0.3, 1.3),
+		Position = pylon.Position + Vector3.new(0, 2.95, 0),
+		Color = Color3.fromRGB(225, 178, 72),
+		Material = Enum.Material.Metal,
 		Parent = plotFolder,
 	})
 
@@ -138,7 +143,7 @@ local function buildPlotPad(index: number, origin: Vector3, facingZSign: number,
 	local signLabel = Instance.new("TextLabel")
 	signLabel.Size = UDim2.fromScale(1, 1)
 	signLabel.BackgroundTransparency = 1
-	signLabel.Text = string.format("PLOT #%d\nAVAILABLE", index)
+	signLabel.Text = string.format("LOT #%d\nAVAILABLE", index)
 	signLabel.TextColor3 = Color3.fromRGB(248, 250, 252)
 	signLabel.Font = Enum.Font.GothamBold
 	signLabel.TextScaled = true
@@ -166,7 +171,10 @@ function WorldService.Init(): { PlotSlot }
 		return _plots
 	end
 
-	-- Remove default Baseplate if present so our Starter District sits cleanly at Y = 0
+	-- 1. Configure Golden-Hour Future Lighting, Atmosphere, Sky, Clouds & Dusk/Night system
+	DistrictAtmosphereBuilder.Init()
+
+	-- Remove default Baseplate if present so our Central District sits cleanly at Y = 0
 	local existingBaseplate = Workspace:FindFirstChild("Baseplate")
 	if existingBaseplate then
 		existingBaseplate:Destroy()
@@ -176,12 +184,12 @@ function WorldService.Init(): { PlotSlot }
 	worldFolder.Name = "BillionaireWorld"
 	worldFolder.Parent = Workspace
 
-	-- Expansive emerald-slate ground surrounding the Starter District
+	-- Sunlit natural park grass ground surrounding the Central District
 	createPart({
 		Name = "DistrictGround",
-		Size = Vector3.new(600, 4, 420),
+		Size = Vector3.new(720, 4, 540),
 		Position = Vector3.new(0, -2.55, 0),
-		Color = Color3.fromRGB(28, 44, 58),
+		Color = Color3.fromRGB(76, 128, 72),
 		Material = Enum.Material.Grass,
 		Parent = worldFolder,
 	})
@@ -191,81 +199,53 @@ function WorldService.Init(): { PlotSlot }
 		Name = "StarterBoulevard",
 		Size = Vector3.new(440, 0.5, 28),
 		Position = Vector3.new(0, -0.35, 0),
-		Color = Color3.fromRGB(22, 30, 46),
+		Color = Color3.fromRGB(48, 54, 64),
 		Material = Enum.Material.Asphalt,
 		Parent = worldFolder,
 	})
 
 	-- Boulevard center dashed lane lines
 	for x = -190, 190, 24 do
-		createPart({
-			Name = "LaneDash",
-			Size = Vector3.new(12, 0.08, 0.6),
-			Position = Vector3.new(x, -0.08, 0),
-			Color = Color3.fromRGB(245, 185, 66),
-			CanCollide = false,
-			Parent = worldFolder,
-		})
+		if math.abs(x) > 36 then
+			createPart({
+				Name = "LaneDash",
+				Size = Vector3.new(12, 0.08, 0.55),
+				Position = Vector3.new(x, -0.08, 0),
+				Color = Color3.fromRGB(238, 192, 68),
+				CanCollide = false,
+				Parent = worldFolder,
+			})
+		end
 	end
 
-	-- Sidewalks along north and south edges of the boulevard
-	for _, zSide in ipairs({ -18, 18 }) do
+	-- Wide patterned concrete sidewalks along north and south edges of the boulevard
+	for _, zSide in ipairs({ -18.5, 18.5 }) do
 		createPart({
 			Name = "Sidewalk",
-			Size = Vector3.new(440, 0.6, 8),
+			Size = Vector3.new(440, 0.6, 9),
 			Position = Vector3.new(0, -0.25, zSide),
-			Color = Color3.fromRGB(203, 213, 225),
+			Color = Color3.fromRGB(214, 210, 202),
 			Material = Enum.Material.Concrete,
 			Parent = worldFolder,
 		})
 	end
 
-	-- Central Welcome Plaza & SpawnLocation
-	createPart({
-		Name = "WelcomePlaza",
-		Size = Vector3.new(32, 0.65, 32),
-		Position = Vector3.new(0, -0.22, 0),
-		Color = Color3.fromRGB(18, 28, 48),
-		Material = Enum.Material.Marble,
-		Parent = worldFolder,
-	})
+	-- Invisible, zero-ForceField SpawnLocation right at the heart of the Central Civic Plaza
 	local spawnLoc = Instance.new("SpawnLocation")
 	spawnLoc.Name = "StarterDistrictSpawn"
-	spawnLoc.Size = Vector3.new(12, 0.5, 12)
-	spawnLoc.Position = Vector3.new(0, 0.2, 0)
+	spawnLoc.Size = Vector3.new(8, 0.5, 8)
+	spawnLoc.Position = Vector3.new(0, 0.1, 0)
 	spawnLoc.Anchored = true
-	spawnLoc.Color = Color3.fromRGB(56, 189, 248)
-	spawnLoc.Material = Enum.Material.Neon
-	spawnLoc.Transparency = 0.65
+	spawnLoc.CanCollide = false
+	spawnLoc.Transparency = 1
+	spawnLoc.Duration = 0
 	spawnLoc.Neutral = true
 	spawnLoc.Parent = worldFolder
 
-	-- Streetlamps along the boulevard
-	for x = -165, 165, 55 do
-		for _, zPos in ipairs({ -20, 20 }) do
-			createPart({
-				Name = "BoulevardLampPole",
-				Size = Vector3.new(0.6, 14, 0.6),
-				Position = Vector3.new(x, 7, zPos),
-				Color = Color3.fromRGB(18, 28, 48),
-				Material = Enum.Material.Metal,
-				Parent = worldFolder,
-			})
-			local bulb = createPart({
-				Name = "BoulevardLampGlow",
-				Size = Vector3.new(1.5, 1.5, 1.5),
-				Position = Vector3.new(x, 14.2, zPos),
-				Color = Color3.fromRGB(56, 189, 248),
-				Material = Enum.Material.Neon,
-				Parent = worldFolder,
-			})
-			local light = Instance.new("PointLight")
-			light.Color = Color3.fromRGB(186, 230, 253)
-			light.Brightness = 1.2
-			light.Range = 36
-			light.Parent = bulb
-		end
-	end
+	-- 2. Build Central District Visual Transformation (Elevation, Plaza & Roads, 9-Tower Skyline)
+	DistrictElevationBuilder.Build(worldFolder)
+	DistrictPlazaAndRoadsBuilder.Build(worldFolder)
+	DistrictArchitectureBuilder.Build(worldFolder)
 
 	-- 6 Player Plots: 3 on North side (Z = -70), 3 on South side (Z = +70)
 	local plotsFolder = Instance.new("Folder")
@@ -495,46 +475,21 @@ function WorldService.Init(): { PlotSlot }
 	for _, npcId in ipairs(NpcCatalog.OrderedIds) do
 		local npcDef = NpcCatalog.Items[npcId]
 		if npcDef then
-			local pos = Vector3.new(npcDef.HubPosition[1], npcDef.HubPosition[2], npcDef.HubPosition[3])
+			local groundPos = Vector3.new(npcDef.HubPosition[1], 0, npcDef.HubPosition[3])
 			local accent = Color3.fromRGB(npcDef.AccentColor[1], npcDef.AccentColor[2], npcDef.AccentColor[3])
-			local m = Instance.new("Model")
-			m.Name = "NPC_" .. npcId
-			m.Parent = npcFolder
-
-			local torso = createPart({
-				Name = "Torso",
-				Size = Vector3.new(2, 2.6, 1.2),
-				Position = pos + Vector3.new(0, 1.1, 0),
-				Color = accent,
-				Material = Enum.Material.SmoothPlastic,
-				Parent = m,
-			})
-			createPart({
-				Name = "Legs",
-				Size = Vector3.new(1.8, 2.2, 1.1),
-				Position = pos + Vector3.new(0, -1.3, 0),
-				Color = Color3.fromRGB(26, 40, 68),
-				Parent = m,
-			})
-			local head = createPart({
-				Name = "Head",
-				Size = Vector3.new(1.4, 1.4, 1.4),
-				Position = pos + Vector3.new(0, 3.1, 0),
-				Color = Color3.fromRGB(235, 205, 180),
-				Parent = m,
-			})
-			head.Shape = Enum.PartType.Ball
+			local torso = DistrictArchitectureBuilder.BuildStylizedNpc(npcFolder, "NPC_" .. npcId, groundPos, accent)
+			local head = if torso.Parent then torso.Parent:FindFirstChild("Head") else nil
 
 			local bb = Instance.new("BillboardGui")
-			bb.Size = UDim2.fromOffset(170, 42)
-			bb.StudsOffset = Vector3.new(0, 2.4, 0)
-			bb.MaxDistance = 70
-			bb.Parent = head
+			bb.Size = UDim2.fromOffset(164, 38)
+			bb.StudsOffset = Vector3.new(0, 2.2, 0)
+			bb.MaxDistance = 65
+			bb.Parent = head or torso
 
 			local lbl = Instance.new("TextLabel")
 			lbl.Size = UDim2.fromScale(1, 1)
 			lbl.BackgroundColor3 = Color3.fromRGB(11, 18, 33)
-			lbl.BackgroundTransparency = 0.2
+			lbl.BackgroundTransparency = 0.25
 			lbl.Text = npcDef.Name .. "\n" .. npcDef.Role
 			lbl.TextColor3 = Color3.fromRGB(248, 250, 252)
 			lbl.Font = Enum.Font.GothamMedium

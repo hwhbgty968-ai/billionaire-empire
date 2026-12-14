@@ -10,7 +10,8 @@
 3. **Optional Employees & Manager Exploit (Being fixed in Phase 1):** Employees are not assigned to specific businesses and do not fill operational role slots; hiring Managers with zero operational staff boosts revenue unconditionally.
 4. **ASX Dividend Flash-Buy & Upward Drift Bias (`StockExchangeService.luau`, being fixed in Phase 1):** Dividends pay on the exact tick without a minimum holding period; earnings reports and `EventService._marketIndex` (`0.95..1.20`) are biased upward.
 5. **Unreserved Limit Sell Orders (`StockExchangeService.luau`):** Multiple limit sell orders can reference the same shares; overselling is safely blocked at fill time (no money minting), but unfillable orders remain in `LimitOrders` until cancelled.
-6. **Roblox Studio Play Solo Not Run on Prompt 3:** Automated CLI compile/unit/build checks passed, but interactive Studio runtime testing of Relationships, ASX, News, and BusinessOps panels has not yet been performed.
+6. **Roblox Studio Play Solo Not Run on Prompts 3, 4, or 5:** Automated CLI compile/unit/sim/Rojo checks passed (`76/76` files, `37/37` tests, `219K` `.rbxl`), but interactive Studio runtime testing, FPS profiling, and before/after screenshots have not yet been captured.
+7. **Procedural Primitives vs. Bespoke 3D Meshes (`feat/averon-district-visuals`):** Central District architecture, trees, and ambient vehicles use clean procedural Roblox parts for Rojo reproducibility; future visual passes can swap in custom Blender/Creator Store `MeshParts` + PBR `SurfaceAppearance` maps and verified spatial audio IDs.
 
 ## 2. Pre-Existing Technical Limitations (Out of Scope for Prompt 4)
 - **Vehicle Physics (`CollectionService.luau`):** Static welded wheels on procedural vehicles (future transport phase).

@@ -5,6 +5,7 @@
 	and floating mobile-friendly Build Controls bar when BuildController is active.
 ]]
 
+local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
@@ -20,16 +21,16 @@ type EconomySnapshot = DataTypes.EconomySnapshot
 local HudView = {}
 
 function HudView.Mount(screenGui: ScreenGui)
-	-- Top HUD Bar
-	local topBar = Theme.CreateCard(screenGui, "TopHudBar", UDim2.new(0, 620, 0, 56), Theme.Colors.DeepNavy)
+	-- Sleek translucent Top HUD Bar (keeps dark navy identity without obstructing the 3D city)
+	local topBar = Theme.CreateCard(screenGui, "TopHudBar", UDim2.new(0, 580, 0, 48), Theme.Colors.DeepNavy)
 	topBar.AnchorPoint = Vector2.new(0.5, 0)
-	topBar.Position = UDim2.new(0.5, 0, 0, 12)
-	topBar.BackgroundTransparency = 0.08
-	Theme.AddStroke(topBar, Theme.Colors.ElectricBlue, 1.5, 0.35)
+	topBar.Position = UDim2.new(0.5, 0, 0, 8)
+	topBar.BackgroundTransparency = 0.26
+	Theme.AddStroke(topBar, Theme.Colors.ElectricBlue, 1.2, 0.48)
 
 	local sizeConstraint = Instance.new("UISizeConstraint")
-	sizeConstraint.MaxSize = Vector2.new(660, 56)
-	sizeConstraint.MinSize = Vector2.new(320, 48)
+	sizeConstraint.MaxSize = Vector2.new(610, 50)
+	sizeConstraint.MinSize = Vector2.new(310, 44)
 	sizeConstraint.Parent = topBar
 
 	local list = Instance.new("UIListLayout")
@@ -37,15 +38,16 @@ function HudView.Mount(screenGui: ScreenGui)
 	list.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	list.VerticalAlignment = Enum.VerticalAlignment.Center
 	list.SortOrder = Enum.SortOrder.LayoutOrder
-	list.Padding = UDim.new(0, 14)
+	list.Padding = UDim.new(0, 10)
 	list.Parent = topBar
 
 	local function makeStatPill(order: number, name: string, labelText: string, valueColor: Color3): TextLabel
 		local pill = Instance.new("Frame")
 		pill.Name = name
 		pill.LayoutOrder = order
-		pill.Size = UDim2.new(0, 136, 0, 40)
+		pill.Size = UDim2.new(0, 130, 0, 36)
 		pill.BackgroundColor3 = Theme.Colors.NavySurface
+		pill.BackgroundTransparency = 0.28
 		pill.BorderSizePixel = 0
 		pill.Parent = topBar
 		Theme.AddCorner(pill, 8)
@@ -54,22 +56,22 @@ function HudView.Mount(screenGui: ScreenGui)
 			Parent = pill,
 			Name = "Caption",
 			Text = labelText,
-			Size = UDim2.new(1, -12, 0, 14),
+			Size = UDim2.new(1, -10, 0, 12),
 			Position = UDim2.fromOffset(8, 3),
 			Color = Theme.Colors.MutedSlate,
 			Font = Theme.Fonts.Subheading,
-			TextSize = 10,
+			TextSize = 9,
 		})
 
 		local val = Theme.CreateLabel({
 			Parent = pill,
 			Name = "Value",
 			Text = "$0",
-			Size = UDim2.new(1, -12, 0, 20),
-			Position = UDim2.fromOffset(8, 17),
+			Size = UDim2.new(1, -10, 0, 18),
+			Position = UDim2.fromOffset(8, 15),
 			Color = valueColor,
 			Font = Theme.Fonts.Heading,
-			TextSize = 15,
+			TextSize = 14,
 		})
 		return val
 	end
@@ -79,12 +81,12 @@ function HudView.Mount(screenGui: ScreenGui)
 	local netWorthVal = makeStatPill(3, "NetWorthPill", "NET WORTH", Theme.Colors.Gold)
 	local rankVal = makeStatPill(4, "RankPill", "EMPIRE RANK", Theme.Colors.SubtlePurple)
 
-	-- Live World Event & Market Banner
-	local eventBanner = Theme.CreateCard(screenGui, "WorldEventBanner", UDim2.new(0, 380, 0, 26), Theme.Colors.DeepNavy)
+	-- Slim Live World Event & Market Ticker
+	local eventBanner = Theme.CreateCard(screenGui, "WorldEventBanner", UDim2.new(0, 340, 0, 22), Theme.Colors.DeepNavy)
 	eventBanner.AnchorPoint = Vector2.new(0.5, 0)
-	eventBanner.Position = UDim2.new(0.5, 0, 0, 74)
-	eventBanner.BackgroundTransparency = 0.14
-	Theme.AddStroke(eventBanner, Theme.Colors.Gold, 1.2, 0.35)
+	eventBanner.Position = UDim2.new(0.5, 0, 0, 60)
+	eventBanner.BackgroundTransparency = 0.30
+	Theme.AddStroke(eventBanner, Theme.Colors.Gold, 1.0, 0.48)
 
 	local eventLbl = Theme.CreateLabel({
 		Parent = eventBanner,
@@ -92,9 +94,55 @@ function HudView.Mount(screenGui: ScreenGui)
 		Size = UDim2.fromScale(1, 1),
 		Color = Theme.Colors.Gold,
 		Font = Theme.Fonts.Subheading,
-		TextSize = 11,
+		TextSize = 10,
 		XAlign = Enum.TextXAlignment.Center,
 	})
+
+	-- Client Graphics Quality Preset Toggle (High / Med / Low) for smooth mobile & PC performance
+	local qualityLevels = { "High", "Med", "Low" }
+	local qIdx = 1
+	local qualityBtn: TextButton
+	local function applyQuality(mode: string)
+		local bloom = Lighting:FindFirstChild("AveronBloom")
+		local sunRays = Lighting:FindFirstChild("AveronSunRays")
+		local dof = Lighting:FindFirstChild("AveronDepthOfField")
+		if mode == "High" then
+			Lighting.GlobalShadows = true
+			if bloom and bloom:IsA("BloomEffect") then bloom.Enabled = true end
+			if sunRays and sunRays:IsA("SunRaysEffect") then sunRays.Enabled = true end
+			if dof and dof:IsA("DepthOfFieldEffect") then dof.Enabled = true end
+		elseif mode == "Med" then
+			Lighting.GlobalShadows = true
+			if bloom and bloom:IsA("BloomEffect") then bloom.Enabled = true end
+			if sunRays and sunRays:IsA("SunRaysEffect") then sunRays.Enabled = false end
+			if dof and dof:IsA("DepthOfFieldEffect") then dof.Enabled = false end
+		else
+			Lighting.GlobalShadows = false
+			if bloom and bloom:IsA("BloomEffect") then bloom.Enabled = false end
+			if sunRays and sunRays:IsA("SunRaysEffect") then sunRays.Enabled = false end
+			if dof and dof:IsA("DepthOfFieldEffect") then dof.Enabled = false end
+		end
+	end
+
+	qualityBtn = Theme.CreateButton({
+		Parent = screenGui,
+		Name = "GraphicsQualityBtn",
+		Text = "GFX: High",
+		Size = UDim2.fromOffset(78, 28),
+		Position = UDim2.new(1, -18, 0, 56),
+		Color = Theme.Colors.DeepNavy,
+		TextColor = Theme.Colors.CrispWhite,
+		TextSize = 11,
+		OnClick = function()
+			qIdx = (qIdx % #qualityLevels) + 1
+			local mode = qualityLevels[qIdx]
+			qualityBtn.Text = "GFX: " .. mode
+			applyQuality(mode)
+		end,
+	})
+	qualityBtn.AnchorPoint = Vector2.new(1, 0)
+	qualityBtn.BackgroundTransparency = 0.25
+	Theme.AddStroke(qualityBtn, Theme.Colors.MutedSlate, 1, 0.45)
 
 	local function updateHud(snapshot: EconomySnapshot?)
 		if not snapshot then

@@ -32,6 +32,7 @@ local NewsService = require(Services.NewsService)
 local StockExchangeService = require(Services.StockExchangeService)
 local BusinessOpsService = require(Services.BusinessOpsService)
 local RelationshipService = require(Services.RelationshipService)
+local AmbientDistrictService = require(Services.AmbientDistrictService)
 
 -- 1. Initialize networking first so clients can bind immediately
 Remotes.InitServer()
@@ -39,6 +40,7 @@ Remotes.InitServer()
 -- 2. Initialize world & core services
 NewsService.Init()
 PlotService.Init()
+AmbientDistrictService.Init()
 PlayerDataService.Init()
 EconomyService.SetPlotMetaProvider(PlotService.GetPlotMeta)
 EventService.Init()
