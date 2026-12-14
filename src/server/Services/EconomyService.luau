@@ -6,6 +6,7 @@
 	business & asset valuations, net worth, ranks, empire upgrades, and snapshots.
 ]]
 
+local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -18,6 +19,7 @@ local CollectionCatalog = require(ReplicatedStorage.Shared.Config.CollectionCata
 local QuestCatalog = require(ReplicatedStorage.Shared.Config.QuestCatalog)
 local HousingCatalog = require(ReplicatedStorage.Shared.Config.HousingCatalog)
 local NpcCatalog = require(ReplicatedStorage.Shared.Config.NpcCatalog)
+local StaffingEngine = require(ReplicatedStorage.Shared.Config.StaffingEngine)
 local DataTypes = require(ReplicatedStorage.Shared.Types.DataTypes)
 local Remotes = require(ReplicatedStorage.Shared.Network.Remotes)
 
@@ -34,6 +36,7 @@ local _getPlotMeta: ((Player) -> (number?, { number }?))? = nil
 local _getWorldModifiers: (() -> (string?, number, number))? = nil
 local _getPortfolioValuation: ((PlayerData) -> number)? = nil
 local _getBusinessOpsModifiers: ((PlayerData, string) -> (number, number, number))? = nil -- revMult, expMult, valMult
+local _getDistrictCompetition: ((string) -> number)? = nil
 local _getActiveChallenge: ((Player) -> (string?, string?, string?))? = nil -- challengeId, title, businessId
 
 function EconomyService.SetPlotMetaProvider(fn: (Player) -> (number?, { number }?))
@@ -52,6 +55,10 @@ function EconomyService.SetBusinessOpsProvider(fn: (PlayerData, string) -> (numb
 	_getBusinessOpsModifiers = fn
 end
 
+function EconomyService.SetDistrictCompetitionProvider(fn: (string) -> number)
+	_getDistrictCompetition = fn
+end
+
 function EconomyService.SetActiveChallengeProvider(fn: (Player) -> (string?, string?, string?))
 	_getActiveChallenge = fn
 end
@@ -60,6 +67,7 @@ function EconomyService.ComputeMetrics(data: PlayerData): {
 	RevenuePerSec: number,
 	ExpensePerSec: number,
 	PayrollPerSec: number,
+	OperatingNetExclWagesPerSec: number,
 	ProfitPerSec: number,
 	BusinessValuation: number,
 	AssetValuation: number,
@@ -72,15 +80,16 @@ function EconomyService.ComputeMetrics(data: PlayerData): {
 	RankName: string,
 	NextRankName: string?,
 	NextRankMinNetWorth: number?,
+	BusinessEvals: { [string]: StaffingEngine.BusinessEvalResult },
 }
 	local upgradeMult = UpgradeCatalog.GetTotalMultiplier(data.Upgrades)
 	local upgradeValBonus = UpgradeCatalog.GetTotalValuationBonus(data.Upgrades)
 	local districtMult = DistrictCatalog.GetTotalRevenueMultiplier(data.UnlockedDistricts)
 	local collectionMult = CollectionCatalog.GetTotalRevenueMultiplier(data.Collectibles)
 	local collectionVal = CollectionCatalog.GetTotalValuation(data.Collectibles)
-	local prestigeMult = 1 + ((data.PrestigeLevel or 0) * QuestCatalog.PrestigeBonusPerLevelPct / 100)
-	local vipMult = if data.OwnedPasses and data.OwnedPasses.vip_executive_pass then 1.10 else 1.0
-	local boostMult = if (data.BoostExpiresAt or 0) > os.time() then 2.0 else 1.0
+	local prestigeBonus = ((data.PrestigeLevel or 0) * QuestCatalog.PrestigeBonusPerLevelPct) / 100
+	local vipBonus = if data.OwnedPasses and data.OwnedPasses.vip_executive_pass then 0.10 else 0
+	local boostBonus = if (data.BoostExpiresAt or 0) > os.time() then 0.40 else 0
 
 	local eventMult = 1.0
 	local marketIdx = 1.0
@@ -90,16 +99,34 @@ function EconomyService.ComputeMetrics(data: PlayerData): {
 		marketIdx = mi
 	end
 
-	-- Employee productivity, satisfaction, and payroll
-	local employeeProdPct = 0
+	-- Soft-capped additive global multiplier (bonus^0.8, hard cap 2.50x)
+	local cappedGlobalMult = StaffingEngine.ComputeCappedMultiplier({
+		UpgradeBonus = upgradeMult - 1.0,
+		DistrictBonus = districtMult - 1.0,
+		CollectionBonus = collectionMult - 1.0,
+		PrestigeBonus = prestigeBonus,
+		VipBonus = vipBonus,
+		BoostBonus = boostBonus,
+		EventBonus = eventMult - 1.0,
+	})
+
+	-- Partition payroll per assigned business + unassigned payroll (unassigned staff STILL cost wages!)
 	local employeeSat = 0
 	local payrollPerSec = 0
+	local wagesByBiz: { [string]: number } = {}
+	local unassignedPayrollPerSec = 0
+
 	for _, emp in ipairs(data.Employees) do
 		local rDef = EmployeeCatalog.Get(emp.RoleId)
 		if rDef then
-			employeeProdPct += EmployeeCatalog.GetEffectiveProductivityPct(rDef, emp.SkillLevel)
-			employeeSat += EmployeeCatalog.GetEffectiveSatisfaction(rDef, emp.SkillLevel)
-			payrollPerSec += EmployeeCatalog.GetEffectiveSalary(rDef, emp.SkillLevel)
+			local sal = EmployeeCatalog.GetEffectiveSalary(rDef, emp.SkillLevel)
+			payrollPerSec += sal
+			if emp.BusinessId and data.Businesses[emp.BusinessId] then
+				wagesByBiz[emp.BusinessId] = (wagesByBiz[emp.BusinessId] or 0) + sal
+				employeeSat += EmployeeCatalog.GetEffectiveSatisfaction(rDef, emp.SkillLevel)
+			else
+				unassignedPayrollPerSec += sal
+			end
 		end
 	end
 
@@ -109,39 +136,50 @@ function EconomyService.ComputeMetrics(data: PlayerData): {
 	for _, bSave in pairs(data.Businesses) do
 		totalBizLevels += bSave.Level
 	end
-	local qualitySat = math.min(15, totalBizLevels * 2)
-	local customerSatisfaction = math.clamp(math.floor(50 + employeeSat + decorSat + qualitySat + 0.5), 0, 100)
-
-	-- Satisfaction multiplier: 0.75x at 0%, 1.0x at 50%, 1.50x at 100%
-	local satisfactionMult = 0.75 + (customerSatisfaction / 100) * 0.75
-	local employeeMult = 1 + (employeeProdPct / 100)
-	local effectiveMult = upgradeMult
-		* districtMult
-		* collectionMult
-		* prestigeMult
-		* vipMult
-		* boostMult
-		* eventMult
-		* marketIdx
-		* employeeMult
-		* satisfactionMult
+	local qualitySat = math.min(12, totalBizLevels * 1.5)
+	local customerSatisfaction = math.clamp(math.floor(45 + math.min(28, employeeSat) + decorSat + qualitySat + 0.5), 0, 100)
 
 	local revenuePerSec = 0
-	local businessExpensePerSec = 0
+	local totalExpensePerSec = 0
 	local businessValuation = 0
+	local businessEvals: { [string]: StaffingEngine.BusinessEvalResult } = {}
+	local totalCapacityRatio = 0
+	local bizCount = 0
 
+	local clockTime = Lighting.ClockTime
 	for businessId, bSave in pairs(data.Businesses) do
 		local def = BusinessCatalog.Get(businessId)
 		if def then
-			local opsRevMult, opsExpMult, opsValMult = 1.0, 1.0, 1.0
-			if _getBusinessOpsModifiers then
-				opsRevMult, opsExpMult, opsValMult = _getBusinessOpsModifiers(data, businessId)
+			bizCount += 1
+			local ops = if data.BusinessOps then data.BusinessOps[businessId] else nil
+			local branches = if ops then (ops.Branches or 0) else 0
+			local comp = if _getDistrictCompetition then _getDistrictCompetition(def.DistrictId) else 1.0
+
+			local eval = StaffingEngine.EvaluateBusiness(def, bSave.Level, ops, data.Employees, {
+				ClockTime = clockTime,
+				DistrictCompetition = comp,
+				MarketIndex = marketIdx,
+				CappedGlobalMult = cappedGlobalMult,
+				PlayerSatisfaction = customerSatisfaction,
+				AssignedWagesPerSec = wagesByBiz[businessId] or 0,
+			})
+			businessEvals[businessId] = eval
+
+			revenuePerSec += eval.GrossRevenuePerSec
+			totalExpensePerSec += eval.TotalExpensesPerSec
+			local valMult = 1 + (branches * 0.50)
+			businessValuation += math.floor(BusinessCatalog.GetValuation(def, bSave.Level) * valMult + 0.5)
+
+			if eval.DemandPerMin > 0 then
+				totalCapacityRatio += math.min(1, eval.SalesPerMin / eval.DemandPerMin)
 			end
-			revenuePerSec += BusinessCatalog.GetRevenuePerSec(def, bSave.Level, effectiveMult * opsRevMult)
-			businessExpensePerSec += BusinessCatalog.GetExpensePerSec(def, bSave.Level) * opsExpMult
-			businessValuation += math.floor(BusinessCatalog.GetValuation(def, bSave.Level) * opsValMult + 0.5)
 		end
 	end
+
+	-- Unassigned employees still drain payroll!
+	totalExpensePerSec += unassignedPayrollPerSec
+
+	local avgUtilizationPct = if bizCount > 0 then math.floor((totalCapacityRatio / bizCount) * 1000 + 0.5) / 10 else 0
 
 	local housingVal = 0
 	if data.Housing and data.Housing.OwnedHomes then
@@ -162,28 +200,31 @@ function EconomyService.ComputeMetrics(data: PlayerData): {
 
 	local stockPortfolioValue = if _getPortfolioValuation then _getPortfolioValuation(data) else 0
 
-	local totalExpensePerSec = businessExpensePerSec + payrollPerSec
 	local profitPerSec = revenuePerSec - totalExpensePerSec
+	-- Operating net excluding wages (since wages are settled on the explicit 30s Wage Cycle)
+	local operatingNetExclWages = revenuePerSec - (totalExpensePerSec - payrollPerSec)
 	local bankBal = data.BankBalance or 0
 	local netWorth = math.floor(data.Cash + bankBal + businessValuation + assetValuation + stockPortfolioValue + 0.5)
 	local currentRank, nextRank = GameConfig.GetRankForNetWorth(netWorth)
 
 	return {
-		RevenuePerSec = math.floor(revenuePerSec * 10 + 0.5) / 10,
-		ExpensePerSec = math.floor(totalExpensePerSec * 10 + 0.5) / 10,
-		PayrollPerSec = math.floor(payrollPerSec * 10 + 0.5) / 10,
-		ProfitPerSec = math.floor(profitPerSec * 10 + 0.5) / 10,
+		RevenuePerSec = math.floor(revenuePerSec * 100 + 0.5) / 100,
+		ExpensePerSec = math.floor(totalExpensePerSec * 100 + 0.5) / 100,
+		PayrollPerSec = math.floor(payrollPerSec * 100 + 0.5) / 100,
+		OperatingNetExclWagesPerSec = math.floor(operatingNetExclWages * 100 + 0.5) / 100,
+		ProfitPerSec = math.floor(profitPerSec * 100 + 0.5) / 100,
 		BusinessValuation = businessValuation,
 		AssetValuation = assetValuation,
 		StockPortfolioValue = stockPortfolioValue,
-		EmployeeProductivityPct = math.floor(employeeProdPct * 10 + 0.5) / 10,
+		EmployeeProductivityPct = avgUtilizationPct,
 		CustomerSatisfaction = customerSatisfaction,
-		EffectiveRevenueMultiplier = effectiveMult,
+		EffectiveRevenueMultiplier = cappedGlobalMult,
 		NetWorth = netWorth,
 		RankId = currentRank.Id,
 		RankName = currentRank.Name,
 		NextRankName = if nextRank then nextRank.Name else nil,
 		NextRankMinNetWorth = if nextRank then nextRank.MinNetWorth else nil,
+		BusinessEvals = businessEvals,
 	}
 end
 

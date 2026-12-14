@@ -122,6 +122,10 @@ Remotes.GetFunction(Remotes.Functions.FireEmployee).OnServerInvoke = function(pl
 	return EmployeeService.FireEmployee(player, uid)
 end
 
+Remotes.GetFunction(Remotes.Functions.AssignEmployee).OnServerInvoke = function(player: Player, uid: any, businessId: any)
+	return EmployeeService.AssignEmployee(player, uid, businessId)
+end
+
 Remotes.GetFunction(Remotes.Functions.UnlockDistrict).OnServerInvoke = function(player: Player, districtId: any)
 	return CityService.UnlockDistrict(player, districtId)
 end

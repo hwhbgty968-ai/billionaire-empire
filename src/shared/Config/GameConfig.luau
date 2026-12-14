@@ -9,8 +9,8 @@ local GameConfig = {}
 
 GameConfig.GameName = "AVERON"
 GameConfig.Tagline = "AMBITION · VISION · ENTERPRISE · RESILIENCE · OPPORTUNITY · NETWORK"
-GameConfig.Version = "2.1.0-prompt3"
-GameConfig.DataSchemaVersion = 8
+GameConfig.Version = "2.2.0-economy-staffing"
+GameConfig.DataSchemaVersion = 9
 
 -- Visual design palette (RGB 0..255 for Color3.fromRGB)
 GameConfig.Palette = {
@@ -31,6 +31,7 @@ GameConfig.Economy = {
 	StartingCash = 1000,
 	StartingBankBalance = 0,
 	IncomeTickSeconds = 1,
+	WageCycleSeconds = 30, -- Payroll deducted every 30s; unpaid wages lower morale & cause staff to quit
 	MaxCashCap = 1e15, -- $1 Quadrillion sanity guard against overflow/exploits
 	SellRefundRate = 0.75, -- 75% refund when deleting placed structures
 	AutoSaveIntervalSeconds = 120,
@@ -68,6 +69,7 @@ GameConfig.RateLimits = {
 	HireEmployee = 3,
 	TrainEmployee = 4,
 	FireEmployee = 4,
+	AssignEmployee = 5,
 	BuyCollectible = 3,
 	SpawnVehicle = 1,
 	VisitPlayerPlot = 2,

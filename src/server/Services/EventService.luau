@@ -26,43 +26,43 @@ EventService.Catalog = {
 	{
 		Id = "city_festival",
 		Name = "City Music Festival",
-		Description = "Thousands flock to the districts! +35% Empire Revenue.",
-		RevenueMultiplier = 1.35,
+		Description = "Festivals lift local foot traffic! +18% Demand Bonus.",
+		RevenueMultiplier = 1.18,
 		DurationSeconds = 45,
 	},
 	{
-		Id = "celebrity_visit",
-		Name = "VIP Celebrity Visit",
-		Description = "A-list icons are touring local shops! +50% Empire Revenue.",
-		RevenueMultiplier = 1.50,
-		DurationSeconds = 40,
+		Id = "slow_market_week",
+		Name = "Slow Market Week",
+		Description = "Cautious consumer spending cools demand (-18%). Watch payroll & stock!",
+		RevenueMultiplier = 0.82,
+		DurationSeconds = 45,
 	},
 	{
 		Id = "tourism_boom",
-		Name = "International Tourism Boom",
-		Description = "Global travelers flood the boulevard! +40% Empire Revenue.",
-		RevenueMultiplier = 1.40,
-		DurationSeconds = 50,
+		Name = "Waterfront Tourism Wave",
+		Description = "Visitors tour AVERON districts! +22% Demand Bonus.",
+		RevenueMultiplier = 1.22,
+		DurationSeconds = 45,
 	},
 	{
-		Id = "customer_rush",
-		Name = "Golden Customer Rush",
-		Description = "Peak shopping frenzy across all industries! +60% Empire Revenue.",
-		RevenueMultiplier = 1.60,
-		DurationSeconds = 35,
+		Id = "supply_crunch",
+		Name = "Regional Supply Slowdown",
+		Description = "Higher wholesale friction slows commerce (-14%). Keep reserves ready.",
+		RevenueMultiplier = 0.86,
+		DurationSeconds = 40,
 	},
 	{
 		Id = "global_exhibition",
-		Name = "Global Business Expo",
-		Description = "Investors are scouting standout empires! +30% Empire Revenue.",
-		RevenueMultiplier = 1.30,
-		DurationSeconds = 50,
+		Name = "AVERON Trade Expo",
+		Description = "Industry leaders visit local businesses! +15% Demand Bonus.",
+		RevenueMultiplier = 1.15,
+		DurationSeconds = 45,
 	},
 	{
 		Id = "seasonal_gala",
-		Name = "Seasonal Billionaire Gala",
-		Description = "Luxury spending surges citywide! +45% Empire Revenue.",
-		RevenueMultiplier = 1.45,
+		Name = "Seasonal Civic Gala",
+		Description = "Evening spending rises across central districts! +20% Demand Bonus.",
+		RevenueMultiplier = 1.20,
 		DurationSeconds = 45,
 	},
 } :: { WorldEventDef }
@@ -83,13 +83,12 @@ end
 function EventService.Init()
 	EconomyService.SetWorldModifierProvider(EventService.GetWorldModifiers)
 
-	-- World Events & Dynamic Market loop
+	-- World Events & Dynamic Market loop (can genuinely fall during downturns: 0.72x - 1.18x)
 	task.spawn(function()
 		local idx = 0
 		while true do
-			-- Calm market period (45s) with gentle dynamic market index fluctuation (0.95x - 1.20x)
 			_activeEvent = nil
-			_marketIndex = math.floor((0.95 + math.random() * 0.25) * 100 + 0.5) / 100
+			_marketIndex = math.floor((0.72 + math.random() * 0.46) * 100 + 0.5) / 100
 			for _, p in ipairs(Players:GetPlayers()) do
 				EconomyService.BroadcastState(p)
 			end

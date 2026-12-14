@@ -157,35 +157,106 @@ function BusinessService.UpgradeBusiness(player: Player, businessId: any): Actio
 end
 
 function BusinessService.Init()
-	-- Server-authoritative passive income & payroll tick
+	-- Server-authoritative operating tick (sales, COGS, overhead, supply consumption) + 30s Wage Cycle
 	task.spawn(function()
 		local tickSeconds = GameConfig.Economy.IncomeTickSeconds
+		local wageCycleSec = GameConfig.Economy.WageCycleSeconds or 30
+		local tickCounter = 0
+
 		while true do
 			task.wait(tickSeconds)
+			tickCounter += 1
+			local isWageCycle = (tickCounter % wageCycleSec == 0)
+
 			for _, player in ipairs(Players:GetPlayers()) do
 				local data = PlayerDataService.GetData(player)
 				if data then
 					local metrics = EconomyService.ComputeMetrics(data)
+					local changed = false
+
+					-- 1. Update per-business TotalEarned and consume Supply proportionally to REAL sales
 					for businessId, bSave in pairs(data.Businesses) do
-						local def = BusinessCatalog.Get(businessId)
-						if def then
-							local rev = BusinessCatalog.GetRevenuePerSec(def, bSave.Level, metrics.EffectiveRevenueMultiplier)
-							local exp = BusinessCatalog.GetExpensePerSec(def, bSave.Level)
-							bSave.TotalEarned += math.max(0, rev - exp) * tickSeconds
+						local eval = metrics.BusinessEvals[businessId]
+						if eval then
+							if eval.NetProfitPerSec > 0 then
+								bSave.TotalEarned += eval.NetProfitPerSec * tickSeconds
+							end
+							if data.BusinessOps and data.BusinessOps[businessId] and eval.SupplyBurnPerMin > 0 then
+								local ops = data.BusinessOps[businessId]
+								ops.SupplyPct = math.max(0, ops.SupplyPct - (eval.SupplyBurnPerMin / 60) * tickSeconds)
+							end
 						end
 					end
 
-					local netTick = metrics.ProfitPerSec * tickSeconds
-					if netTick > 0 then
-						EconomyService.AddCash(player, netTick, true)
-						EconomyService.BroadcastState(player)
-					elseif netTick < 0 then
-						-- Payroll exceeds revenue: deduct safely without ever going below $0
-						local deduct = math.min(data.Cash, math.abs(netTick))
+					-- 2. Apply operating net (excluding wages, settled on wage cycle)
+					local opTick = metrics.OperatingNetExclWagesPerSec * tickSeconds
+					if opTick > 0 then
+						EconomyService.AddCash(player, opTick, true)
+						changed = true
+					elseif opTick < 0 then
+						local avail = data.Cash + (data.BankBalance or 0)
+						local deduct = math.min(avail, math.abs(opTick))
 						if deduct > 0 then
-							EconomyService.SpendCash(player, deduct)
-							EconomyService.BroadcastState(player)
+							EconomyService.SpendFromCashOrBank(player, deduct)
+							changed = true
 						end
+					end
+
+					-- 3. Explicit 30-second Wage Cycle (deducted from Cash/Bank; unpaid wages hurt morale & cause quits)
+					if isWageCycle and #data.Employees > 0 and metrics.PayrollPerSec > 0 then
+						local cyclePayroll = math.max(1, math.floor(metrics.PayrollPerSec * wageCycleSec + 0.5))
+						if EconomyService.SpendFromCashOrBank(player, cyclePayroll) then
+							for _, emp in ipairs(data.Employees) do
+								emp.UnpaidCycles = 0
+							end
+							if data.BusinessOps then
+								for _, ops in pairs(data.BusinessOps) do
+									ops.StaffMorale = math.min(100, (ops.StaffMorale or 75) + 2)
+								end
+							end
+							changed = true
+						else
+							-- Unpaid wages: lower morale & increment UnpaidCycles; staff quit at 3 consecutive misses
+							if data.BusinessOps then
+								for _, ops in pairs(data.BusinessOps) do
+									ops.StaffMorale = math.max(0, (ops.StaffMorale or 75) - 15)
+								end
+							end
+							local remaining = {}
+							local quitNames = {}
+							for _, emp in ipairs(data.Employees) do
+								local misses = (emp.UnpaidCycles or 0) + 1
+								emp.UnpaidCycles = misses
+								if misses >= 3 then
+									table.insert(quitNames, emp.Name)
+								else
+									table.insert(remaining, emp)
+								end
+							end
+							data.Employees = remaining
+							PlayerDataService.MarkDirty(player)
+							changed = true
+
+							if #quitNames > 0 then
+								EconomyService.SendToast(
+									player,
+									"Staff Quit (Unpaid Wages!)",
+									table.concat(quitNames, ", ") .. " quit after 3 missed wage cycles!",
+									"error"
+								)
+							else
+								EconomyService.SendToast(
+									player,
+									"Missed Payroll!",
+									string.format("Could not pay $%d wages! Staff morale dropped (-15).", cyclePayroll),
+									"warning"
+								)
+							end
+						end
+					end
+
+					if changed then
+						EconomyService.BroadcastState(player)
 					end
 				end
 			end

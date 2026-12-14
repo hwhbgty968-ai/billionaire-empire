@@ -90,7 +90,7 @@ function EmployeesPanel.Create(parent: Instance): Frame
 		local payroll = if snapshot then snapshot.PayrollPerSec else 0
 
 		summaryLbl.Text = string.format(
-			"Staff: %d/%d  •  Productivity: +%.1f%%  •  Payroll: %s",
+			"Staff: %d/%d  •  Utilization: %.0f%%  •  Payroll: %s (paid every 30s)",
 			#employees,
 			EmployeeCatalog.MaxEmployeesBase,
 			prodPct,
@@ -135,9 +135,7 @@ function EmployeesPanel.Create(parent: Instance): Frame
 				Theme.CreateLabel({
 					Parent = card,
 					Text = string.format(
-						"+%d%% Productivity  •  +%d Satisfaction  •  Salary: %s",
-						def.ProductivityBonusPercent,
-						def.SatisfactionBonus,
+						"Wages: %s (30s cycle)  •  Assign to a matching RoleSlot after hiring",
 						Formatters.CurrencyPerSec(-def.SalaryPerSec)
 					),
 					Size = UDim2.new(0.72, 0, 0, 16),
@@ -183,7 +181,7 @@ function EmployeesPanel.Create(parent: Instance): Frame
 			if #employees == 0 then
 				Theme.CreateLabel({
 					Parent = scroll,
-					Text = "No employees hired yet. Switch to 'Hire Staff' to recruit your first team member!",
+					Text = "No employees hired yet. Switch to 'Hire Staff' to recruit operational staff for your businesses!",
 					Size = UDim2.new(1, -8, 0, 40),
 					Color = Theme.Colors.MutedSlate,
 					Font = Theme.Fonts.Subheading,
@@ -193,13 +191,26 @@ function EmployeesPanel.Create(parent: Instance): Frame
 				return
 			end
 
+			-- Build ordered list of owned business IDs for one-click assignment cycling
+			local ownedBizIds: { string } = {}
+			if snapshot and snapshot.Businesses then
+				for bId in pairs(snapshot.Businesses) do
+					table.insert(ownedBizIds, bId)
+				end
+				table.sort(ownedBizIds)
+			end
+
 			for _, emp in ipairs(employees) do
 				local def = EmployeeCatalog.Get(emp.RoleId)
 				if not def then
 					continue
 				end
 
-				local card = Theme.CreateCard(scroll, emp.Uid, UDim2.new(1, -8, 0, 80), Theme.Colors.NavyElevated)
+				local assignedLabel = if emp.BusinessId then ("Assigned: " .. emp.BusinessId) else "UNASSIGNED (0 output!)"
+				local unpaid = emp.UnpaidCycles or 0
+				local unpaidTag = if unpaid > 0 then string.format("  •  UNPAID %d/3!", unpaid) else ""
+
+				local card = Theme.CreateCard(scroll, emp.Uid, UDim2.new(1, -8, 0, 96), Theme.Colors.NavyElevated)
 				Theme.AddPadding(card, 10, 12, 10, 12)
 
 				Theme.CreateLabel({
@@ -211,21 +222,66 @@ function EmployeesPanel.Create(parent: Instance): Frame
 					TextSize = 14,
 				})
 
-				local effProd = EmployeeCatalog.GetEffectiveProductivityPct(def, emp.SkillLevel)
-				local effSat = EmployeeCatalog.GetEffectiveSatisfaction(def, emp.SkillLevel)
 				local effSal = EmployeeCatalog.GetEffectiveSalary(def, emp.SkillLevel)
 				Theme.CreateLabel({
 					Parent = card,
-					Text = string.format(
-						"+%.1f%% Productivity  •  +%d Satisfaction  •  Salary: %s",
-						effProd,
-						effSat,
-						Formatters.CurrencyPerSec(-effSal)
-					),
-					Size = UDim2.new(0.65, 0, 0, 18),
-					Position = UDim2.fromOffset(0, 28),
-					Color = Theme.Colors.EmeraldGreen,
-					TextSize = 12,
+					Text = string.format("%s  •  Wages: %s%s", assignedLabel, Formatters.CurrencyPerSec(-effSal), unpaidTag),
+					Size = UDim2.new(0.68, 0, 0, 18),
+					Position = UDim2.fromOffset(0, 24),
+					Color = if emp.BusinessId then Theme.Colors.EmeraldGreen else Theme.Colors.Gold,
+					TextSize = 11,
+				})
+
+				-- Assign / Cycle Business Button (cycles through owned businesses -> Unassigned)
+				local nextBiz: string? = nil
+				if #ownedBizIds > 0 then
+					if not emp.BusinessId then
+						nextBiz = ownedBizIds[1]
+					else
+						local curIdx = 0
+						for bi, bId in ipairs(ownedBizIds) do
+							if bId == emp.BusinessId then
+								curIdx = bi
+								break
+							end
+						end
+						if curIdx > 0 and curIdx < #ownedBizIds then
+							nextBiz = ownedBizIds[curIdx + 1]
+						else
+							nextBiz = nil
+						end
+					end
+				end
+
+				Theme.CreateButton({
+					Parent = card,
+					Name = "AssignBtn",
+					Text = if #ownedBizIds == 0 then "No Business" elseif nextBiz then ("Assign -> " .. nextBiz) else "Unassign",
+					Size = UDim2.fromOffset(190, 24),
+					Position = UDim2.fromOffset(0, 48),
+					Color = if #ownedBizIds > 0 then Theme.Colors.Gold else Theme.Colors.NavySurface,
+					TextColor = if #ownedBizIds > 0 then Theme.Colors.DeepNavy else Theme.Colors.MutedSlate,
+					TextSize = 10,
+					OnClick = function()
+						if busy or #ownedBizIds == 0 then
+							return
+						end
+						busy = true
+						task.spawn(function()
+							local fn = Remotes.GetFunction(Remotes.Functions.AssignEmployee)
+							local ok, res = pcall(function()
+								return fn:InvokeServer(emp.Uid, nextBiz)
+							end)
+							if ok and res and not res.Success then
+								ClientState.ToastReceived:Fire({
+									Title = "Assignment Blocked",
+									Message = res.Message,
+									Kind = "error",
+								})
+							end
+							busy = false
+						end)
+					end,
 				})
 
 				if emp.SkillLevel < def.MaxSkillLevel then

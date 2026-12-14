@@ -164,12 +164,21 @@ function PlayerDataMigration.MigrateAndValidate(raw: any, nowOverride: number?):
 					local skill = if isFiniteNumber(emp.SkillLevel)
 						then math.clamp(math.floor(emp.SkillLevel), 1, rDef.MaxSkillLevel)
 						else 1
+					local assignedBiz: string? = nil
+					if type(emp.BusinessId) == "string" and data.Businesses[emp.BusinessId] ~= nil then
+						assignedBiz = emp.BusinessId
+					end
+					local unpaid = if isFiniteNumber(emp.UnpaidCycles) and emp.UnpaidCycles >= 0
+						then math.clamp(math.floor(emp.UnpaidCycles), 0, 5)
+						else 0
 					table.insert(data.Employees, {
 						Uid = emp.Uid,
 						RoleId = emp.RoleId,
 						Name = if type(emp.Name) == "string" and #emp.Name > 0 then string.sub(emp.Name, 1, 24) else rDef.Title,
 						SkillLevel = skill,
 						HiredAt = if isFiniteNumber(emp.HiredAt) and emp.HiredAt > 0 then math.floor(emp.HiredAt) else now,
+						BusinessId = assignedBiz,
+						UnpaidCycles = unpaid,
 					})
 				end
 			end
@@ -449,6 +458,7 @@ function PlayerDataMigration.MigrateAndValidate(raw: any, nowOverride: number?):
 						data.StockPortfolio.Positions[ticker] = {
 							Shares = shares,
 							AvgCost = avgCost,
+							LastBoughtAt = if isFiniteNumber(pos.LastBoughtAt) and pos.LastBoughtAt > 0 then math.floor(pos.LastBoughtAt) else 0,
 						}
 					end
 				end

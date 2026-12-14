@@ -24,7 +24,7 @@ export type EmployeeRoleDef = {
 
 local EmployeeCatalog = {}
 
-EmployeeCatalog.MaxEmployeesBase = 12
+EmployeeCatalog.MaxEmployeesBase = 24
 
 EmployeeCatalog.FirstNames = {
 	"Alex", "Jordan", "Maya", "Liam", "Sophia", "Ethan", "Chloe", "Noah",

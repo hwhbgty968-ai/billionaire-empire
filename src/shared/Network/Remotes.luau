@@ -81,6 +81,8 @@ Remotes.Functions = {
 	RelationshipAction = "RelationshipAction", -- Client -> Server: (npcId, actionId) -> ActionResult
 	FamilyAction = "FamilyAction", -- Client -> Server: (actionId, arg) -> ActionResult
 	GetNewsFeed = "GetNewsFeed", -- Client -> Server -> { NewsItem }
+	-- AVERON Prompt 4: Operational Staffing Assignment
+	AssignEmployee = "AssignEmployee", -- Client -> Server: (uid: string, businessId: string?) -> ActionResult
 }
 
 function Remotes.InitServer(): Folder

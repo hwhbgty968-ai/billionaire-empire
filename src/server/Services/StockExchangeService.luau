@@ -128,19 +128,34 @@ local function executeBuyInternal(player: Player, ticker: string, shares: number
 
 	local price = st.Price
 	local totalCost, fee = StockCatalog.ComputeBuyTotal(price, shares)
+
+	-- Portfolio Exposure Cap: ASX cannot be a 100% all-in wealth shortcut (cap at 60% Net Worth, min $25k allowance)
+	local metrics = EconomyService.ComputeMetrics(data)
+	local currentPortfolioVal = StockExchangeService.ComputePortfolioValue(data)
+	local maxAllowedExposure = math.max(25000, math.floor(metrics.NetWorth * 0.60))
+	if currentPortfolioVal + (price * shares) > maxAllowedExposure then
+		return {
+			Success = false,
+			Message = string.format("Risk cap: stock exposure limited to $%d (60%% of Net Worth).", maxAllowedExposure),
+		}
+	end
+
 	if not EconomyService.SpendFromCashOrBank(player, totalCost) then
 		return { Success = false, Message = string.format("Need $%d (Cash or Bank) to buy %d %s.", totalCost, shares, ticker) }
 	end
 
+	local now = os.time()
 	if existing then
 		local prevCostTotal = existing.Shares * existing.AvgCost
 		local newShares = existing.Shares + shares
 		existing.AvgCost = StockCatalog.RoundPrice((prevCostTotal + (price * shares)) / newShares)
 		existing.Shares = newShares
+		existing.LastBoughtAt = now
 	else
 		data.StockPortfolio.Positions[ticker] = {
 			Shares = shares,
 			AvgCost = price,
+			LastBoughtAt = now,
 		}
 	end
 
@@ -418,13 +433,16 @@ local function processLimitOrders()
 end
 
 local function distributeDividends()
+	local now = os.time()
 	for _, player in ipairs(Players:GetPlayers()) do
 		local data = PlayerDataService.GetData(player)
 		if data and data.StockPortfolio then
 			local totalDiv = 0
 			for ticker, pos in pairs(data.StockPortfolio.Positions) do
 				local def = StockCatalog.Get(ticker)
-				if def and def.DividendYieldPct > 0 and pos.Shares > 0 then
+				-- Anti-exploit: must hold position at least 120s to qualify for dividend payout
+				local heldSec = now - (pos.LastBoughtAt or 0)
+				if def and def.DividendYieldPct > 0 and pos.Shares > 0 and heldSec >= 120 then
 					local payout = math.floor(pos.Shares * StockExchangeService.GetPrice(ticker) * (def.DividendYieldPct / 100) + 0.5)
 					if payout > 0 then
 						totalDiv += payout
@@ -459,7 +477,8 @@ local function runEarningsReport()
 		return
 	end
 
-	local surprise = (math.random() - 0.46) * 0.24 -- -11% to +13%
+	-- Unbiased two-way earnings risk (-12% to +12%)
+	local surprise = (math.random() - 0.50) * 0.24
 	st.LastRevenueM = math.max(10, math.floor(def.BaseRevenueM * (1 + surprise) + 0.5))
 	st.LastProfitM = math.floor(def.BaseProfitM * (1 + surprise * 1.4) + 0.5)
 	st.LastGrowthPct = math.floor(surprise * 100 + 0.5)

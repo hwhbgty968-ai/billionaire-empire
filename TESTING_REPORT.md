@@ -1,26 +1,28 @@
-# TESTING REPORT — AVERON (`2.0.0-prompt2`)
+# TESTING REPORT — AVERON
 
-**Last Run:** 2026-12-13 (Branch `feat/averon-prompt-2`)  
+**Last Run:** 2026-12-14  
 **Environment:** Linux VM (`luau 0.750`, `rojo 7.7.1`)
 
-## Automated Verification Results (`./tests/verify_build.sh`)
+## Phase 0 Verification — `feat/averon-prompt-3` (`8560f85`)
 
-### 1. Luau Bytecode Compilation (`luau-compile`)
-- **Files Checked:** 59 `.luau` files across `src/` and `tests/`
-- **Result:** **PASS** (59/59 compiled cleanly with 0 errors)
+| Check | Status | Command | Result |
+| :--- | :--- | :--- | :--- |
+| Luau Compile | **PASSED** | `PATH="/home/antigravity/.local/bin:$PATH" ./tests/verify_build.sh` | `Compiled 69 Luau files cleanly.` |
+| Unit Tests | **PASSED** | `PATH="/home/antigravity/.local/bin:$PATH" ./tests/verify_build.sh` | `30 passed, 0 failed` |
+| Rojo Place Build | **PASSED** | `PATH="/home/antigravity/.local/bin:$PATH" ./tests/verify_build.sh` | `build/billionaire-empire.rbxl` (`181K` / `184,517` bytes) |
+| Roblox Studio Play Solo | **NOT RUN** | N/A (Linux VM has no Roblox Studio) | Pending owner manual test on Mac |
 
-### 2. Luau Unit & Migration Tests (`luau tests/run_tests.luau`)
-- **Total Tests:** **27 passed, 0 failed**
-- **New Prompt 2 Tests Verified:**
-  - New AVERON player starts with `$1,000` Cash, `$0` BankBalance, `starter_apartment`, zero businesses/careers, Schema `v7` — **PASS**
-  - Non-destructive Schema `v6 → v7` migration preserves 100% of existing `Cash`, `LifetimeEarnings`, `Businesses`, `Structures`, `Employees`, `Upgrades`, `UnlockedDistricts`, `Collectibles`, `ClaimedQuests`, `PrestigeLevel`, `ShowcaseLikes`, `OwnedPasses`, `ProcessedReceipts`, and `CreatedAt` — **PASS**
-  - Corrupt `NaN` / negative / invalid Housing & Career inputs sanitize safely without crashing — **PASS**
-  - `HousingCatalog` guarantees free `community_shelter`, affordable `starter_apartment`, and `$250` Hardship Recovery Grant — **PASS**
-  - `CareerCatalog` defines 6 playable careers (5 ranks each, strictly scaling pay) and 4 combinable side hustles (Lv 1–10 strictly scaling payouts) — **PASS**
-  - All 5 `MonetisationCatalog` IDs remain strictly `0` placeholders — **PASS**
+## Phase 1 Verification — `feat/averon-economy-staffing` (Schema `v9`, additive)
 
-### 3. Rojo Binary Place Build (`rojo build -o build/billionaire-empire.rbxl`)
-- **Result:** **PASS** — Produced `build/billionaire-empire.rbxl` (`129 KB`) with `Workspace.StreamingEnabled = true`.
+| Check | Status | Command | Result |
+| :--- | :--- | :--- | :--- |
+| Luau Compile | **PASSED** | `PATH="/home/antigravity/.local/bin:$PATH" ./tests/verify_build.sh` | `Compiled 71 Luau files cleanly.` (0 errors) |
+| Unit Tests | **PASSED** | `PATH="/home/antigravity/.local/bin:$PATH" ./tests/verify_build.sh` | `37 passed, 0 failed` (including Manager-only `$0` proof, unassigned staff `0` capacity proof, `v7 -> v9` realistic fixture, out-of-stock `0` sales, `2.50x` multiplier hard ceiling) |
+| Economy Balance Simulation | **PASSED** | `PATH="/home/antigravity/.local/bin:$PATH" luau tests/economy_sim.luau` | Starter kiosk payback: `11.6 min` properly staffed (`LOSS` when unstaffed, unassigned, missing role, or manager-only); ladder paybacks `5.8–11.6 min`; extreme multiplier capped at `2.500x` |
+| Rojo Place Build | **PASSED** | `PATH="/home/antigravity/.local/bin:$PATH" ./tests/verify_build.sh` | `build/billionaire-empire.rbxl` (`195K`) |
+| Roblox Studio Play Solo | **NOT RUN** | N/A (Linux VM has no Roblox Studio) | Pending owner manual test on Mac |
 
-## Live Roblox Studio Verification Status
-- **Prompt 2 Branch (`feat/averon-prompt-2`):** **NOT YET PLAYTESTED IN ROBLOX STUDIO** (requires owner Play Solo test on Mac via `git fetch origin && git checkout feat/averon-prompt-2` or opening `build/billionaire-empire.rbxl`).
+## Schema `v8 -> v9` Rollback Note
+- **DataStore Namespace:** Unchanged (`BillionaireEmpire_PlayerData_v1`).
+- **Additive Fields Only:** `EmployeeSave.BusinessId`, `EmployeeSave.UnpaidCycles`, `StockPositionSave.LastBoughtAt`.
+- **Reversibility:** Rolling back to `v8` (`feat/averon-prompt-3`) is completely safe: `v8` `PlayerDataMigration.MigrateAndValidate` ignores unknown optional fields and preserves 100% of Cash, BankBalance, Businesses, Employees, Housing, Careers, Relationships, BusinessOps, and StockPortfolio data.

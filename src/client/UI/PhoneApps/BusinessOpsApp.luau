@@ -141,7 +141,12 @@ function BusinessOpsApp.Render(scroll: ScrollingFrame, onRefresh: () -> ())
 	end
 
 	for _, biz in ipairs(bizList) do
-		local card = Theme.CreateCard(scroll, "Ops_" .. biz.Id, UDim2.new(1, 0, 0, 168), Theme.Colors.NavySurface)
+		local eval = biz.Eval
+		local missing = if eval and eval.MissingRequiredRoles then eval.MissingRequiredRoles else {}
+		local hasMissing = #missing > 0
+		local cardHeight = if hasMissing then 246 else 226
+
+		local card = Theme.CreateCard(scroll, "Ops_" .. biz.Id, UDim2.new(1, 0, 0, cardHeight), Theme.Colors.NavySurface)
 		card.LayoutOrder = orderIdx
 		orderIdx += 1
 		Theme.AddPadding(card, 8, 8, 8, 8)
@@ -149,30 +154,87 @@ function BusinessOpsApp.Render(scroll: ScrollingFrame, onRefresh: () -> ())
 		Theme.CreateLabel({
 			Parent = card,
 			Text = string.format("%s (Lv.%d · %d Loc)", biz.Name, biz.Level, biz.Branches + 1),
-			Size = UDim2.new(0.72, 0, 0, 18),
+			Size = UDim2.new(0.68, 0, 0, 18),
 			Color = Theme.Colors.CrispWhite,
 			Font = Theme.Fonts.Heading,
 			TextSize = 12,
 		})
+
+		local netVal = if eval then eval.NetProfitPerSec else 0
+		local marginPct = if eval then eval.ProfitMarginPct else 0
 		Theme.CreateLabel({
 			Parent = card,
-			Text = string.format("%.2fx", biz.EffectiveOpsMult),
-			Size = UDim2.new(0.28, 0, 0, 18),
-			Position = UDim2.fromScale(0.72, 0),
-			Color = Theme.Colors.EmeraldGreen,
+			Text = string.format("%s (%.0f%%)", Formatters.CurrencyPerSec(netVal), marginPct),
+			Size = UDim2.new(0.32, 0, 0, 18),
+			Position = UDim2.fromScale(0.68, 0),
+			Color = if netVal >= 0 then Theme.Colors.EmeraldGreen else Theme.Colors.DangerRed,
 			Font = Theme.Fonts.Heading,
-			TextSize = 12,
+			TextSize = 11,
 			XAlign = Enum.TextXAlignment.Right,
 		})
+
+		local yCursor = 20
+		if eval then
+			Theme.CreateLabel({
+				Parent = card,
+				Text = string.format(
+					"Sales: %.0f/m (Cap %.0f | Dem %.0f) | Staff: %d Op, %d Mgr%s",
+					eval.SalesPerMin,
+					eval.OperatingCapacityPerMin,
+					eval.DemandPerMin,
+					eval.OperationalCount,
+					eval.ActiveManagers,
+					if eval.ManagerBonusActive then " (+12%)" else ""
+				),
+				Size = UDim2.new(1, 0, 0, 16),
+				Position = UDim2.fromOffset(0, yCursor),
+				Color = Theme.Colors.ElectricBlue,
+				Font = Theme.Fonts.Body,
+				TextSize = 9,
+			})
+			yCursor += 16
+
+			Theme.CreateLabel({
+				Parent = card,
+				Text = string.format(
+					"P&L/s: Rev $%.1f | COGS -$%.1f | Wages -$%.1f | Fixed+Tax -$%.1f",
+					eval.GrossRevenuePerSec,
+					eval.CogsPerSec,
+					eval.WagesPerSec,
+					eval.RentPerSec + eval.UtilitiesPerSec + eval.MaintenancePerSec + eval.TaxPerSec
+				),
+				Size = UDim2.new(1, 0, 0, 16),
+				Position = UDim2.fromOffset(0, yCursor),
+				Color = Theme.Colors.MutedSlate,
+				Font = Theme.Fonts.Body,
+				TextSize = 9,
+			})
+			yCursor += 16
+		end
+
 		Theme.CreateLabel({
 			Parent = card,
-			Text = string.format("Rep: %d%% | Supply: %d%% | Morale: %d%% | Demand: %.2fx", biz.Reputation, biz.SupplyPct, biz.StaffMorale, biz.DistrictDemandMult),
+			Text = string.format("Rep: %d%% | Supply: %d%% | Morale: %d%% | Comp: %.2fx", biz.Reputation, biz.SupplyPct, biz.StaffMorale, biz.DistrictDemandMult),
 			Size = UDim2.new(1, 0, 0, 16),
-			Position = UDim2.fromOffset(0, 20),
-			Color = Theme.Colors.ElectricBlue,
+			Position = UDim2.fromOffset(0, yCursor),
+			Color = Theme.Colors.CrispWhite,
 			Font = Theme.Fonts.Body,
-			TextSize = 10,
+			TextSize = 9,
 		})
+		yCursor += 18
+
+		if hasMissing then
+			Theme.CreateLabel({
+				Parent = card,
+				Text = "MISSING REQUIRED: " .. table.concat(missing, ", ") .. " (Assign in Employees!)",
+				Size = UDim2.new(1, 0, 0, 16),
+				Position = UDim2.fromOffset(0, yCursor),
+				Color = Theme.Colors.DangerRed,
+				Font = Theme.Fonts.Heading,
+				TextSize = 9,
+			})
+			yCursor += 18
+		end
 
 		-- Pricing Tier Selector Row
 		local tiers = { { id = "value", lbl = "Value" }, { id = "standard", lbl = "Standard" }, { id = "premium", lbl = "Premium" } }
@@ -183,7 +245,7 @@ function BusinessOpsApp.Render(scroll: ScrollingFrame, onRefresh: () -> ())
 				Name = "Tier_" .. t.id,
 				Text = t.lbl,
 				Size = UDim2.new(0.32, -2, 0, 24),
-				Position = UDim2.new((ti - 1) * 0.34, 0, 0, 42),
+				Position = UDim2.new((ti - 1) * 0.34, 0, 0, yCursor),
 				Color = if active then Theme.Colors.Gold else Theme.Colors.NavyElevated,
 				TextColor = if active then Theme.Colors.DeepNavy else Theme.Colors.CrispWhite,
 				TextSize = 10,
@@ -194,6 +256,7 @@ function BusinessOpsApp.Render(scroll: ScrollingFrame, onRefresh: () -> ())
 				onRefresh()
 			end)
 		end
+		yCursor += 30
 
 		-- Restock & Auto-Restock Row
 		local restockBtn = Theme.CreateButton({
@@ -201,7 +264,7 @@ function BusinessOpsApp.Render(scroll: ScrollingFrame, onRefresh: () -> ())
 			Name = "Restock",
 			Text = "Restock (" .. Formatters.Currency(biz.RestockCost) .. ")",
 			Size = UDim2.new(0.56, -2, 0, 26),
-			Position = UDim2.new(0, 0, 0, 72),
+			Position = UDim2.new(0, 0, 0, yCursor),
 			Color = Theme.Colors.EmeraldGreen,
 			TextColor = Theme.Colors.DeepNavy,
 			TextSize = 10,
@@ -217,7 +280,7 @@ function BusinessOpsApp.Render(scroll: ScrollingFrame, onRefresh: () -> ())
 			Name = "AutoRestock",
 			Text = if biz.AutoRestock then "Auto: ON" else "Auto: OFF",
 			Size = UDim2.new(0.42, -2, 0, 26),
-			Position = UDim2.new(0.58, 2, 0, 72),
+			Position = UDim2.new(0.58, 2, 0, yCursor),
 			Color = if biz.AutoRestock then Theme.Colors.ElectricBlue else Theme.Colors.NavyElevated,
 			TextColor = if biz.AutoRestock then Theme.Colors.DeepNavy else Theme.Colors.CrispWhite,
 			TextSize = 10,
@@ -227,6 +290,7 @@ function BusinessOpsApp.Render(scroll: ScrollingFrame, onRefresh: () -> ())
 			Remotes.GetFunction(Remotes.Functions.ToggleAutoRestock):InvokeServer(biz.Id)
 			onRefresh()
 		end)
+		yCursor += 32
 
 		-- Branch Expansion & Management Row
 		local branchText = if biz.Branches >= biz.MaxBranches then "Max Branches" else ("+Branch (" .. Formatters.Currency(biz.BranchCost) .. ")")
@@ -235,7 +299,7 @@ function BusinessOpsApp.Render(scroll: ScrollingFrame, onRefresh: () -> ())
 			Name = "OpenBranch",
 			Text = branchText,
 			Size = UDim2.new(1, 0, 0, 24),
-			Position = UDim2.fromOffset(0, 102),
+			Position = UDim2.fromOffset(0, yCursor),
 			Color = Theme.Colors.SubtlePurple,
 			TextColor = Theme.Colors.CrispWhite,
 			TextSize = 10,
@@ -245,13 +309,14 @@ function BusinessOpsApp.Render(scroll: ScrollingFrame, onRefresh: () -> ())
 			Remotes.GetFunction(Remotes.Functions.OpenBusinessBranch):InvokeServer(biz.Id)
 			onRefresh()
 		end)
+		yCursor += 28
 
 		local bonusBtn = Theme.CreateButton({
 			Parent = card,
 			Name = "TeamBonus",
 			Text = "Staff Bonus ($120)",
 			Size = UDim2.new(0.49, -2, 0, 24),
-			Position = UDim2.new(0, 0, 0, 130),
+			Position = UDim2.new(0, 0, 0, yCursor),
 			Color = Theme.Colors.NavyElevated,
 			TextColor = Theme.Colors.EmeraldGreen,
 			TextSize = 10,
@@ -267,7 +332,7 @@ function BusinessOpsApp.Render(scroll: ScrollingFrame, onRefresh: () -> ())
 			Name = "Marketing",
 			Text = "Ad Push ($180)",
 			Size = UDim2.new(0.49, -2, 0, 24),
-			Position = UDim2.new(0.51, 2, 0, 130),
+			Position = UDim2.new(0.51, 2, 0, yCursor),
 			Color = Theme.Colors.NavyElevated,
 			TextColor = Theme.Colors.Gold,
 			TextSize = 10,

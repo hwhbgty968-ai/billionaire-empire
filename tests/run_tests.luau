@@ -21,6 +21,7 @@ local CareerCatalog = require("../src/shared/Config/CareerCatalog")
 local StockCatalog = require("../src/shared/Config/StockCatalog")
 local BusinessChallengeCatalog = require("../src/shared/Config/BusinessChallengeCatalog")
 local NpcCatalog = require("../src/shared/Config/NpcCatalog")
+local StaffingEngine = require("../src/shared/Config/StaffingEngine")
 local PlayerDataMigration = require("../src/shared/Utils/PlayerDataMigration")
 local Formatters = require("../src/shared/Utils/Formatters")
 local GridMath = require("../src/shared/Utils/GridMath")
@@ -353,9 +354,9 @@ test("RateLimits are positive integers for all registered server actions", funct
 end)
 
 -- 11. AVERON Prompt 2 & 3: Schema v6/v7 -> v8 Migration, Housing, Careers, ASX, Business Ops & Relationships tests
-test("AVERON new player starts with $1,000 Cash, $0 Bank, Starter Apartment, and Schema v8", function()
+test("AVERON new player starts with $1,000 Cash, $0 Bank, Starter Apartment, and Schema v9", function()
 	local fresh = PlayerDataMigration.CreateDefaultData(1700000000)
-	assertEq(fresh.SchemaVersion, 8, "SchemaVersion must be 8")
+	assertEq(fresh.SchemaVersion, 9, "SchemaVersion must be 9")
 	assertEq(fresh.Cash, 1000, "New AVERON player must start with $1,000 Cash")
 	assertEq(fresh.BankBalance, 0, "New player bank starts at $0")
 	assertEq(fresh.Housing.CurrentHomeId, "starter_apartment", "Starts in starter_apartment")
@@ -365,7 +366,7 @@ test("AVERON new player starts with $1,000 Cash, $0 Bank, Starter Apartment, and
 	assertEq(fresh.StockPortfolio.RealizedPnL, 0, "Starts with 0 realized PnL")
 end)
 
-test("Non-destructive Schema v6 -> v8 migration preserves 100% of existing player progress", function()
+test("Non-destructive Schema v6 -> v9 migration preserves 100% of existing player progress", function()
 	local mockV6 = {
 		SchemaVersion = 6,
 		Cash = 4250,
@@ -398,7 +399,7 @@ test("Non-destructive Schema v6 -> v8 migration preserves 100% of existing playe
 	}
 
 	local migrated = PlayerDataMigration.MigrateAndValidate(mockV6, 1700000000)
-	assertEq(migrated.SchemaVersion, 8, "Upgraded to Schema v8")
+	assertEq(migrated.SchemaVersion, 9, "Upgraded to Schema v9")
 	assertEq(migrated.Cash, 4250, "Existing v6 Cash preserved untouched")
 	assertEq(migrated.LifetimeEarnings, 9800, "LifetimeEarnings preserved")
 	assertEq(migrated.BankBalance, 0, "New BankBalance initialized cleanly to 0")
@@ -512,7 +513,7 @@ test("StockCatalog defines 10 fictional ASX companies across 6 sectors with vali
 end)
 
 test("BusinessChallengeCatalog computes ops multipliers, branch scaling, and valid choices", function()
-	assertEq(#BusinessChallengeCatalog.OrderedChallengeIds, 6, "Must define 6 business challenges/opportunities")
+	assertTrue(#BusinessChallengeCatalog.OrderedChallengeIds >= 8, "Must define at least 8 business challenges/opportunities")
 	for _, id in ipairs(BusinessChallengeCatalog.OrderedChallengeIds) do
 		local ch = BusinessChallengeCatalog.GetChallenge(id)
 		assertTrue(ch ~= nil and #ch.Choices >= 2, "Every challenge needs at least 2 choices: " .. id)
@@ -539,6 +540,170 @@ test("NpcCatalog defines 8 AVERON NPCs with schedules, dialogue options, and saf
 	assertEq(NpcCatalog.GetSchedulePhase(14), "Midday", "14:00 is Midday")
 	assertEq(NpcCatalog.GetSchedulePhase(19), "Evening", "19:00 is Evening")
 	assertEq(NpcCatalog.GetSchedulePhase(2), "Night", "2:00 is Night")
+end)
+
+-- 12. AVERON Prompt 4: Operational Staffing, Manager Rule, Demand/Capacity, Costs, Caps & v7->v9 Migration
+test("Every BusinessDef defines valid RoleSlots and realistic unit/overhead economics", function()
+	for _, bizId in ipairs(BusinessCatalog.Order) do
+		local def = BusinessCatalog.Get(bizId)
+		assertTrue(def ~= nil, "Missing business: " .. bizId)
+		if def then
+			assertTrue(type(def.RoleSlots) == "table" and #def.RoleSlots >= 2, "Must define RoleSlots for " .. bizId)
+			assertTrue(def.UnitPrice > 0 and def.CogsRate > 0 and def.CogsRate < 0.8, "Valid UnitPrice/CogsRate for " .. bizId)
+			assertTrue(def.BaseDemandPerMin > 0 and def.RentPerMin > 0 and def.UtilitiesPerMin > 0 and def.MaintenancePerMin > 0, "Valid demand/overhead for " .. bizId)
+			for _, slot in ipairs(def.RoleSlots) do
+				assertTrue(slot.RoleId ~= "manager", "Manager must NEVER be an operational RoleSlot on " .. bizId)
+				assertTrue(EmployeeCatalog.Get(slot.RoleId) ~= nil, "Invalid RoleSlot role: " .. slot.RoleId)
+				assertTrue(slot.MaxCount >= slot.MinCount and slot.CapacityProvided > 0, "Valid slot bounds on " .. bizId)
+			end
+		end
+	end
+end)
+
+test("Manager-only business earns $0 revenue and loses money (Managers NEVER fill operational slots)", function()
+	local bistro = BusinessCatalog.Get("skyline_bistro")
+	assertTrue(bistro ~= nil, "skyline_bistro must exist")
+	if bistro then
+		local onlyManagers = {
+			{ Uid = "m1", RoleId = "manager", SkillLevel = 5, BusinessId = "skyline_bistro" },
+			{ Uid = "m2", RoleId = "manager", SkillLevel = 5, BusinessId = "skyline_bistro" },
+		}
+		local eval = StaffingEngine.EvaluateBusiness(bistro, 1, { Reputation = 80, SupplyPct = 100, PricingTier = "standard", Branches = 0, StaffMorale = 90 }, onlyManagers, {
+			ClockTime = 12,
+			AssignedWagesPerSec = 15,
+		})
+		assertEq(eval.OperationalCount, 0, "Managers must not count as operational staff")
+		assertEq(eval.ManagerBonusActive, false, "Manager bonus must be inactive with 0 operational staff")
+		assertEq(eval.OperatingCapacityPerMin, 0, "Manager-only business must have 0 operating capacity")
+		assertEq(eval.SalesPerMin, 0, "Manager-only business must have 0 sales")
+		assertEq(eval.GrossRevenuePerSec, 0, "Manager-only business must earn $0 revenue")
+		assertTrue(eval.NetProfitPerSec < 0, "Manager-only business must lose money on rent & wages")
+	end
+end)
+
+test("Unassigned employees produce 0 capacity while assigned operational staff unlock sales", function()
+	local kiosk = BusinessCatalog.Get("corner_coffee_kiosk")
+	assertTrue(kiosk ~= nil)
+	if kiosk then
+		local unassigned = {
+			{ Uid = "c1", RoleId = "cashier", SkillLevel = 2, BusinessId = nil },
+			{ Uid = "ch1", RoleId = "chef", SkillLevel = 2, BusinessId = nil },
+		}
+		local evalUnassigned = StaffingEngine.EvaluateBusiness(kiosk, 1, nil, unassigned, { ClockTime = 12 })
+		assertEq(evalUnassigned.AssignedTotal, 0, "Unassigned staff must not count toward business")
+		assertEq(evalUnassigned.SalesPerMin, 0, "Unassigned staff must produce 0 sales")
+
+		local assigned = {
+			{ Uid = "c1", RoleId = "cashier", SkillLevel = 1, BusinessId = "corner_coffee_kiosk" },
+			{ Uid = "ch1", RoleId = "chef", SkillLevel = 1, BusinessId = "corner_coffee_kiosk" },
+		}
+		local evalAssigned = StaffingEngine.EvaluateBusiness(kiosk, 1, { Reputation = 65, SupplyPct = 100, PricingTier = "standard", Branches = 0, StaffMorale = 80 }, assigned, {
+			ClockTime = 12,
+			AssignedWagesPerSec = 4.0,
+		})
+		assertEq(evalAssigned.OperationalCount, 2, "Both operational workers assigned")
+		assertEq(#evalAssigned.MissingRequiredRoles, 0, "No missing required roles")
+		assertTrue(evalAssigned.SalesPerMin > 25, "Assigned staff generate real sales")
+		assertTrue(evalAssigned.NetProfitPerSec > 0, "Properly staffed kiosk earns modest profit")
+		assertTrue(evalAssigned.TaxPerSec > 0, "Profitable kiosk pays 16% fictional corporate tax")
+	end
+end)
+
+test("Manager bonus activates ONLY with >= 2 operational staff and caps at 1 active manager (+12%)", function()
+	local kiosk = BusinessCatalog.Get("corner_coffee_kiosk")
+	assertTrue(kiosk ~= nil)
+	if kiosk then
+		local twoOpPlusTwoMgr = {
+			{ Uid = "c1", RoleId = "cashier", SkillLevel = 1, BusinessId = "corner_coffee_kiosk" },
+			{ Uid = "ch1", RoleId = "chef", SkillLevel = 1, BusinessId = "corner_coffee_kiosk" },
+			{ Uid = "m1", RoleId = "manager", SkillLevel = 1, BusinessId = "corner_coffee_kiosk" },
+			{ Uid = "m2", RoleId = "manager", SkillLevel = 5, BusinessId = "corner_coffee_kiosk" },
+		}
+		local eval = StaffingEngine.EvaluateBusiness(kiosk, 1, nil, twoOpPlusTwoMgr, { ClockTime = 12 })
+		assertEq(eval.ActiveManagers, 1, "At most 1 active manager per business")
+		assertEq(eval.ManagerBonusActive, true, "Manager bonus active with 2 operational staff")
+		assertEq(eval.ManagerMult, 1.12, "Manager efficiency bonus strictly capped at +12% (1.12x)")
+	end
+end)
+
+test("Out-of-stock (SupplyPct = 0) halts sales and SupplyBurnPerMin is 0 when SalesPerMin is 0", function()
+	local kiosk = BusinessCatalog.Get("corner_coffee_kiosk")
+	assertTrue(kiosk ~= nil)
+	if kiosk then
+		local assigned = {
+			{ Uid = "c1", RoleId = "cashier", SkillLevel = 1, BusinessId = "corner_coffee_kiosk" },
+			{ Uid = "ch1", RoleId = "chef", SkillLevel = 1, BusinessId = "corner_coffee_kiosk" },
+		}
+		local evalZeroStock = StaffingEngine.EvaluateBusiness(kiosk, 1, { SupplyPct = 0, Reputation = 70, StaffMorale = 80 }, assigned, { ClockTime = 12 })
+		assertEq(evalZeroStock.SalesPerMin, 0, "0% supply must produce 0 sales")
+		assertEq(evalZeroStock.SupplyBurnPerMin, 0, "0 sales must burn 0 supply")
+		assertEq(evalZeroStock.CogsPerSec, 0, "0 sales must have $0 COGS")
+	end
+end)
+
+test("StaffingEngine.ComputeCappedMultiplier applies soft diminishing returns and 2.50x hard ceiling", function()
+	local base = StaffingEngine.ComputeCappedMultiplier({})
+	assertEq(base, 1, "Zero bonuses => 1.0x")
+
+	local downturn = StaffingEngine.ComputeCappedMultiplier({ EventBonus = -0.20 })
+	assertTrue(downturn < 1.0 and downturn >= 0.50, "Negative event bonus reduces multiplier safely")
+
+	local extreme = StaffingEngine.ComputeCappedMultiplier({
+		UpgradeBonus = 4.0,
+		DistrictBonus = 3.0,
+		CollectionBonus = 2.0,
+		PrestigeBonus = 10.0,
+		VipBonus = 1.0,
+		BoostBonus = 5.0,
+		EventBonus = 1.0,
+	})
+	assertEq(extreme, StaffingEngine.MaxCombinedMultiplier, "Extreme bonuses must hit strict 2.50x ceiling")
+end)
+
+test("Realistic v7 -> v9 migration preserves all Prompt 2 fields and initializes v8/v9 safely", function()
+	local v7Fixture = {
+		SchemaVersion = 7,
+		Cash = 2450,
+		BankBalance = 8000,
+		LifetimeEarnings = 14500,
+		PlaytimeSeconds = 3600,
+		CustomersServed = 120,
+		Businesses = {
+			corner_coffee_kiosk = { Id = "corner_coffee_kiosk", Level = 3, FoundedAt = 1700000000, TotalEarned = 4200 },
+		},
+		Employees = {
+			{ Uid = "e1", RoleId = "cashier", Name = "Maya", SkillLevel = 2, HiredAt = 1700000100 },
+		},
+		Housing = {
+			CurrentHomeId = "starter_apartment",
+			OwnedHomes = {},
+			LastRentPaidAt = 1700000500,
+			MissedRentCycles = 1,
+			InHardship = false,
+			LastHardshipGrantAt = 0,
+		},
+		ActiveCareerId = "culinary_chef",
+		CareerProgress = {
+			culinary_chef = { RankIndex = 2, ShiftsCompleted = 5, TotalEarned = 900 },
+		},
+		SideHustles = {
+			express_delivery = { Level = 2, CompletedCount = 4, TotalEarned = 320 },
+		},
+		CreatedAt = 1700000000,
+		LastSavedAt = 1700001000,
+	}
+	local out = PlayerDataMigration.MigrateAndValidate(v7Fixture, 1700002000)
+	assertEq(out.SchemaVersion, 9, "Migrated to additive Schema v9")
+	assertEq(out.Cash, 2450, "Cash preserved")
+	assertEq(out.BankBalance, 8000, "BankBalance preserved")
+	assertEq(out.Businesses.corner_coffee_kiosk.Level, 3, "Business preserved")
+	assertEq(#out.Employees, 1, "Employee preserved")
+	assertEq(out.Employees[1].BusinessId, nil, "Legacy employee defaults to unassigned nil safely")
+	assertEq(out.Employees[1].UnpaidCycles, 0, "UnpaidCycles defaults to 0")
+	assertEq(out.Housing.MissedRentCycles, 1, "Housing preserved")
+	assertEq(out.ActiveCareerId, "culinary_chef", "Career preserved")
+	assertEq(out.CareerProgress.culinary_chef.RankIndex, 2, "CareerProgress preserved")
+	assertEq(out.SideHustles.express_delivery.Level, 2, "SideHustles preserved")
 end)
 
 print(string.format("\n=== TEST SUMMARY: %d passed, %d failed ===", passed, failed))

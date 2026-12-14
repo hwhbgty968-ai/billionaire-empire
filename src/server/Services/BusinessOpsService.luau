@@ -296,11 +296,16 @@ function BusinessOpsService.ResolveChallenge(player: Player, choiceId: any): Act
 	return { Success = true, Message = chosen.ResultText }
 end
 
+function BusinessOpsService.GetDistrictCompetition(districtId: string): number
+	return _districtDemand[districtId] or 1.0
+end
+
 function BusinessOpsService.GetOverview(player: Player): any
 	local data = PlayerDataService.GetData(player)
 	if not data then
 		return nil
 	end
+	local metrics = EconomyService.ComputeMetrics(data)
 	local bizList = {}
 	for bId, bSave in pairs(data.Businesses) do
 		local def = BusinessCatalog.Get(bId)
@@ -309,6 +314,7 @@ function BusinessOpsService.GetOverview(player: Player): any
 			local revMult = BusinessOpsService.GetBusinessModifiers(data, bId)
 			local branchCost = BusinessChallengeCatalog.GetBranchCost(def.FoundCost, ops.Branches)
 			local restockCost = math.max(15, math.floor((100 - ops.SupplyPct) * BusinessChallengeCatalog.RestockBaseCostPerPercent * (1 + bSave.Level * 0.15) * (1 + ops.Branches * 0.4) + 0.5))
+			local eval = metrics.BusinessEvals[bId]
 			table.insert(bizList, {
 				Id = bId,
 				Name = def.Name,
@@ -316,7 +322,7 @@ function BusinessOpsService.GetOverview(player: Player): any
 				DistrictId = def.DistrictId,
 				Level = bSave.Level,
 				Reputation = ops.Reputation,
-				SupplyPct = ops.SupplyPct,
+				SupplyPct = math.floor(ops.SupplyPct + 0.5),
 				PricingTier = ops.PricingTier,
 				Branches = ops.Branches,
 				MaxBranches = BusinessChallengeCatalog.MaxBranchesPerBusiness,
@@ -326,6 +332,8 @@ function BusinessOpsService.GetOverview(player: Player): any
 				AutoRestock = ops.AutoRestock,
 				DistrictDemandMult = _districtDemand[def.DistrictId] or 1.0,
 				EffectiveOpsMult = math.floor(revMult * 100 + 0.5) / 100,
+				RoleSlots = def.RoleSlots,
+				Eval = eval,
 			})
 		end
 	end
@@ -363,9 +371,11 @@ end
 
 function BusinessOpsService.Init()
 	EconomyService.SetBusinessOpsProvider(BusinessOpsService.GetBusinessModifiers)
+	EconomyService.SetDistrictCompetitionProvider(BusinessOpsService.GetDistrictCompetition)
 	EconomyService.SetActiveChallengeProvider(BusinessOpsService.GetActiveChallengeSummary)
 
-	-- Background supply burn, auto-restock, pricing reputation drift, rival dynamics & random challenges (every 30s)
+	-- Background auto-restock, workload/cleaner morale & reputation drift, rival dynamics & random challenges (every 30s)
+	-- Note: SupplyPct is now consumed by REAL sales in BusinessService.Init (not a flat timer).
 	task.spawn(function()
 		local cycle = 0
 		while true do
@@ -376,7 +386,7 @@ function BusinessOpsService.Init()
 			-- Rival brand activity shifts district demand every 90s (3 cycles)
 			if cycle % 3 == 1 then
 				local rival = BusinessChallengeCatalog.Rivals[math.random(1, #BusinessChallengeCatalog.Rivals)]
-				local pressure = math.floor((0.88 + math.random() * 0.28) * 100 + 0.5) / 100 -- 0.88x..1.16x
+				local pressure = math.floor((0.85 + math.random() * 0.30) * 100 + 0.5) / 100 -- 0.85x..1.15x
 				_districtDemand[rival.DistrictId] = pressure
 				if pressure < 0.96 then
 					_activeRivalHeadline = rival.Name .. " launched a discount push in " .. rival.Sector .. "!"
@@ -389,12 +399,23 @@ function BusinessOpsService.Init()
 			for _, player in ipairs(Players:GetPlayers()) do
 				local data = PlayerDataService.GetData(player)
 				if data and next(data.Businesses) ~= nil then
+					local metrics = EconomyService.ComputeMetrics(data)
 					local ownedIds = {}
 					for bId, bSave in pairs(data.Businesses) do
 						table.insert(ownedIds, bId)
 						local ops = ensureOps(data, bId)
-						local burn = math.floor((BusinessChallengeCatalog.SupplyBurnPerMinute * 0.5) * (1 + ops.Branches * 0.25) + 0.5)
-						ops.SupplyPct = math.max(0, ops.SupplyPct - burn)
+						local eval = metrics.BusinessEvals[bId]
+
+						-- Real workload & missing-cleaner feedback on StaffMorale and Reputation
+						if eval then
+							if eval.Overworked then
+								ops.StaffMorale = math.max(10, ops.StaffMorale - 4)
+							end
+							if eval.CleanerMissing then
+								ops.Reputation = math.max(10, ops.Reputation - 3)
+								ops.StaffMorale = math.max(10, ops.StaffMorale - 2)
+							end
+						end
 
 						-- Auto-restock when dropping below 30%
 						if ops.AutoRestock and ops.SupplyPct < 30 then

@@ -10,6 +10,7 @@ local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local EmployeeCatalog = require(ReplicatedStorage.Shared.Config.EmployeeCatalog)
+local BusinessCatalog = require(ReplicatedStorage.Shared.Config.BusinessCatalog)
 local DataTypes = require(ReplicatedStorage.Shared.Types.DataTypes)
 
 local PlayerDataService = require(script.Parent.PlayerDataService)
@@ -47,11 +48,17 @@ local function rebuildStaffVisuals(player: Player)
 		local worldPos = slot.Origin + Vector3.new(offsetX, 0, offsetZ)
 		local lookAt = worldPos + Vector3.new(0, 0, slot.FacingZSign * 4)
 
+		local bizTag = "Unassigned"
+		if emp.BusinessId then
+			local bDef = BusinessCatalog.Get(emp.BusinessId)
+			bizTag = if bDef then bDef.Name else emp.BusinessId
+		end
+
 		local model = StructureBuilder.BuildNpcModel({
 			Name = "Staff_" .. emp.Uid,
 			CFrame = CFrame.lookAt(worldPos, lookAt),
 			ShirtColor = Color3.fromRGB(def.UniformColor[1], def.UniformColor[2], def.UniformColor[3]),
-			BadgeText = string.format("%s • %s Lv.%d", emp.Name, def.Title, emp.SkillLevel),
+			BadgeText = string.format("%s • %s Lv.%d [%s]", emp.Name, def.Title, emp.SkillLevel, bizTag),
 			BadgeColor = Color3.fromRGB(def.BadgeColor[1], def.BadgeColor[2], def.BadgeColor[3]),
 		})
 		model:SetAttribute("EmployeeUid", emp.Uid)
@@ -101,6 +108,8 @@ function EmployeeService.HireEmployee(player: Player, roleId: any): ActionResult
 		Name = chosenName,
 		SkillLevel = 1,
 		HiredAt = os.time(),
+		BusinessId = nil,
+		UnpaidCycles = 0,
 	}
 
 	table.insert(data.Employees, emp)
@@ -113,11 +122,109 @@ function EmployeeService.HireEmployee(player: Player, roleId: any): ActionResult
 	EconomyService.SendToast(
 		player,
 		"New Hire!",
-		string.format("%s joined your empire as a %s!", chosenName, def.Title),
+		string.format("%s hired as %s! Assign them to a business in My Roster.", chosenName, def.Title),
 		"success"
 	)
 
 	return { Success = true, Message = "Hired " .. chosenName .. " (" .. def.Title .. ")" }
+end
+
+function EmployeeService.AssignEmployee(player: Player, uid: any, businessId: any): ActionResult
+	if not SecurityService.CheckRateLimit(player, "AssignEmployee") then
+		return { Success = false, Message = "Assigning too fast. Wait a moment." }
+	end
+	if not SecurityService.IsValidString(uid, 64) then
+		return { Success = false, Message = "Invalid employee ID." }
+	end
+	if businessId ~= nil and businessId ~= "" and not SecurityService.IsValidString(businessId, 64) then
+		return { Success = false, Message = "Invalid business ID." }
+	end
+
+	local data = PlayerDataService.GetData(player)
+	if not data then
+		return { Success = false, Message = "Profile not loaded." }
+	end
+
+	local target: EmployeeSave? = nil
+	for _, emp in ipairs(data.Employees) do
+		if emp.Uid == uid then
+			target = emp
+			break
+		end
+	end
+	if not target then
+		return { Success = false, Message = "Employee not found." }
+	end
+
+	-- Unassign if businessId is nil or empty string
+	if businessId == nil or businessId == "" then
+		target.BusinessId = nil
+		PlayerDataService.MarkDirty(player)
+		rebuildStaffVisuals(player)
+		BusinessService.RefreshAllVisuals(player)
+		EconomyService.BroadcastState(player)
+		return { Success = true, Message = target.Name .. " unassigned (still on payroll until fired)." }
+	end
+
+	if not data.Businesses[businessId] then
+		return { Success = false, Message = "You do not own that business." }
+	end
+	local bDef = BusinessCatalog.Get(businessId)
+	if not bDef then
+		return { Success = false, Message = "Business definition not found." }
+	end
+
+	-- Enforce strict role slot limits & 1 manager per business
+	if target.RoleId == "manager" then
+		local mgrCount = 0
+		for _, emp in ipairs(data.Employees) do
+			if emp.Uid ~= target.Uid and emp.BusinessId == businessId and emp.RoleId == "manager" then
+				mgrCount += 1
+			end
+		end
+		if mgrCount >= 1 then
+			return { Success = false, Message = bDef.Name .. " already has a Manager (max 1 per business)." }
+		end
+	else
+		local matchingSlot = nil
+		for _, s in ipairs(bDef.RoleSlots) do
+			if s.RoleId == target.RoleId then
+				matchingSlot = s
+				break
+			end
+		end
+		if not matchingSlot then
+			return { Success = false, Message = bDef.Name .. " has no operational slot for role: " .. target.RoleId }
+		end
+		local roleCount = 0
+		for _, emp in ipairs(data.Employees) do
+			if emp.Uid ~= target.Uid and emp.BusinessId == businessId and emp.RoleId == target.RoleId then
+				roleCount += 1
+			end
+		end
+		if roleCount >= matchingSlot.MaxCount then
+			return {
+				Success = false,
+				Message = string.format("%s %s slots full (%d/%d).", bDef.Name, target.RoleId, roleCount, matchingSlot.MaxCount),
+			}
+		end
+	end
+
+	target.BusinessId = businessId
+	PlayerDataService.MarkDirty(player)
+
+	rebuildStaffVisuals(player)
+	BusinessService.RefreshAllVisuals(player)
+	EconomyService.SyncLeaderstats(player)
+	EconomyService.BroadcastState(player)
+	EconomyService.SendToast(
+		player,
+		"Staff Assigned",
+		string.format("%s assigned to %s.", target.Name, bDef.Name),
+		"success"
+	)
+
+	return { Success = true, Message = string.format("Assigned %s to %s", target.Name, bDef.Name) }
 end
 
 function EmployeeService.TrainEmployee(player: Player, uid: any): ActionResult
@@ -167,7 +274,7 @@ function EmployeeService.TrainEmployee(player: Player, uid: any): ActionResult
 	EconomyService.BroadcastState(player)
 	EconomyService.SendToast(
 		player,
-		"Staff Promoted!",
+		"Staff Trained!",
 		string.format("%s (%s) reached Skill Lv.%d!", target.Name, def.Title, target.SkillLevel),
 		"success"
 	)

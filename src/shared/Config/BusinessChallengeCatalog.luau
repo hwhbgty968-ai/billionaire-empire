@@ -287,6 +287,62 @@ BusinessChallengeCatalog.Challenges = {
 			},
 		},
 	},
+	slow_week = {
+		Id = "slow_week",
+		Title = "Slow Foot Traffic Week",
+		Kind = "Setback",
+		Description = "Rainy weather and local roadworks slowed walk-in customers across the district.",
+		Choices = {
+			{
+				Id = "local_promo",
+				Label = "Run Local Promo ($150)",
+				CostCash = 150,
+				RewardCash = 0,
+				ReputationDelta = 6,
+				SupplyDelta = 0,
+				StaffMoraleDelta = 3,
+				ResultText = "Neighborhood flyers brought regulars back and lifted reputation (+6 Rep).",
+			},
+			{
+				Id = "ride_out_slowdown",
+				Label = "Keep Overhead Tight (Free)",
+				CostCash = 0,
+				RewardCash = 0,
+				ReputationDelta = -3,
+				SupplyDelta = 0,
+				StaffMoraleDelta = -3,
+				ResultText = "You conserved cash through the slow week, though morale dipped slightly.",
+			},
+		},
+	},
+	rent_increase = {
+		Id = "rent_increase",
+		Title = "Commercial Lease Renewal",
+		Kind = "Setback",
+		Description = "Your district landlord proposed a lease renewal fee due to rising commercial demand.",
+		Choices = {
+			{
+				Id = "negotiate_lease",
+				Label = "Pay Lease Renewal Fee ($260)",
+				CostCash = 260,
+				RewardCash = 0,
+				ReputationDelta = 3,
+				SupplyDelta = 0,
+				StaffMoraleDelta = 4,
+				ResultText = "Locked in a stable commercial lease with full landlord support.",
+			},
+			{
+				Id = "dispute_terms",
+				Label = "Negotiate Lean Terms (Free)",
+				CostCash = 0,
+				RewardCash = 0,
+				ReputationDelta = -4,
+				SupplyDelta = -8,
+				StaffMoraleDelta = -3,
+				ResultText = "Avoided upfront fees, though temporary disruption slowed deliveries slightly.",
+			},
+		},
+	},
 } :: { [string]: BusinessChallengeDef }
 
 BusinessChallengeCatalog.OrderedChallengeIds = {
@@ -296,6 +352,8 @@ BusinessChallengeCatalog.OrderedChallengeIds = {
 	"safety_inspection",
 	"corporate_contract",
 	"vip_visit",
+	"slow_week",
+	"rent_increase",
 }
 
 function BusinessChallengeCatalog.GetPricingTier(id: string): PricingTierDef?

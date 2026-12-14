@@ -29,6 +29,8 @@ export type EmployeeSave = {
 	Name: string,
 	SkillLevel: number,
 	HiredAt: number,
+	BusinessId: string?, -- Schema v9 additive: assigned to at most ONE owned business (nil = unassigned)
+	UnpaidCycles: number?, -- Schema v9 additive: consecutive unpaid wage cycles (quits at 3)
 }
 
 export type HousingSave = {
@@ -95,6 +97,7 @@ export type BusinessOpsSave = {
 export type StockPositionSave = {
 	Shares: number,
 	AvgCost: number,
+	LastBoughtAt: number?, -- Schema v9 additive: prevents dividend flash-buy exploit
 }
 
 export type LimitOrderSave = {
