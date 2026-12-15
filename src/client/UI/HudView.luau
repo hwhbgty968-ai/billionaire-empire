@@ -23,13 +23,13 @@ type EconomySnapshot = DataTypes.EconomySnapshot
 local HudView = {}
 
 function HudView.Mount(screenGui: ScreenGui)
-	-- Floating dark-glass Top HUD Bar (matches target reference layout)
+	-- Floating translucent dark-glass Top HUD Bar (matches target reference layout)
 	local topBar = Theme.CreateCard(screenGui, "TopHudBar", UDim2.new(0.62, 0, 0, 56), Theme.Colors.DeepNavy)
 	topBar.AnchorPoint = Vector2.new(0.5, 0)
 	topBar.Position = UDim2.new(0.5, 0, 0, 10)
-	topBar.BackgroundTransparency = 0.16
+	topBar.BackgroundTransparency = 0.28
 	Theme.AddCorner(topBar, 14)
-	Theme.AddStroke(topBar, Theme.Colors.ElectricBlue, 1.2, 0.55)
+	Theme.AddStroke(topBar, Theme.Colors.ElectricBlue, 1.0, 0.65)
 
 	local sizeConstraint = Instance.new("UISizeConstraint")
 	sizeConstraint.MaxSize = Vector2.new(610, 56)
@@ -50,11 +50,11 @@ function HudView.Mount(screenGui: ScreenGui)
 		pill.LayoutOrder = order
 		pill.Size = UDim2.new(0.235, 0, 0, 42)
 		pill.BackgroundColor3 = Theme.Colors.NavySurface
-		pill.BackgroundTransparency = 0.28
+		pill.BackgroundTransparency = 0.38
 		pill.BorderSizePixel = 0
 		pill.Parent = topBar
 		Theme.AddCorner(pill, 10)
-		Theme.AddStroke(pill, accentColor, 1.0, 0.68)
+		Theme.AddStroke(pill, accentColor, 1.0, 0.74)
 
 		-- Left coloured vertical accent bar (target HUD signature detail)
 		local accentBar = Instance.new("Frame")

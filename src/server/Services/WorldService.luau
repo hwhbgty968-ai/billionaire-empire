@@ -536,24 +536,30 @@ function WorldService.Init(): { PlotSlot }
 			Parent = bFolder,
 		})
 
-		local bb = Instance.new("BillboardGui")
-		bb.Size = UDim2.fromOffset(240, 56)
-		bb.StudsOffset = Vector3.new(0, 4.5, 0)
-		bb.MaxDistance = 220
-		bb.Parent = roof
+		-- Architectural illuminated fascia signboard mounted on building front (eliminates floating BillboardGui HUD overlap!)
+		local fascia = createPart({
+			Name = "CivicFasciaSign",
+			Size = Vector3.new(math.min(size.X - 2, 32), 4.2, 0.5),
+			Position = pos + Vector3.new(0, size.Y - 1.8, (if pos.Z < 0 then size.Z / 2 + 0.4 else -size.Z / 2 - 0.4)),
+			Color = Color3.fromRGB(16, 24, 42),
+			Material = Enum.Material.Metal,
+			CanCollide = false,
+			Parent = bFolder,
+		})
+		local sgui = Instance.new("SurfaceGui")
+		sgui.Face = if pos.Z < 0 then Enum.NormalId.Front else Enum.NormalId.Back
+		sgui.LightInfluence = 0.12
+		sgui.Brightness = 1.7
+		sgui.Parent = fascia
 
 		local lbl = Instance.new("TextLabel")
 		lbl.Size = UDim2.fromScale(1, 1)
-		lbl.BackgroundColor3 = Color3.fromRGB(11, 18, 33)
-		lbl.BackgroundTransparency = 0.14
+		lbl.BackgroundTransparency = 1
 		lbl.Text = label
 		lbl.TextColor3 = accent
-		lbl.Font = Enum.Font.GothamBold
-		lbl.TextSize = 14
-		lbl.Parent = bb
-		local c = Instance.new("UICorner")
-		c.CornerRadius = UDim.new(0, 8)
-		c.Parent = lbl
+		lbl.Font = Enum.Font.GothamBlack
+		lbl.TextScaled = true
+		lbl.Parent = sgui
 	end
 
 	buildCivicBuilding("AveronCommunityShelter", "AVERON COMMUNITY SHELTER\nFree Transitional Support", Vector3.new(-120, 0, 152), Vector3.new(30, 12, 24), Color3.fromRGB(16, 185, 129))
