@@ -194,7 +194,7 @@ local function buildTower(parent: Instance, spec: TowerSpec)
 		end
 	end
 
-	-- Vertical corner mullions for crisp architectural silhouette
+	-- Vertical corner mullions + electric-blue architectural LED edge lights (matches target blue-lit glass towers!)
 	for _, xMul in ipairs({ -shaftW / 2, shaftW / 2 }) do
 		for _, zMul in ipairs({ -shaftD / 2, shaftD / 2 }) do
 			part({
@@ -206,10 +206,22 @@ local function buildTower(parent: Instance, spec: TowerSpec)
 				CanCollide = false,
 				Parent = m,
 			})
+			if spec.Style == "curtain_glass" or spec.Style == "stepped_artdeco" then
+				local blueEdge = part({
+					Name = "TowerBlueEdgeLED",
+					Size = Vector3.new(0.45, shaftH - 2, 0.45),
+					Position = base + Vector3.new(xMul * 1.03, podiumH + shaftH / 2, zMul * 1.03),
+					Color = Color3.fromRGB(42, 186, 255),
+					Material = Enum.Material.Neon,
+					CanCollide = false,
+					Parent = m,
+				})
+				CollectionService:AddTag(blueEdge, DistrictAtmosphereBuilder.TAG_NIGHT_LIGHT)
+			end
 		end
 	end
 
-	-- 3. Stepped Upper Setback, Rooftop Crown & Mechanical HVAC Penthouse
+	-- 3. Stepped Upper Setback, Rooftop Crown, Neon Rim & Red Aircraft Warning Beacon
 	if spec.Style == "stepped_artdeco" or spec.Style == "curtain_glass" then
 		local crownH = math.max(12, h * 0.18)
 		part({
@@ -219,7 +231,7 @@ local function buildTower(parent: Instance, spec: TowerSpec)
 			Color = spec.GlassColor,
 			Material = Enum.Material.Glass,
 			Transparency = 0.2,
-			Reflectance = 0.5,
+			Reflectance = 0.55,
 			Parent = m,
 		})
 		part({
@@ -230,6 +242,18 @@ local function buildTower(parent: Instance, spec: TowerSpec)
 			Material = Enum.Material.Metal,
 			Parent = m,
 		})
+		local crownGlow = part({
+			Name = "CrownBlueHalo",
+			Size = Vector3.new(shaftW * 0.74, 0.55, shaftD * 0.74),
+			Position = base + Vector3.new(0, h + crownH + 1.85, 0),
+			Color = Color3.fromRGB(56, 198, 255),
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			Parent = m,
+		})
+		CollectionService:AddTag(crownGlow, DistrictAtmosphereBuilder.TAG_NIGHT_LIGHT)
+
+		local beaconY = h + crownH + 3.2
 		if spec.Style == "stepped_artdeco" then
 			-- Architectural spire mast
 			part({
@@ -238,6 +262,19 @@ local function buildTower(parent: Instance, spec: TowerSpec)
 				Position = base + Vector3.new(0, h + crownH + 12, 0),
 				Color = Color3.fromRGB(218, 198, 146),
 				Material = Enum.Material.Metal,
+				CanCollide = false,
+				Parent = m,
+			})
+			beaconY = h + crownH + 23.5
+		end
+		if h >= 110 then
+			part({
+				Name = "AircraftWarningBeacon",
+				Shape = Enum.PartType.Ball,
+				Size = Vector3.new(1.8, 1.8, 1.8),
+				Position = base + Vector3.new(0, beaconY, 0),
+				Color = Color3.fromRGB(255, 42, 42),
+				Material = Enum.Material.Neon,
 				CanCollide = false,
 				Parent = m,
 			})
@@ -430,7 +467,7 @@ function DistrictArchitectureBuilder.Build(parent: Instance)
 		},
 		{
 			Name = "PacificCrestTower",
-			Pos = Vector3.new(196, 0, 62),
+			Pos = Vector3.new(256, 0, 62),
 			Width = 32,
 			Depth = 30,
 			Height = 128,
@@ -471,6 +508,264 @@ function DistrictArchitectureBuilder.Build(parent: Instance)
 
 	for _, spec in ipairs(specs) do
 		buildTower(folder, spec)
+	end
+
+	-- HERO LANDMARK #1: AVERON BILLBOARD MONOLITH TOWER (left skyline of HERO above HeroSkylineFlyover!)
+	do
+		local avm = Instance.new("Model")
+		avm.Name = "AveronBillboardTower"
+		avm.Parent = folder
+		local pos = Vector3.new(-36, 0, -148)
+		local w, d, h = 36, 26, 142
+
+		part({
+			Name = "AveronMonolithCore",
+			Size = Vector3.new(w, h, d),
+			Position = pos + Vector3.new(0, h / 2, 0),
+			Color = Color3.fromRGB(28, 38, 56),
+			Material = Enum.Material.Glass,
+			Reflectance = 0.52,
+			Parent = avm,
+		})
+		-- Glowing electric-blue vertical corner edge strips & crown rim
+		for _, sx in ipairs({ -w / 2 - 0.25, w / 2 + 0.25 }) do
+			for _, sz in ipairs({ -d / 2 - 0.25, d / 2 + 0.25 }) do
+				local led = part({
+					Name = "AveronBlueEdge",
+					Size = Vector3.new(0.65, h, 0.65),
+					Position = pos + Vector3.new(sx, h / 2, sz),
+					Color = Color3.fromRGB(42, 186, 255),
+					Material = Enum.Material.Neon,
+					CanCollide = false,
+					Parent = avm,
+				})
+				CollectionService:AddTag(led, DistrictAtmosphereBuilder.TAG_NIGHT_LIGHT)
+			end
+		end
+		-- Massive glowing white "A / AVERON" skyline billboard near top facing HERO!
+		local board = part({
+			Name = "AveronLogoBillboard",
+			Size = Vector3.new(32, 28, 0.8),
+			Position = pos + Vector3.new(0, h - 24, d / 2 + 0.6),
+			Color = Color3.fromRGB(16, 24, 38),
+			Material = Enum.Material.Metal,
+			CanCollide = false,
+			Parent = avm,
+		})
+		local sgui = Instance.new("SurfaceGui")
+		sgui.Face = Enum.NormalId.Front
+		sgui.LightInfluence = 0.05
+		sgui.Brightness = 1.9
+		sgui.Parent = board
+		local lbl = Instance.new("TextLabel")
+		lbl.Size = UDim2.fromScale(1, 1)
+		lbl.BackgroundTransparency = 1
+		lbl.Font = Enum.Font.GothamBlack
+		lbl.TextScaled = true
+		lbl.TextColor3 = Color3.fromRGB(252, 254, 255)
+		lbl.Text = "A\nAVERON"
+		lbl.Parent = sgui
+
+		part({
+			Name = "AveronBeacon",
+			Shape = Enum.PartType.Ball,
+			Size = Vector3.new(2.0, 2.0, 2.0),
+			Position = pos + Vector3.new(0, h + 3, 0),
+			Color = Color3.fromRGB(255, 42, 42),
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			Parent = avm,
+		})
+	end
+
+	-- HERO LANDMARK #2: BUSINESS CENTRE PILLARED COLONNADE (directly behind the fountain in HERO!)
+	do
+		local bc = Instance.new("Model")
+		bc.Name = "BusinessCentreColonnade"
+		bc.Parent = folder
+		local pos = Vector3.new(4, 0, -23.5) -- Clear of Plot #2 (Z = -30) and directly framing the North plaza!
+		local w, d, h = 34, 10, 22
+
+		-- Recessed warm-lit glazed lobby core
+		part({
+			Name = "ColonnadeGlassCore",
+			Size = Vector3.new(w - 2.5, h - 3, d - 2.2),
+			Position = pos + Vector3.new(0, (h - 3) / 2, -0.6),
+			Color = Color3.fromRGB(255, 224, 172),
+			Material = Enum.Material.Glass,
+			Transparency = 0.22,
+			Reflectance = 0.42,
+			Parent = bc,
+		})
+		-- Warm interior glow backing
+		local warmGlow = part({
+			Name = "ColonnadeInteriorGlow",
+			Size = Vector3.new(w - 4.5, h - 6, d - 4.2),
+			Position = pos + Vector3.new(0, (h - 6) / 2 + 1.2, -0.8),
+			Color = Color3.fromRGB(255, 214, 148),
+			Material = Enum.Material.Neon,
+			Transparency = 0.35,
+			CanCollide = false,
+			Parent = bc,
+		})
+		CollectionService:AddTag(warmGlow, DistrictAtmosphereBuilder.TAG_WINDOW_GLOW)
+
+		-- 7 classical-modern travertine stone colonnade pillars along front facade
+		for xP = -15, 15, 5 do
+			part({
+				Name = "ColonnadePillar",
+				Size = Vector3.new(1.5, h - 2.5, 1.5),
+				Position = pos + Vector3.new(xP, (h - 2.5) / 2, d / 2 - 0.6),
+				Color = Color3.fromRGB(218, 212, 202),
+				Material = Enum.Material.Marble,
+				Parent = bc,
+			})
+		end
+		-- Architectural stone cornice & fascia signboard
+		part({
+			Name = "ColonnadeCornice",
+			Size = Vector3.new(w + 1.6, 3.6, d + 1.4),
+			Position = pos + Vector3.new(0, h - 1.2, 0),
+			Color = Color3.fromRGB(196, 190, 180),
+			Material = Enum.Material.Concrete,
+			Parent = bc,
+		})
+		local sign = part({
+			Name = "BusinessCentreSign",
+			Size = Vector3.new(26, 3.4, 0.5),
+			Position = pos + Vector3.new(0, h - 1.1, d / 2 + 0.9),
+			Color = Color3.fromRGB(24, 30, 42),
+			Material = Enum.Material.Metal,
+			CanCollide = false,
+			Parent = bc,
+		})
+		local sgui = Instance.new("SurfaceGui")
+		sgui.Face = Enum.NormalId.Front
+		sgui.LightInfluence = 0.08
+		sgui.Brightness = 1.8
+		sgui.Parent = sign
+		local lbl = Instance.new("TextLabel")
+		lbl.Size = UDim2.fromScale(1, 1)
+		lbl.BackgroundTransparency = 1
+		lbl.Font = Enum.Font.GothamBlack
+		lbl.TextScaled = true
+		lbl.TextColor3 = Color3.fromRGB(252, 254, 255)
+		lbl.Text = "BUSINESS CENTRE"
+		lbl.Parent = sgui
+	end
+
+	-- HERO LANDMARK #3: SHOPPING DISTRICT PURPLE/BLUE/PINK NEON ARCADE (right midground of HERO!)
+	do
+		local sd = Instance.new("Model")
+		sd.Name = "ShoppingDistrictArcade"
+		sd.Parent = folder
+		local pos = Vector3.new(34, 0, 12) -- Flanking the East side of the Outdoor Cafe Terrace!
+		local w, d, h = 11, 26, 22
+
+		part({
+			Name = "ShoppingArcadeCore",
+			Size = Vector3.new(w, h, d),
+			Position = pos + Vector3.new(0, h / 2, 0),
+			Color = Color3.fromRGB(26, 32, 48),
+			Material = Enum.Material.Concrete,
+			Parent = sd,
+		})
+		-- Warm-lit ground-floor retail display windows facing West toward the plaza & cafe
+		part({
+			Name = "ShoppingDisplayGlass",
+			Size = Vector3.new(0.45, 9.0, d - 3.5),
+			Position = pos + Vector3.new(-w / 2 - 0.1, 5.0, 0),
+			Color = Color3.fromRGB(255, 228, 182),
+			Material = Enum.Material.Neon,
+			Transparency = 0.25,
+			CanCollide = false,
+			Parent = sd,
+		})
+		-- Purple, electric-blue & pink neon architectural framing strips (matches target right building!)
+		local neonStrips = {
+			{ y = h - 0.6, col = Color3.fromRGB(168, 85, 247) }, -- Purple crown
+			{ y = 11.2, col = Color3.fromRGB(56, 189, 248) }, -- Electric blue mid band
+			{ y = 10.2, col = Color3.fromRGB(236, 72, 153) }, -- Hot pink accent band
+		}
+		for i, ns in ipairs(neonStrips) do
+			local strip = part({
+				Name = "ShoppingNeonBand_" .. tostring(i),
+				Size = Vector3.new(0.5, 0.55, d + 0.6),
+				Position = pos + Vector3.new(-w / 2 - 0.35, ns.y, 0),
+				Color = ns.col,
+				Material = Enum.Material.Neon,
+				CanCollide = false,
+				Parent = sd,
+			})
+			CollectionService:AddTag(strip, DistrictAtmosphereBuilder.TAG_NIGHT_LIGHT)
+		end
+		-- Glowing "SHOPPING DISTRICT" marquee sign facing West (-X) toward HERO camera
+		local marquee = part({
+			Name = "ShoppingDistrictSign",
+			Size = Vector3.new(0.55, 7.2, 20),
+			Position = pos + Vector3.new(-w / 2 - 0.45, 16.0, 0),
+			Color = Color3.fromRGB(22, 16, 44),
+			Material = Enum.Material.Metal,
+			CanCollide = false,
+			Parent = sd,
+		})
+		local sgui = Instance.new("SurfaceGui")
+		sgui.Face = Enum.NormalId.Left
+		sgui.LightInfluence = 0.05
+		sgui.Brightness = 2.0
+		sgui.Parent = marquee
+		local lbl = Instance.new("TextLabel")
+		lbl.Size = UDim2.fromScale(1, 1)
+		lbl.BackgroundTransparency = 1
+		lbl.Font = Enum.Font.GothamBlack
+		lbl.TextScaled = true
+		lbl.TextColor3 = Color3.fromRGB(216, 164, 255)
+		lbl.Text = "SHOPPING\nDISTRICT"
+		lbl.Parent = sgui
+	end
+
+	-- FAR SKYLINE SILHOUETTE LAYER (8 cheap low-poly distant towers with emissive windows & red warning beacons)
+	local farTowers = {
+		{ x = -165, z = -225, w = 26, d = 24, h = 155 },
+		{ x = -112, z = -238, w = 30, d = 26, h = 195 },
+		{ x = -58, z = -230, w = 28, d = 24, h = 175 },
+		{ x = -4, z = -242, w = 34, d = 28, h = 215 }, -- Tall stepped central background spire
+		{ x = 52, z = -232, w = 28, d = 24, h = 182 },
+		{ x = 108, z = -240, w = 32, d = 26, h = 165 },
+		{ x = 162, z = -226, w = 26, d = 24, h = 148 },
+		{ x = 218, z = -218, w = 28, d = 24, h = 132 },
+	}
+	for i, ft in ipairs(farTowers) do
+		part({
+			Name = "FarSkylineTower_" .. tostring(i),
+			Size = Vector3.new(ft.w, ft.h, ft.d),
+			Position = Vector3.new(ft.x, ft.h / 2, ft.z),
+			Color = Color3.fromRGB(46, 68, 102),
+			Material = Enum.Material.Glass,
+			Reflectance = 0.4,
+			CanCollide = false,
+			Parent = folder,
+		})
+		-- Glowing blue crown band + red aircraft warning light
+		part({
+			Name = "FarTowerCrown_" .. tostring(i),
+			Size = Vector3.new(ft.w + 0.6, 1.4, ft.d + 0.6),
+			Position = Vector3.new(ft.x, ft.h - 2, ft.z),
+			Color = Color3.fromRGB(56, 189, 248),
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			Parent = folder,
+		})
+		part({
+			Name = "FarTowerBeacon_" .. tostring(i),
+			Shape = Enum.PartType.Ball,
+			Size = Vector3.new(2.2, 2.2, 2.2),
+			Position = Vector3.new(ft.x, ft.h + 2.5, ft.z),
+			Color = Color3.fromRGB(255, 42, 42),
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			Parent = folder,
+		})
 	end
 end
 
