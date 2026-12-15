@@ -29,7 +29,7 @@ ReferenceCameraShots.Shots = {
 		Position = { -52, 6.2, 22 },
 		LookAt = { -16, 6.5, -14 },
 		FieldOfView = 58,
-		ClockTimeOverride = 17.35,
+		ClockTimeOverride = 17.78,
 		MobileAspectGuide = false,
 	},
 	PLAZA = {
@@ -39,7 +39,7 @@ ReferenceCameraShots.Shots = {
 		Position = { -36, 3.8, 22 },
 		LookAt = { -18, 4.2, -2 },
 		FieldOfView = 54,
-		ClockTimeOverride = 17.35,
+		ClockTimeOverride = 17.78,
 		MobileAspectGuide = false,
 	},
 	OVERLOOK = {
@@ -49,7 +49,7 @@ ReferenceCameraShots.Shots = {
 		Position = { 168, 46, -98 },
 		LookAt = { -18, 6, 4 },
 		FieldOfView = 62,
-		ClockTimeOverride = 17.35,
+		ClockTimeOverride = 17.78,
 		MobileAspectGuide = false,
 	},
 	NIGHT = {
@@ -69,7 +69,7 @@ ReferenceCameraShots.Shots = {
 		Position = { -52, 6.2, 22 },
 		LookAt = { -16, 6.5, -14 },
 		FieldOfView = 64,
-		ClockTimeOverride = 17.35,
+		ClockTimeOverride = 17.78,
 		MobileAspectGuide = true,
 	},
 } :: { [string]: CameraShotDef }

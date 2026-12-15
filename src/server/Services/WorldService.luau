@@ -216,17 +216,18 @@ function WorldService.Init(): { PlotSlot }
 		Parent = worldFolder,
 	})
 
-	-- Main Starter Boulevard (runs East-West along Z = 0; realistic textured urban charcoal asphalt)
-	createPart({
+	-- Main Starter Boulevard (runs East-West along Z = 0; dark glossy wet road that mirrors sunset sky & headlights!)
+	local blvd = createPart({
 		Name = "StarterBoulevard",
 		Size = Vector3.new(440, 0.5, 28),
 		Position = Vector3.new(0, -0.35, 0),
-		Color = Color3.fromRGB(52, 58, 68),
-		Material = Enum.Material.Asphalt,
+		Color = Color3.fromRGB(34, 38, 46),
+		Material = Enum.Material.SmoothPlastic,
 		Parent = worldFolder,
 	})
+	blvd.Reflectance = 0.42
 
-	-- Boulevard center dashed lane lines (strictly above asphalt & puddles so never occluded!)
+	-- Boulevard center dashed lane lines (strictly above road & puddles so never occluded!)
 	for x = -190, 190, 24 do
 		if math.abs(x) > 36 then
 			createPart({
@@ -240,16 +241,17 @@ function WorldService.Init(): { PlotSlot }
 		end
 	end
 
-	-- Wide patterned concrete sidewalks along north and south edges of the boulevard
+	-- Wide glossy wet patterned stone sidewalks along north and south edges of the boulevard
 	for _, zSide in ipairs({ -18.5, 18.5 }) do
-		createPart({
+		local sw = createPart({
 			Name = "Sidewalk",
 			Size = Vector3.new(440, 0.6, 9),
 			Position = Vector3.new(0, -0.25, zSide),
-			Color = Color3.fromRGB(214, 210, 202),
-			Material = Enum.Material.Concrete,
+			Color = Color3.fromRGB(204, 198, 190),
+			Material = Enum.Material.Marble,
 			Parent = worldFolder,
 		})
+		sw.Reflectance = 0.26
 	end
 
 	-- Invisible, zero-ForceField SpawnLocation at the iconic HERO Civic Plaza Entrance
@@ -264,10 +266,12 @@ function WorldService.Init(): { PlotSlot }
 	spawnLoc.Neutral = true
 	spawnLoc.Parent = worldFolder
 
-	-- 2. Build Central District Visual Transformation (Elevation, Plaza & Roads, 9-Tower Skyline)
+	-- 2. Build Central District Visual Transformation (Elevation, Plaza & Roads, Skyline)
 	DistrictElevationBuilder.Build(worldFolder)
 	DistrictPlazaAndRoadsBuilder.Build(worldFolder)
 	DistrictArchitectureBuilder.Build(worldFolder)
+	-- Refresh lighting/wet reflectance AFTER all builders finish so every lamp, window & blue edge LED lights on Frame 1!
+	DistrictAtmosphereBuilder.RefreshAll()
 
 	-- 6 Player Plots: 3 on North side (Z = -70), 3 on South side (Z = +70)
 	local plotsFolder = Instance.new("Folder")
@@ -375,24 +379,26 @@ function WorldService.Init(): { PlotSlot }
 	roadsFolder.Parent = worldFolder
 
 	-- Extended East-West Grand Avenue connecting Industrial (-260) <-> Starter (0) <-> Commercial (+260)
-	createPart({
+	local grandAve = createPart({
 		Name = "GrandAvenueExtension",
 		Size = Vector3.new(600, 0.45, 24),
 		Position = Vector3.new(0, -0.38, 0),
-		Color = Color3.fromRGB(50, 56, 66),
-		Material = Enum.Material.Asphalt,
+		Color = Color3.fromRGB(34, 38, 46),
+		Material = Enum.Material.SmoothPlastic,
 		Parent = roadsFolder,
 	})
+	grandAve.Reflectance = 0.42
 	-- North-South Cross Avenues connecting Tech/Entertainment (-210) & International/Luxury (+210)
 	for _, xAve in ipairs({ -180, 0, 180 }) do
-		createPart({
+		local nsAve = createPart({
 			Name = "NorthSouthAvenue_" .. tostring(xAve),
 			Size = Vector3.new(20, 0.45, 440),
 			Position = Vector3.new(xAve, -0.4, 0),
-			Color = Color3.fromRGB(50, 56, 66),
-			Material = Enum.Material.Asphalt,
+			Color = Color3.fromRGB(34, 38, 46),
+			Material = Enum.Material.SmoothPlastic,
 			Parent = roadsFolder,
 		})
+		nsAve.Reflectance = 0.42
 		-- Raised concrete kerbs & white edge lines along both sides of every North-South avenue
 		for _, xSide in ipairs({ -1, 1 }) do
 			createPart({

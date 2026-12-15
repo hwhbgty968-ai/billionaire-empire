@@ -880,13 +880,14 @@ local function buildCentralCivicPlaza(parent: Instance)
 	plaza.Parent = parent
 
 	-- Purposeful central civic square flanking SpawnLocation (X = -38..38, Z = -26..26)
-	-- Large-format warm travertine stone deck with visible architectural tile joints
+	-- Large-format warm travertine stone deck with subtle wet gloss reflecting fountain & sunset lights
 	part({
 		Name = "CivicPlazaBase",
 		Size = Vector3.new(76, 0.55, 52),
 		Position = Vector3.new(0, -0.22, 0),
-		Color = Color3.fromRGB(214, 208, 198),
-		Material = Enum.Material.Slate,
+		Color = Color3.fromRGB(204, 198, 188),
+		Material = Enum.Material.Marble,
+		Reflectance = 0.26,
 		Parent = plaza,
 	})
 	-- Large-format stone tile mortar joint grid (12x12 stud paving pattern — breaks up flat slabs!)

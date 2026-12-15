@@ -59,13 +59,21 @@ export type TimePresetDef = {
 local LightingPresets = {}
 
 -- Default launch time, day-night speed & reflection toggles
-LightingPresets.DefaultClockTime = 17.35 -- Low-sun orange-pink Golden Hour (sun clearly visible near horizon!)
-LightingPresets.CycleStepPerSec = 0.002 -- Smooth realistic cycle (~8.3 real min per in-game hour; never rushes into dark night!)
-LightingPresets.GeographicLatitude = 18.5 -- Aligns low sun azimuth down West boulevard
-LightingPresets.SunAngularSize = 24
-LightingPresets.EnvironmentDiffuseScale = 0.95
-LightingPresets.EnvironmentSpecularScale = 1.0 -- Wet asphalt & glass sky reflections
-LightingPresets.RecentRainDefault = true -- Optional wet-street puddles switch
+LightingPresets.DefaultClockTime = 17.78 -- Dramatic low-sun orange-pink Golden Hour (sun 3-5 deg above horizon!)
+LightingPresets.CycleStepPerSec = 0.002 -- Smooth realistic cycle (~8.3 real min per in-game hour)
+LightingPresets.GeographicLatitude = 24.0 -- Aligns low sun azimuth cleanly down the West avenue
+LightingPresets.SunAngularSize = 26
+LightingPresets.EnvironmentDiffuseScale = 0.92
+LightingPresets.EnvironmentSpecularScale = 1.0 -- Full sky & sun reflections on wet roads, paving & glass
+LightingPresets.RecentRainDefault = true -- Optional wet-street puddles & glossy reflectance switch
+
+-- Tunable wet-surface reflectance values (toggled by AveronRecentRain)
+LightingPresets.WetSurface = {
+	RoadWetReflectance = 0.42,
+	RoadDryReflectance = 0.06,
+	PlazaWetReflectance = 0.26,
+	PlazaDryReflectance = 0.04,
+}
 
 -- Four canonical time presets (ordered chronologically for smooth cyclic blending)
 LightingPresets.TimePresets = {
@@ -107,39 +115,39 @@ LightingPresets.TimePresets = {
 	},
 	GoldenHour = {
 		Name = "Golden Hour",
-		ClockTime = 17.35,
-		Brightness = 3.45,
-		Ambient = { 96, 82, 108 },
-		OutdoorAmbient = { 176, 138, 148 },
-		ColorShiftTop = { 255, 194, 142 },
-		ColorShiftBottom = { 112, 92, 138 },
-		ExposureCompensation = 0.24,
-		ShadowSoftness = 0.26,
+		ClockTime = 17.78,
+		Brightness = 2.95,
+		Ambient = { 64, 56, 94 }, -- Cool violet-blue shadow fill (cinematic warm/cool contrast!)
+		OutdoorAmbient = { 118, 86, 128 },
+		ColorShiftTop = { 255, 148, 78 }, -- Rich golden-orange directional sunlight
+		ColorShiftBottom = { 58, 72, 132 }, -- Cool blue bounce in shadows
+		ExposureCompensation = 0.22,
+		ShadowSoftness = 0.22, -- Long, crisp-yet-soft sunset shadows
 		Atmosphere = {
-			Density = 0.28,
-			Offset = 0.16,
-			Color = { 255, 178, 128 }, -- Vibrant orange-peach horizon
-			Decay = { 182, 104, 148 }, -- Luminous rose-pink upper sky fade
-			Glare = 0.72,
-			Haze = 2.05,
+			Density = 0.40,
+			Offset = 0.06,
+			Color = { 255, 146, 86 }, -- Deep warm orange-amber horizon
+			Decay = { 196, 82, 138 }, -- Vivid pink-magenta sunset sky
+			Glare = 1.65, -- Strong sunset solar glow on horizon
+			Haze = 4.20, -- Atmospheric depth fading far skyline towers
 		},
 		Clouds = {
-			Cover = 0.60,
-			Density = 0.44,
-			Color = { 255, 198, 162 }, -- Warm orange-pink lit clouds
+			Cover = 0.68,
+			Density = 0.56,
+			Color = { 255, 156, 118 }, -- Luminous orange-pink sunset clouds
 		},
-		SunRays = { Intensity = 0.20, Spread = 0.88 },
-		Bloom = { Intensity = 0.38, Size = 22, Threshold = 1.15 },
+		SunRays = { Intensity = 0.24, Spread = 0.92 },
+		Bloom = { Intensity = 0.42, Size = 24, Threshold = 1.08 },
 		ColorCorrection = {
-			Brightness = 0.05,
-			Contrast = 0.16,
-			Saturation = 0.24,
-			TintColor = { 255, 240, 226 },
+			Brightness = 0.03,
+			Contrast = 0.22,
+			Saturation = 0.28,
+			TintColor = { 255, 232, 214 },
 		},
-		DepthOfField = { FarIntensity = 0.11, FocusDistance = 75, InFocusRadius = 120 },
-		WindowGlowTransparency = 0.38,
+		DepthOfField = { FarIntensity = 0.14, FocusDistance = 72, InFocusRadius = 115 },
+		WindowGlowTransparency = 0.30,
 		LightsEnabled = true,
-		LightBrightnessScale = 0.78,
+		LightBrightnessScale = 0.85,
 	},
 	Dusk = {
 		Name = "Dusk",
@@ -250,7 +258,7 @@ local KEYFRAMES: { { t: number, preset: TimePresetDef } } = {
 	{ t = 6.8, preset = LightingPresets.TimePresets.GoldenHour }, -- Warm sunrise mirrors golden hour
 	{ t = 9.0, preset = LightingPresets.TimePresets.Day },
 	{ t = 15.8, preset = LightingPresets.TimePresets.Day },
-	{ t = 17.35, preset = LightingPresets.TimePresets.GoldenHour },
+	{ t = 17.78, preset = LightingPresets.TimePresets.GoldenHour },
 	{ t = 18.45, preset = LightingPresets.TimePresets.Dusk },
 	{ t = 19.6, preset = LightingPresets.TimePresets.Night },
 	{ t = 24.0, preset = LightingPresets.TimePresets.Night },

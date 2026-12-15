@@ -36,22 +36,37 @@ function DistrictAtmosphereBuilder.GetActiveLightCount(): number
 	return count
 end
 
+local _refreshFn: (() -> ())? = nil
+
+function DistrictAtmosphereBuilder.RefreshAll()
+	if _refreshFn then
+		_refreshFn()
+	end
+	DistrictAtmosphereBuilder.SetRecentRain(Workspace:GetAttribute("AveronRecentRain") == true)
+end
+
 function DistrictAtmosphereBuilder.SetRecentRain(enabled: boolean)
 	Workspace:SetAttribute("AveronRecentRain", enabled)
 	local world = Workspace:FindFirstChild("BillionaireWorld")
-	local roads = if world then world:FindFirstChild("AveronDetailedRoads") else nil
-	if not roads then
+	if not world then
 		return
 	end
-	for _, child in ipairs(roads:GetChildren()) do
-		if child:IsA("BasePart") then
-			if string.sub(child.Name, 1, 11) == "RainPuddle_" then
-				child.Transparency = if enabled then 0.42 else 1.0
-			elseif child.Name == "WetAsphaltReflectiveGlaze" then
-				child.Transparency = if enabled then 0.62 else 0.88
-				child.Reflectance = if enabled then 0.78 else 0.32
-			elseif child.Name == "PlazaWetStoneSheen" then
-				child.Transparency = if enabled then 0.78 else 0.92
+	local roadRef = if enabled then LightingPresets.WetSurface.RoadWetReflectance else LightingPresets.WetSurface.RoadDryReflectance
+	local plazaRef = if enabled then LightingPresets.WetSurface.PlazaWetReflectance else LightingPresets.WetSurface.PlazaDryReflectance
+
+	for _, desc in ipairs(world:GetDescendants()) do
+		if desc:IsA("BasePart") then
+			if string.sub(desc.Name, 1, 11) == "RainPuddle_" then
+				desc.Transparency = if enabled then 0.48 else 1.0
+			elseif
+				desc.Name == "StarterBoulevard"
+				or desc.Name == "GrandAvenueExtension"
+				or desc.Name == "ResidentialBoulevard"
+				or string.sub(desc.Name, 1, 18) == "NorthSouthAvenue_"
+			then
+				desc.Reflectance = roadRef
+			elseif desc.Name == "CivicPlazaBase" or desc.Name == "Sidewalk" then
+				desc.Reflectance = plazaRef
 			end
 		end
 	end
@@ -197,6 +212,7 @@ function DistrictAtmosphereBuilder.Init()
 		local sample = LightingPresets.SampleForClockTime(Lighting.ClockTime)
 		applySampledLighting(sample, atmo, clouds, sunRays, bloom, cc, dof)
 	end
+	_refreshFn = onTimeChanged
 	onTimeChanged()
 	Lighting:GetPropertyChangedSignal("ClockTime"):Connect(onTimeChanged)
 
