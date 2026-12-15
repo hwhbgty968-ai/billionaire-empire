@@ -218,9 +218,63 @@ function UIManager.Init()
 	})
 	Theme.AddCorner(phoneBtn, 10)
 
-	-- Photo Mode toggle button (top-right, hides HUD/Dock/Modal/Phone/GFX for clean screenshots)
+	-- Photo Mode toggle button + minimal Pro Photo Control Strip (FOV & Depth-of-Field toggles)
+	local Lighting = game:GetService("Lighting")
+	local Workspace = game:GetService("Workspace")
 	local photoMode = false
 	local photoBtn: TextButton
+
+	local photoBar = Theme.CreateCard(screenGui, "PhotoModeBar", UDim2.fromOffset(320, 38), Theme.Colors.DeepNavy)
+	photoBar.AnchorPoint = Vector2.new(0.5, 1)
+	photoBar.Position = UDim2.new(0.5, 0, 1, -14)
+	photoBar.BackgroundTransparency = 0.25
+	photoBar.Visible = false
+	Theme.AddCorner(photoBar, 12)
+	Theme.AddStroke(photoBar, Theme.Colors.ElectricBlue, 1, 0.55)
+
+	local pbLayout = Instance.new("UIListLayout")
+	pbLayout.FillDirection = Enum.FillDirection.Horizontal
+	pbLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	pbLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+	pbLayout.Padding = UDim.new(0, 6)
+	pbLayout.Parent = photoBar
+
+	for _, fov in ipairs({ 42, 58, 70 }) do
+		Theme.CreateButton({
+			Parent = photoBar,
+			Name = "FovBtn_" .. tostring(fov),
+			Text = "FOV " .. tostring(fov) .. "°",
+			Size = UDim2.fromOffset(66, 26),
+			Color = Theme.Colors.NavyElevated,
+			TextColor = Theme.Colors.CrispWhite,
+			TextSize = 11,
+			OnClick = function()
+				local cam = Workspace.CurrentCamera
+				if cam then
+					cam.FieldOfView = fov
+				end
+			end,
+		})
+	end
+
+	local dofBtn: TextButton
+	dofBtn = Theme.CreateButton({
+		Parent = photoBar,
+		Name = "PhotoDofBtn",
+		Text = "DOF: ON",
+		Size = UDim2.fromOffset(74, 26),
+		Color = Theme.Colors.NavyElevated,
+		TextColor = Theme.Colors.ElectricBlue,
+		TextSize = 11,
+		OnClick = function()
+			local dof = Lighting:FindFirstChild("AveronDepthOfField")
+			if dof and dof:IsA("DepthOfFieldEffect") then
+				dof.Enabled = not dof.Enabled
+				dofBtn.Text = if dof.Enabled then "DOF: ON" else "DOF: OFF"
+			end
+		end,
+	})
+
 	local function togglePhotoMode()
 		photoMode = not photoMode
 		if photoMode then
@@ -228,17 +282,24 @@ function UIManager.Init()
 			if smartphone.IsOpen() then
 				smartphone.Toggle()
 			end
+		else
+			local cam = Workspace.CurrentCamera
+			if cam then
+				cam.FieldOfView = 70
+			end
 		end
 		for _, child in ipairs(screenGui:GetChildren()) do
 			if
 				child:IsA("GuiObject")
 				and child ~= photoBtn
+				and child ~= photoBar
 				and child.Name ~= "MainModal"
 				and child.Name ~= "AveronSmartphone"
 			then
 				child.Visible = not photoMode
 			end
 		end
+		photoBar.Visible = photoMode
 		photoBtn.Text = if photoMode then "Exit Photo (P)" else "Photo (P)"
 		photoBtn.BackgroundTransparency = if photoMode then 0.35 else 0.18
 		phoneBtn.Visible = not photoMode

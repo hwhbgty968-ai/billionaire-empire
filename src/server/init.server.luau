@@ -362,7 +362,9 @@ local function onPlayerAdded(player: Player)
 		if hasBusiness then
 			PlotService.TeleportPlayerToPlot(player, true)
 		else
-			HousingService.TeleportToHome(player, true)
+			-- Spawn at the iconic HERO Civic Plaza Entrance facing the zebra crossing, fountain & skyline!
+			-- Players can still teleport to their Starter Apartment anytime via Phone -> Housing.
+			character:PivotTo(CFrame.lookAt(Vector3.new(-46, 3.2, 18.5), Vector3.new(-22, 3.2, 0)))
 		end
 	end
 

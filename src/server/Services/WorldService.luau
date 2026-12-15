@@ -252,11 +252,11 @@ function WorldService.Init(): { PlotSlot }
 		})
 	end
 
-	-- Invisible, zero-ForceField SpawnLocation right at the heart of the Central Civic Plaza
+	-- Invisible, zero-ForceField SpawnLocation at the iconic HERO Civic Plaza Entrance
 	local spawnLoc = Instance.new("SpawnLocation")
 	spawnLoc.Name = "StarterDistrictSpawn"
 	spawnLoc.Size = Vector3.new(8, 0.5, 8)
-	spawnLoc.Position = Vector3.new(0, 0.1, 0)
+	spawnLoc.Position = Vector3.new(-46, 0.1, 18.5)
 	spawnLoc.Anchored = true
 	spawnLoc.CanCollide = false
 	spawnLoc.Transparency = 1
