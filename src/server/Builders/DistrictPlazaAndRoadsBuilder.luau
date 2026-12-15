@@ -1328,10 +1328,47 @@ local function buildCentralCivicPlaza(parent: Instance)
 			CFrame = CFrame.new(tPos + Vector3.new(0, 8.1, 0)) * CFrame.Angles(0, 0, math.rad(90)),
 			Color = umbrellaColors[i],
 			Material = Enum.Material.Fabric,
-			CanCollide = false,
+			Decorative = true,
 			Parent = plaza,
 		})
+		-- 2 Bistro chairs flanking each cafe table
+		for _, cOff in ipairs({ Vector3.new(-2.1, 0, 0), Vector3.new(2.1, 0, 0) }) do
+			part({
+				Name = "CafeChairSeat",
+				Size = Vector3.new(1.3, 0.2, 1.3),
+				Position = tPos + cOff + Vector3.new(0, 1.6, 0),
+				Color = Color3.fromRGB(54, 62, 74),
+				Material = Enum.Material.Metal,
+				Decorative = true,
+				Parent = plaza,
+			})
+		end
 	end
+	-- Warm overhead bistro string lights spanning the cafe terrace
+	for lx = -8, 8, 4 do
+		local bulb = part({
+			Name = "CafeStringLightBulb",
+			Shape = Enum.PartType.Ball,
+			Size = Vector3.new(0.45, 0.45, 0.45),
+			Position = cafeCenter + Vector3.new(lx, 9.2, 0),
+			Color = Color3.fromRGB(255, 214, 138),
+			Material = Enum.Material.Neon,
+			Decorative = true,
+			CastShadow = false,
+			Parent = plaza,
+		})
+		CollectionService:AddTag(bulb, DistrictAtmosphereBuilder.TAG_NIGHT_LIGHT)
+	end
+	-- Sleek outdoor coffee counter bar beside Shopping District
+	part({
+		Name = "CafeCoffeeCounter",
+		Size = Vector3.new(2.2, 3.4, 8.5),
+		Position = cafeCenter + Vector3.new(8.2, 1.8, 0),
+		Color = Color3.fromRGB(48, 38, 32),
+		Material = Enum.Material.WoodPlanks,
+		Tag = StreamingTags.StreetFurniture,
+		Parent = plaza,
+	})
 
 	-- 4. MODERN PUBLIC ART SCULPTURE (North-West Plaza: X = -22, Z = -16)
 	local artPos = Vector3.new(-22, 0, -16)

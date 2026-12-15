@@ -67,18 +67,104 @@ local function createPedestrianModel(parent: Instance, idx: number): Model
 		Color3.fromRGB(214, 168, 72),
 		Color3.fromRGB(118, 86, 168),
 		Color3.fromRGB(228, 232, 238),
+		Color3.fromRGB(36, 44, 58),
+		Color3.fromRGB(204, 112, 86),
+	}
+	local skinTones = {
+		Color3.fromRGB(238, 202, 174),
+		Color3.fromRGB(212, 168, 134),
+		Color3.fromRGB(168, 118, 86),
+		Color3.fromRGB(118, 78, 54),
 	}
 	local shirt = shirtColors[(idx % #shirtColors) + 1]
+	local skin = skinTones[(idx % #skinTones) + 1]
 
-	local root = makePart("Root", Vector3.new(1.6, 2.1, 0.9), shirt, Enum.Material.Fabric, m)
-	local head = makePart("Head", Vector3.new(1.3, 1.3, 1.3), Color3.fromRGB(232, 196, 168), Enum.Material.SmoothPlastic, m)
+	local root = makePart("Root", Vector3.new(1.5, 2.1, 0.85), shirt, Enum.Material.Fabric, m)
+	local head = makePart("Head", Vector3.new(1.25, 1.25, 1.25), skin, Enum.Material.SmoothPlastic, m)
 	head.Shape = Enum.PartType.Ball
-	local legs = makePart("Legs", Vector3.new(1.4, 2.2, 0.85), Color3.fromRGB(42, 50, 66), Enum.Material.Fabric, m)
+	local hair = makePart("Hair", Vector3.new(1.3, 0.7, 1.3), Color3.fromRGB(36, 30, 28), Enum.Material.SmoothPlastic, m)
+	hair.Shape = Enum.PartType.Ball
+	local legs = makePart("Legs", Vector3.new(1.35, 2.2, 0.8), Color3.fromRGB(38, 46, 62), Enum.Material.Fabric, m)
+	local leftArm = makePart("LeftArm", Vector3.new(0.42, 1.9, 0.45), shirt, Enum.Material.Fabric, m)
+	local rightArm = makePart("RightArm", Vector3.new(0.42, 1.9, 0.45), shirt, Enum.Material.Fabric, m)
 
 	root.CFrame = CFrame.new(0, 3.2, 0)
-	head.CFrame = CFrame.new(0, 5.0, 0)
+	head.CFrame = CFrame.new(0, 4.95, 0)
+	hair.CFrame = CFrame.new(0, 5.3, -0.05)
 	legs.CFrame = CFrame.new(0, 1.1, 0)
+	leftArm.CFrame = CFrame.new(-0.98, 3.15, 0)
+	rightArm.CFrame = CFrame.new(0.98, 3.15, 0)
 	m.PrimaryPart = root
+	return m
+end
+
+local function createHeroBlackSportsCar(parent: Instance, pos: Vector3, yawDeg: number): Model
+	-- Sleek low-slung glossy black sports coupe with crisp white LED DRLs (matches target left-road hero car!)
+	local m = Instance.new("Model")
+	m.Name = "HeroBlackSportsCar"
+	m.Parent = parent
+
+	local cf = CFrame.new(pos) * CFrame.Angles(0, math.rad(yawDeg), 0)
+	local bodyColor = Color3.fromRGB(16, 20, 28)
+
+	local chassis = makePart("Chassis", Vector3.new(7.4, 1.35, 15.2), bodyColor, Enum.Material.Metal, m)
+	chassis.Reflectance = 0.58
+	chassis.CFrame = cf * CFrame.new(0, 1.35, 0)
+
+	local hood = makePart("SculptedHood", Vector3.new(6.8, 0.6, 5.4), bodyColor, Enum.Material.Metal, m)
+	hood.Reflectance = 0.62
+	hood.CFrame = cf * CFrame.new(0, 2.05, 4.2) * CFrame.Angles(math.rad(7), 0, 0)
+
+	local cabin = makePart("GlassCanopy", Vector3.new(5.8, 1.45, 6.2), Color3.fromRGB(32, 46, 68), Enum.Material.Glass, m)
+	cabin.Transparency = 0.18
+	cabin.Reflectance = 0.65
+	cabin.CFrame = cf * CFrame.new(0, 2.65, -0.8)
+
+	local spoiler = makePart("RearSpoiler", Vector3.new(6.8, 0.22, 1.1), bodyColor, Enum.Material.Metal, m)
+	spoiler.Reflectance = 0.5
+	spoiler.CFrame = cf * CFrame.new(0, 2.65, -6.9)
+
+	-- Bright white LED DRL headlights + red tail light bar
+	for _, xOff in ipairs({ -2.4, 2.4 }) do
+		local drl = makePart("SportsCarDRL", Vector3.new(1.5, 0.35, 0.28), Color3.fromRGB(238, 248, 255), Enum.Material.Neon, m)
+		drl.CFrame = cf * CFrame.new(xOff, 1.45, 7.62)
+		CollectionService:AddTag(drl, DistrictAtmosphereBuilder.TAG_NIGHT_LIGHT)
+	end
+	local tailBar = makePart("SportsCarTailBar", Vector3.new(6.4, 0.32, 0.25), Color3.fromRGB(239, 44, 44), Enum.Material.Neon, m)
+	tailBar.CFrame = cf * CFrame.new(0, 1.6, -7.62)
+
+	-- 4 dark sport alloy wheels
+	for wi, off in ipairs({
+		Vector3.new(-3.5, 0.9, -4.5),
+		Vector3.new(3.5, 0.9, -4.5),
+		Vector3.new(-3.5, 0.9, 4.5),
+		Vector3.new(3.5, 0.9, 4.5),
+	}) do
+		local w = makePart("SportWheel_" .. tostring(wi), Vector3.new(1.0, 1.9, 1.9), Color3.fromRGB(22, 24, 28), Enum.Material.Rubber, m)
+		w.Shape = Enum.PartType.Cylinder
+		w.CFrame = cf * CFrame.new(off)
+	end
+
+	m.PrimaryPart = chassis
+	return m
+end
+
+local function createAerialDrone(parent: Instance, idx: number): Model
+	local m = Instance.new("Model")
+	m.Name = "SkylineDrone_" .. tostring(idx)
+	m.Parent = parent
+
+	local body = makePart("DroneBody", Vector3.new(3.2, 0.85, 3.2), Color3.fromRGB(32, 38, 48), Enum.Material.Metal, m)
+	body.CFrame = CFrame.new(0, 0, 0)
+	for _, off in ipairs({ Vector3.new(-2.2, 0.2, -2.2), Vector3.new(2.2, 0.2, -2.2), Vector3.new(-2.2, 0.2, 2.2), Vector3.new(2.2, 0.2, 2.2) }) do
+		local rotor = makePart("DroneRotor", Vector3.new(0.18, 1.8, 1.8), Color3.fromRGB(96, 108, 126), Enum.Material.Metal, m)
+		rotor.Shape = Enum.PartType.Cylinder
+		rotor.CFrame = CFrame.new(off) * CFrame.Angles(0, 0, math.rad(90))
+	end
+	local navLed = makePart("DroneNavLED", Vector3.new(0.65, 0.65, 0.65), Color3.fromRGB(56, 189, 248), Enum.Material.Neon, m)
+	navLed.Shape = Enum.PartType.Ball
+	navLed.CFrame = CFrame.new(0, -0.55, 0)
+	m.PrimaryPart = body
 	return m
 end
 
@@ -89,19 +175,19 @@ local function createCarModel(parent: Instance, idx: number): Model
 
 	local carColors = {
 		Color3.fromRGB(232, 236, 242),
-		Color3.fromRGB(42, 54, 72),
+		Color3.fromRGB(28, 36, 48),
 		Color3.fromRGB(178, 48, 52),
 		Color3.fromRGB(46, 112, 148),
 		Color3.fromRGB(198, 162, 72),
-		Color3.fromRGB(64, 72, 82),
+		Color3.fromRGB(42, 48, 58),
 	}
 	local paint = carColors[(idx % #carColors) + 1]
 
-	local chassis = makePart("Chassis", Vector3.new(6.8, 1.9, 13.5), paint, Enum.Material.Metal, m)
-	chassis.Reflectance = 0.25
-	local cabin = makePart("Cabin", Vector3.new(5.8, 1.7, 6.8), Color3.fromRGB(118, 152, 178), Enum.Material.Glass, m)
+	local chassis = makePart("Chassis", Vector3.new(6.8, 1.7, 13.8), paint, Enum.Material.Metal, m)
+	chassis.Reflectance = 0.38
+	local cabin = makePart("Cabin", Vector3.new(5.8, 1.6, 6.8), Color3.fromRGB(88, 124, 152), Enum.Material.Glass, m)
 	cabin.Transparency = 0.22
-	cabin.Reflectance = 0.4
+	cabin.Reflectance = 0.5
 
 	-- Headlights (glow at night) & Taillights
 	local hl = makePart("Headlights", Vector3.new(5.4, 0.45, 0.25), Color3.fromRGB(255, 244, 214), Enum.Material.Neon, m)
@@ -121,10 +207,10 @@ local function createCarModel(parent: Instance, idx: number): Model
 		w.CFrame = CFrame.new(off)
 	end
 
-	chassis.CFrame = CFrame.new(0, 1.6, 0)
-	cabin.CFrame = CFrame.new(0, 3.25, -0.4)
-	hl.CFrame = CFrame.new(0, 1.7, 6.75)
-	tl.CFrame = CFrame.new(0, 1.7, -6.75)
+	chassis.CFrame = CFrame.new(0, 1.5, 0)
+	cabin.CFrame = CFrame.new(0, 3.05, -0.4)
+	hl.CFrame = CFrame.new(0, 1.6, 6.9)
+	tl.CFrame = CFrame.new(0, 1.6, -6.9)
 	m.PrimaryPart = chassis
 	return m
 end
@@ -144,15 +230,19 @@ function AmbientDistrictService.Init()
 	ambientFolder.Name = "AveronAmbientLife"
 	ambientFolder.Parent = world
 
-	-- 1. Pooled Pedestrians along real sidewalks & plaza walkways
+	-- 0. Hero Sleek Black Sports Car positioned on the wet left road framed in HERO shot!
+	createHeroBlackSportsCar(ambientFolder, Vector3.new(-58, 0, 5.8), 96)
+
+	-- 1. Pooled Pedestrians (16 walkers + 6 stationary chatting plaza/cafe visitors = 22 total!)
 	local routes: { { Vector3 } } = {
 		{ Vector3.new(-135, 0, -18), Vector3.new(135, 0, -18), Vector3.new(135, 0, -22), Vector3.new(-135, 0, -22) },
 		{ Vector3.new(135, 0, 18), Vector3.new(-135, 0, 18), Vector3.new(-135, 0, 22), Vector3.new(135, 0, 22) },
-		{ Vector3.new(-30, 0, -20), Vector3.new(30, 0, -20), Vector3.new(30, 0, 20), Vector3.new(-30, 0, 20) },
+		{ Vector3.new(-34, 0, -14), Vector3.new(18, 0, -14), Vector3.new(18, 0, 14), Vector3.new(-34, 0, 14) },
+		{ Vector3.new(-44, 0, -18), Vector3.new(-44, 0, 18), Vector3.new(-28, 0, 18), Vector3.new(-28, 0, -18) },
 	}
 
 	local walkers: { WalkerAgent } = {}
-	for i = 1, 12 do
+	for i = 1, 16 do
 		local route = routes[((i - 1) % #routes) + 1]
 		local startIdx = ((i - 1) % #route) + 1
 		local nextIdx = (startIdx % #route) + 1
@@ -163,13 +253,27 @@ function AmbientDistrictService.Init()
 			Model = m,
 			Waypoints = route,
 			CurrentIdx = nextIdx,
-			Speed = 6.5 + (i % 4) * 1.1,
+			Speed = 5.8 + (i % 4) * 1.1,
 			Pos = startPos,
 			Phase = i * 1.3,
 		})
 	end
 
-	-- 2. Pooled Ambient Traffic (Boulevard East/West lanes + West Elevated Flyover North/South lanes)
+	-- 6 Stationary chatting visitors around the Fountain & Outdoor Cafe Terrace
+	local staticVisitors = {
+		{ pos = Vector3.new(-11, 0, 5), look = Vector3.new(-22, 0, 0) },
+		{ pos = Vector3.new(-9, 0, 3), look = Vector3.new(-11, 0, 5) },
+		{ pos = Vector3.new(15, 0, 11), look = Vector3.new(22, 0, 13) },
+		{ pos = Vector3.new(18, 0, 16), look = Vector3.new(15, 0, 11) },
+		{ pos = Vector3.new(-26, 0, -12), look = Vector3.new(-22, 0, 0) },
+		{ pos = Vector3.new(25, 0, 8), look = Vector3.new(22, 0, 13) },
+	}
+	for si, sv in ipairs(staticVisitors) do
+		local m = createPedestrianModel(ambientFolder, 16 + si)
+		m:PivotTo(CFrame.lookAt(sv.pos + Vector3.new(0, 3.2, 0), sv.look + Vector3.new(0, 3.2, 0)))
+	end
+
+	-- 2. Pooled Ambient Traffic (Boulevard East/West lanes + Hero Skyline Flyover)
 	local cars: { CarAgent } = {
 		{ Model = createCarModel(ambientFolder, 1), Axis = "X", FixedCoord = 6.5, Y = 0.0, MinPos = -185, MaxPos = 185, Dir = 1, Pos = -140, Speed = 26 },
 		{ Model = createCarModel(ambientFolder, 2), Axis = "X", FixedCoord = 6.5, Y = 0.0, MinPos = -185, MaxPos = 185, Dir = 1, Pos = 45, Speed = 24 },
@@ -178,6 +282,13 @@ function AmbientDistrictService.Init()
 		-- Hero Skyline Flyover traffic (East-West along Z = -118, Y = 17.0)
 		{ Model = createCarModel(ambientFolder, 5), Axis = "X", FixedCoord = -114.5, Y = 17.0, MinPos = -175, MaxPos = 115, Dir = 1, Pos = -140, Speed = 32 },
 		{ Model = createCarModel(ambientFolder, 6), Axis = "X", FixedCoord = -121.5, Y = 17.0, MinPos = -175, MaxPos = 115, Dir = -1, Pos = 85, Speed = 32 },
+	}
+
+	-- 3. 3 Slow Aerial Skyline Drones patrolling above the plaza & towers (matches target skyline drones!)
+	local drones = {
+		{ Model = createAerialDrone(ambientFolder, 1), Center = Vector3.new(-35, 52, -98), RadiusX = 32, RadiusZ = 18, Speed = 0.22, Phase = 0 },
+		{ Model = createAerialDrone(ambientFolder, 2), Center = Vector3.new(48, 66, -112), RadiusX = 38, RadiusZ = 22, Speed = 0.18, Phase = 2.1 },
+		{ Model = createAerialDrone(ambientFolder, 3), Center = Vector3.new(-8, 74, -140), RadiusX = 42, RadiusZ = 16, Speed = 0.15, Phase = 4.2 },
 	}
 
 	-- Lightweight stepped heartbeat (~15 Hz CFrame updates to keep CPU/network budget tiny!)
@@ -233,13 +344,21 @@ function AmbientDistrictService.Init()
 			local worldPos: Vector3
 			local lookTarget: Vector3
 			if car.Axis == "X" then
-				worldPos = Vector3.new(car.Pos, car.Y + 1.6, car.FixedCoord)
+				worldPos = Vector3.new(car.Pos, car.Y + 1.5, car.FixedCoord)
 				lookTarget = worldPos + Vector3.new(car.Dir * 10, 0, 0)
 			else
-				worldPos = Vector3.new(car.FixedCoord, car.Y + 1.6, car.Pos)
+				worldPos = Vector3.new(car.FixedCoord, car.Y + 1.5, car.Pos)
 				lookTarget = worldPos + Vector3.new(0, 0, car.Dir * 10)
 			end
 			car.Model:PivotTo(CFrame.lookAt(worldPos, lookTarget))
+		end
+
+		for _, d in ipairs(drones) do
+			local ang = simTime * d.Speed + d.Phase
+			local nextAng = ang + 0.08
+			local curPos = d.Center + Vector3.new(math.cos(ang) * d.RadiusX, math.sin(ang * 2) * 2.2, math.sin(ang) * d.RadiusZ)
+			local nxtPos = d.Center + Vector3.new(math.cos(nextAng) * d.RadiusX, math.sin(nextAng * 2) * 2.2, math.sin(nextAng) * d.RadiusZ)
+			d.Model:PivotTo(CFrame.lookAt(curPos, nxtPos))
 		end
 	end)
 end
