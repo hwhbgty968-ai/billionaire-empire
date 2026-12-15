@@ -1374,14 +1374,14 @@ local function buildDetailedRoadNetwork(parent: Instance)
 	roads.Name = "AveronDetailedRoads"
 	roads.Parent = parent
 
-	-- 1. Subtle Asphalt Wear Variation: tyre-wear tracks & weathered patches (breaks up flat black slab!)
+	-- 1. Subtle Asphalt Wear Variation: tyre-wear tracks & weathered patches (breaks up flat asphalt!)
 	for _, laneZ in ipairs(StreetFurnitureConfig.RoadLanesZ) do
 		for _, wheelOff in ipairs({ -2.1, 2.1 }) do
 			part({
 				Name = "TyreWearTrack",
-				Size = Vector3.new(430, 0.025, 1.45),
-				Position = Vector3.new(0, -0.09, laneZ + wheelOff),
-				Color = Color3.fromRGB(20, 23, 30),
+				Size = Vector3.new(430, 0.02, 1.45),
+				Position = Vector3.new(0, -0.092, laneZ + wheelOff),
+				Color = Color3.fromRGB(36, 40, 48),
 				Material = Enum.Material.Asphalt,
 				Transparency = 0.35,
 				Decorative = true,
@@ -1393,77 +1393,52 @@ local function buildDetailedRoadNetwork(parent: Instance)
 	for i, patch in ipairs(StreetFurnitureConfig.AsphaltPatches) do
 		part({
 			Name = "AsphaltPatch_" .. tostring(i),
-			Size = Vector3.new(patch.SX, 0.025, patch.SZ),
-			Position = Vector3.new(patch.X, -0.088, patch.Z),
-			Color = Color3.fromRGB(patch.Tone, patch.Tone + 4, patch.Tone + 10),
+			Size = Vector3.new(patch.SX, 0.02, patch.SZ),
+			Position = Vector3.new(patch.X, -0.09, patch.Z),
+			Color = Color3.fromRGB(patch.Tone + 22, patch.Tone + 26, patch.Tone + 32),
 			Material = Enum.Material.Asphalt,
-			Transparency = 0.25,
+			Transparency = 0.2,
 			Decorative = true,
 			CastShadow = false,
 			Parent = roads,
 		})
 	end
 
-	-- 2. Wet Reflective Asphalt Sheen Layer & Rain Puddles (Prompt 2 reflection pipeline)
-	part({
-		Name = "WetAsphaltReflectiveGlaze",
-		Size = Vector3.new(440, 0.04, 27.6),
-		Position = Vector3.new(0, -0.075, 0),
-		Color = Color3.fromRGB(36, 42, 54),
-		Material = Enum.Material.Glass,
-		Transparency = 0.62,
-		Reflectance = 0.78,
-		Decorative = true,
-		CastShadow = false,
-		Parent = roads,
-	})
+	-- 2. Localized Reflective Rain Puddles (strictly BELOW white road markings so stripes are never obscured!)
+	-- NOTE: Removed full-road WetAsphaltReflectiveGlaze & PlazaWetStoneSheen Glass slabs which caused P1 flat black mirror!
 	local puddles = {
-		{ x = -54, z = 4.5, sx = 24, sz = 9.5 },
-		{ x = -38, z = -3.5, sx = 18, sz = 7.5 },
-		{ x = -68, z = -6.0, sx = 28, sz = 8.0 },
-		{ x = -18, z = 8.5, sx = 20, sz = 6.5 },
-		{ x = 22, z = -5.0, sx = 22, sz = 8.5 },
-		{ x = 52, z = 5.5, sx = 26, sz = 9.0 },
-		{ x = -95, z = 3.0, sx = 30, sz = 10.0 },
-		{ x = 92, z = -4.0, sx = 28, sz = 9.0 },
+		{ x = -58, z = 4.5, sx = 18, sz = 7.5 },
+		{ x = -34, z = -3.5, sx = 14, sz = 6.0 },
+		{ x = -72, z = -6.0, sx = 20, sz = 6.5 },
+		{ x = -14, z = 8.0, sx = 16, sz = 5.5 },
+		{ x = 22, z = -5.0, sx = 18, sz = 6.5 },
+		{ x = 58, z = 5.5, sx = 20, sz = 7.0 },
+		{ x = -98, z = 3.0, sx = 22, sz = 7.5 },
+		{ x = 96, z = -4.0, sx = 22, sz = 7.0 },
 	}
 	for i, pd in ipairs(puddles) do
 		part({
 			Name = "RainPuddle_" .. tostring(i),
-			Size = Vector3.new(pd.sx, 0.03, pd.sz),
-			Position = Vector3.new(pd.x, -0.055, pd.z),
-			Color = Color3.fromRGB(48, 56, 74),
+			Size = Vector3.new(pd.sx, 0.02, pd.sz),
+			Position = Vector3.new(pd.x, -0.082, pd.z),
+			Color = Color3.fromRGB(64, 76, 98),
 			Material = Enum.Material.Glass,
-			Transparency = 0.42,
-			Reflectance = 0.92,
+			Transparency = 0.65,
+			Reflectance = 0.62,
 			Decorative = true,
 			CastShadow = false,
 			Parent = roads,
 		})
 	end
 
-	-- Subtle wet specular sheen on Central Civic Plaza stone paving
-	part({
-		Name = "PlazaWetStoneSheen",
-		Size = Vector3.new(74, 0.03, 50),
-		Position = Vector3.new(0, 0.075, 0),
-		Color = Color3.fromRGB(210, 202, 194),
-		Material = Enum.Material.Glass,
-		Transparency = 0.78,
-		Reflectance = 0.55,
-		Decorative = true,
-		CastShadow = false,
-		Parent = roads,
-	})
-
 	-- 3. Solid White Outer Lane Lines, Concrete Gutter Strips, Raised Kerbs & Contrasting Sidewalk Borders
 	for _, zSign in ipairs({ -1, 1 }) do
-		-- Solid white outer edge line
+		-- Solid white outer edge line (cleanly above asphalt & puddles!)
 		part({
 			Name = "RoadSolidEdgeLine",
-			Size = Vector3.new(436, 0.05, 0.35),
-			Position = Vector3.new(0, -0.065, zSign * 12.6),
-			Color = Color3.fromRGB(236, 240, 244),
+			Size = Vector3.new(436, 0.05, 0.4),
+			Position = Vector3.new(0, -0.048, zSign * 12.6),
+			Color = Color3.fromRGB(244, 246, 250),
 			Material = Enum.Material.SmoothPlastic,
 			Decorative = true,
 			CastShadow = false,
@@ -1473,8 +1448,8 @@ local function buildDetailedRoadNetwork(parent: Instance)
 		part({
 			Name = "RoadGutterStrip",
 			Size = Vector3.new(440, 0.06, 1.3),
-			Position = Vector3.new(0, -0.08, zSign * 13.45),
-			Color = Color3.fromRGB(82, 88, 98),
+			Position = Vector3.new(0, -0.065, zSign * 13.45),
+			Color = Color3.fromRGB(96, 102, 112),
 			Material = Enum.Material.Concrete,
 			Decorative = true,
 			CastShadow = false,
@@ -1485,7 +1460,7 @@ local function buildDetailedRoadNetwork(parent: Instance)
 			Name = "BoulevardKerb",
 			Size = Vector3.new(440, 0.55, 1.1),
 			Position = Vector3.new(0, 0.05, zSign * 14.4),
-			Color = Color3.fromRGB(184, 188, 194),
+			Color = Color3.fromRGB(192, 196, 202),
 			Material = Enum.Material.Concrete,
 			Parent = roads,
 		})
@@ -1494,7 +1469,7 @@ local function buildDetailedRoadNetwork(parent: Instance)
 			Name = "SidewalkGraniteBorder",
 			Size = Vector3.new(440, 0.06, 1.2),
 			Position = Vector3.new(0, 0.075, zSign * 15.55),
-			Color = Color3.fromRGB(74, 82, 94),
+			Color = Color3.fromRGB(84, 92, 104),
 			Material = Enum.Material.Slate,
 			Decorative = true,
 			CastShadow = false,
@@ -1505,9 +1480,9 @@ local function buildDetailedRoadNetwork(parent: Instance)
 			if math.abs(x) > 38 then
 				part({
 					Name = "SidewalkStoneJoint",
-					Size = Vector3.new(0.16, 0.04, 8.2),
-					Position = Vector3.new(x, 0.065, zSign * 19.2),
-					Color = Color3.fromRGB(124, 126, 132),
+					Size = Vector3.new(0.18, 0.04, 8.2),
+					Position = Vector3.new(x, 0.068, zSign * 19.2),
+					Color = Color3.fromRGB(132, 134, 140),
 					Material = Enum.Material.Concrete,
 					Decorative = true,
 					CastShadow = false,
@@ -1522,9 +1497,9 @@ local function buildDetailedRoadNetwork(parent: Instance)
 		for zStripe = -11.2, 11.2, 3.1 do
 			part({
 				Name = "ZebraStripe",
-				Size = Vector3.new(6.0, 0.07, 1.85),
-				Position = Vector3.new(xCross, -0.058, zStripe),
-				Color = Color3.fromRGB(246, 248, 250),
+				Size = Vector3.new(6.2, 0.07, 1.9),
+				Position = Vector3.new(xCross, -0.04, zStripe),
+				Color = Color3.fromRGB(250, 252, 255),
 				Material = Enum.Material.SmoothPlastic,
 				Decorative = true,
 				CastShadow = false,
@@ -1534,9 +1509,9 @@ local function buildDetailedRoadNetwork(parent: Instance)
 		-- White stop lines before each crossing in both travel directions
 		part({
 			Name = "StopLineEastbound",
-			Size = Vector3.new(1.1, 0.06, 11.2),
-			Position = Vector3.new(xCross - 5.2, -0.062, 6.4),
-			Color = Color3.fromRGB(242, 244, 248),
+			Size = Vector3.new(1.2, 0.06, 11.2),
+			Position = Vector3.new(xCross - 5.2, -0.044, 6.4),
+			Color = Color3.fromRGB(246, 248, 252),
 			Material = Enum.Material.SmoothPlastic,
 			Decorative = true,
 			CastShadow = false,
@@ -1544,9 +1519,9 @@ local function buildDetailedRoadNetwork(parent: Instance)
 		})
 		part({
 			Name = "StopLineWestbound",
-			Size = Vector3.new(1.1, 0.06, 11.2),
-			Position = Vector3.new(xCross + 5.2, -0.062, -6.4),
-			Color = Color3.fromRGB(242, 244, 248),
+			Size = Vector3.new(1.2, 0.06, 11.2),
+			Position = Vector3.new(xCross + 5.2, -0.044, -6.4),
+			Color = Color3.fromRGB(246, 248, 252),
 			Material = Enum.Material.SmoothPlastic,
 			Decorative = true,
 			CastShadow = false,
@@ -1557,8 +1532,8 @@ local function buildDetailedRoadNetwork(parent: Instance)
 			part({
 				Name = "LaneArrowShaft",
 				Size = Vector3.new(5.2, 0.05, 0.65),
-				Position = Vector3.new(arrowSpec.x, -0.062, arrowSpec.z),
-				Color = Color3.fromRGB(238, 242, 246),
+				Position = Vector3.new(arrowSpec.x, -0.044, arrowSpec.z),
+				Color = Color3.fromRGB(244, 246, 250),
 				Material = Enum.Material.SmoothPlastic,
 				Decorative = true,
 				CastShadow = false,
@@ -1567,9 +1542,9 @@ local function buildDetailedRoadNetwork(parent: Instance)
 			part({
 				Name = "LaneArrowHeadL",
 				Size = Vector3.new(2.2, 0.05, 0.55),
-				CFrame = CFrame.new(arrowSpec.x + arrowSpec.dir * 2.2, -0.062, arrowSpec.z - 0.65)
+				CFrame = CFrame.new(arrowSpec.x + arrowSpec.dir * 2.2, -0.044, arrowSpec.z - 0.65)
 					* CFrame.Angles(0, math.rad(arrowSpec.dir * -35), 0),
-				Color = Color3.fromRGB(238, 242, 246),
+				Color = Color3.fromRGB(244, 246, 250),
 				Material = Enum.Material.SmoothPlastic,
 				Decorative = true,
 				CastShadow = false,
@@ -1578,9 +1553,9 @@ local function buildDetailedRoadNetwork(parent: Instance)
 			part({
 				Name = "LaneArrowHeadR",
 				Size = Vector3.new(2.2, 0.05, 0.55),
-				CFrame = CFrame.new(arrowSpec.x + arrowSpec.dir * 2.2, -0.062, arrowSpec.z + 0.65)
+				CFrame = CFrame.new(arrowSpec.x + arrowSpec.dir * 2.2, -0.044, arrowSpec.z + 0.65)
 					* CFrame.Angles(0, math.rad(arrowSpec.dir * 35), 0),
-				Color = Color3.fromRGB(238, 242, 246),
+				Color = Color3.fromRGB(244, 246, 250),
 				Material = Enum.Material.SmoothPlastic,
 				Decorative = true,
 				CastShadow = false,

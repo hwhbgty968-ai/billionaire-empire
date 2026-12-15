@@ -91,6 +91,28 @@ local function buildPlotPad(index: number, origin: Vector3, facingZSign: number,
 	pad:SetAttribute("IsPlotFloor", true)
 	pad:SetAttribute("PlotIndex", index)
 
+	-- Break up 80x80 lot surface with subtle 20x20 architectural paving joints (no blank grey slabs!)
+	for offset = -20, 20, 20 do
+		createPart({
+			Name = "PlotGridJointX",
+			Size = Vector3.new(sizeX - 2, 0.04, 0.22),
+			Position = origin + Vector3.new(0, 0.025, offset),
+			Color = Color3.fromRGB(168, 170, 176),
+			Material = Enum.Material.Concrete,
+			CanCollide = false,
+			Parent = plotFolder,
+		})
+		createPart({
+			Name = "PlotGridJointZ",
+			Size = Vector3.new(0.22, 0.04, sizeZ - 2),
+			Position = origin + Vector3.new(offset, 0.025, 0),
+			Color = Color3.fromRGB(168, 170, 176),
+			Material = Enum.Material.Concrete,
+			CanCollide = false,
+			Parent = plotFolder,
+		})
+	end
+
 	-- Architectural stone perimeter curbs (replaces garish neon-cyan border strips!)
 	local borderParts: { BasePart } = {}
 	local defaultCurb = Color3.fromRGB(168, 174, 182)
@@ -194,24 +216,24 @@ function WorldService.Init(): { PlotSlot }
 		Parent = worldFolder,
 	})
 
-	-- Main Starter Boulevard (runs East-West along Z = 0; darkened wet charcoal base for specular reflections)
+	-- Main Starter Boulevard (runs East-West along Z = 0; realistic textured urban charcoal asphalt)
 	createPart({
 		Name = "StarterBoulevard",
 		Size = Vector3.new(440, 0.5, 28),
 		Position = Vector3.new(0, -0.35, 0),
-		Color = Color3.fromRGB(28, 32, 40),
+		Color = Color3.fromRGB(52, 58, 68),
 		Material = Enum.Material.Asphalt,
 		Parent = worldFolder,
 	})
 
-	-- Boulevard center dashed lane lines
+	-- Boulevard center dashed lane lines (strictly above asphalt & puddles so never occluded!)
 	for x = -190, 190, 24 do
 		if math.abs(x) > 36 then
 			createPart({
 				Name = "LaneDash",
-				Size = Vector3.new(12, 0.08, 0.55),
-				Position = Vector3.new(x, -0.08, 0),
-				Color = Color3.fromRGB(238, 192, 68),
+				Size = Vector3.new(12, 0.06, 0.55),
+				Position = Vector3.new(x, -0.045, 0),
+				Color = Color3.fromRGB(246, 200, 74),
 				CanCollide = false,
 				Parent = worldFolder,
 			})
@@ -357,7 +379,7 @@ function WorldService.Init(): { PlotSlot }
 		Name = "GrandAvenueExtension",
 		Size = Vector3.new(600, 0.45, 24),
 		Position = Vector3.new(0, -0.38, 0),
-		Color = Color3.fromRGB(22, 30, 46),
+		Color = Color3.fromRGB(50, 56, 66),
 		Material = Enum.Material.Asphalt,
 		Parent = roadsFolder,
 	})
@@ -367,10 +389,55 @@ function WorldService.Init(): { PlotSlot }
 			Name = "NorthSouthAvenue_" .. tostring(xAve),
 			Size = Vector3.new(20, 0.45, 440),
 			Position = Vector3.new(xAve, -0.4, 0),
-			Color = Color3.fromRGB(22, 30, 46),
+			Color = Color3.fromRGB(50, 56, 66),
 			Material = Enum.Material.Asphalt,
 			Parent = roadsFolder,
 		})
+		-- Raised concrete kerbs & white edge lines along both sides of every North-South avenue
+		for _, xSide in ipairs({ -1, 1 }) do
+			createPart({
+				Name = "NSAvenueEdgeLine",
+				Size = Vector3.new(0.35, 0.05, 432),
+				Position = Vector3.new(xAve + xSide * 8.6, -0.145, 0),
+				Color = Color3.fromRGB(238, 242, 246),
+				CanCollide = false,
+				Parent = roadsFolder,
+			})
+			createPart({
+				Name = "NSAvenueKerb",
+				Size = Vector3.new(1.0, 0.48, 440),
+				Position = Vector3.new(xAve + xSide * 10.2, -0.02, 0),
+				Color = Color3.fromRGB(186, 190, 196),
+				Material = Enum.Material.Concrete,
+				Parent = roadsFolder,
+			})
+		end
+		-- Dashed yellow centerlines along North-South avenues (skipping central plaza Z = -28..28)
+		for zDash = -204, 204, 22 do
+			if not (xAve == 0 and math.abs(zDash) < 32) and math.abs(zDash - 128) > 14 then
+				createPart({
+					Name = "NSAvenueLaneDash",
+					Size = Vector3.new(0.5, 0.05, 11),
+					Position = Vector3.new(xAve, -0.145, zDash),
+					Color = Color3.fromRGB(246, 200, 74),
+					CanCollide = false,
+					Parent = roadsFolder,
+				})
+			end
+		end
+	end
+	-- Zebra crossings along NorthSouthAvenue_0 (right between LOT #4 & LOT #5 and entering the Plaza!)
+	for _, zCross in ipairs({ -30, 30, 114 }) do
+		for xStripe = -7.2, 7.2, 2.4 do
+			createPart({
+				Name = "NSAvenueZebra",
+				Size = Vector3.new(1.35, 0.06, 5.2),
+				Position = Vector3.new(xStripe, -0.14, zCross),
+				Color = Color3.fromRGB(248, 250, 252),
+				CanCollide = false,
+				Parent = roadsFolder,
+			})
+		end
 	end
 
 	-- AVERON Starter Residential Neighbourhood (Z = +148): Community Shelter, Oakview Starter Apartments, Midtown Lofts, Sovereign Villa
@@ -382,10 +449,40 @@ function WorldService.Init(): { PlotSlot }
 		Name = "ResidentialBoulevard",
 		Size = Vector3.new(360, 0.45, 18),
 		Position = Vector3.new(0, -0.36, 128),
-		Color = Color3.fromRGB(22, 30, 46),
+		Color = Color3.fromRGB(50, 56, 66),
 		Material = Enum.Material.Asphalt,
 		Parent = resFolder,
 	})
+	for _, zSide in ipairs({ -1, 1 }) do
+		createPart({
+			Name = "ResBlvdEdgeLine",
+			Size = Vector3.new(354, 0.05, 0.32),
+			Position = Vector3.new(0, -0.105, 128 + zSide * 7.8),
+			Color = Color3.fromRGB(238, 242, 246),
+			CanCollide = false,
+			Parent = resFolder,
+		})
+		createPart({
+			Name = "ResBlvdKerb",
+			Size = Vector3.new(360, 0.48, 1.0),
+			Position = Vector3.new(0, 0.02, 128 + zSide * 9.3),
+			Color = Color3.fromRGB(186, 190, 196),
+			Material = Enum.Material.Concrete,
+			Parent = resFolder,
+		})
+	end
+	for xDash = -168, 168, 22 do
+		if math.abs(xDash) > 12 then
+			createPart({
+				Name = "ResBlvdCenterDash",
+				Size = Vector3.new(11, 0.05, 0.45),
+				Position = Vector3.new(xDash, -0.105, 128),
+				Color = Color3.fromRGB(246, 200, 74),
+				CanCollide = false,
+				Parent = resFolder,
+			})
+		end
+	end
 
 	local function buildCivicBuilding(name: string, label: string, pos: Vector3, size: Vector3, accent: Color3)
 		local bFolder = Instance.new("Folder")

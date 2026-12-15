@@ -92,6 +92,10 @@ StreetFurnitureConfig.HeroAndDistrictProps = {
 	{ Kind = "Bollard", Position = { -34.0, 0, 17.5 }, YawDeg = 0, HeroLight = true },
 	{ Kind = "LitterBin", Position = { -31.0, 0, 17.4 }, YawDeg = 180 },
 	{ Kind = "Bench", Position = { -26.2, 0, 18.0 }, YawDeg = 180, HeroLight = true },
+	-- Close-to-camera HERO foreground-right trio (right beside the zebra crossing!)
+	{ Kind = "Bollard", Position = { -43.5, 0, 15.8 }, YawDeg = 0 },
+	{ Kind = "LitterBin", Position = { -40.8, 0, 16.5 }, YawDeg = 180 },
+	{ Kind = "Bench", Position = { -37.2, 0, 17.6 }, YawDeg = 180 },
 	-- Foreground-left framing bollard matching target image bottom-left
 	{ Kind = "Bollard", Position = { -47.0, 0, 16.5 }, YawDeg = 0, HeroLight = true },
 
