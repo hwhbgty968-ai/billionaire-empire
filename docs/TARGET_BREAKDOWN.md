@@ -1,34 +1,32 @@
-# AVERON TARGET VISUAL BREAKDOWN (`Prompt 1 of 10`)
+# AVERON TARGET VISUAL BREAKDOWN — PHASE 0 BASELINE
 
-**Target Reference:** Owner-supplied target concept screenshot (`Screenshot_2026-12-14_at_9.30.43_PM.png`)  
-**Branch:** `feat/averon-visuals`  
-**Legend:** `NOT STARTED` · `PARTIAL` · `MATCHED`
+**Target Reference:** Owner-supplied target concept screenshot  
+**Branch:** `feat/averon-visual-rework`  
+**Legend:** `NOT STARTED` · `PARTIAL` · `MATCHED` · `MISSING`  
+*(Per Section 3 Step B/C/D: nothing is marked `MATCHED` without real Studio screenshots from the 5 saved camera shots.)*
 
----
-
-## Target Element Checklist (Drives Prompts 2–10)
-
-| # | Target Element | Status | Current State (Prompt 1 Audit) | Target Prompt |
+| # | Target Element | Phase 0 Status | Harsh Baseline Reality (Studio / Audit) | Fix Phase |
 | :---: | :--- | :---: | :--- | :---: |
-| 1 | **Orange-pink sunset sky & low sun** | `PARTIAL` *(Prompt 2 built — Studio screenshot pending)* | Upgraded `DistrictAtmosphereBuilder`: `ClockTime = 17.65`, `GeographicLatitude = 18.5`, orange-peach horizon fading to pink-violet sky, salmon-pink `Terrain.Clouds`, `SunAngularSize = 22`, dusk lights ON at `17.25` | Prompt 2 (Verify in Studio) |
-| 2 | **Blue-lit glass towers (varied silhouettes, glowing vertical edges)** | `PARTIAL` | 9 procedural glass/mullion towers exist, but lack vertical blue LED architectural edge lighting, deeper window interior parallax, and denser skyline layering | Prompt 3 |
-| 3 | **AVERON billboard tower (left skyline)** | `NOT STARTED` | No dedicated left-skyline monolith with large glowing white `"A / AVERON"` logo above the flyover | Prompt 3 |
-| 4 | **Elevated road flyover (left midground)** | `PARTIAL` *(Prompt 3 built — Studio screenshot pending)* | Rebuilt as East-West `HeroSkylineFlyover` (`Z = -118`, `Y = 16.0`, framed directly into left midground of `HERO` shot) with concrete piers, kerbs, guard rails, lane markings, overhead lamps, warm underside LED strip, `8.79%` approaches, plus `Y = 5` Raised Promenade (`7.58%` ramps, `8.33%` sloped avenue), `Y = 12` Upper Hillside Terrace (`7.69%` 2-stage switchback ramp, 2 hillside buildings, tunnel portal), and `Y = 15` Pedestrian Skybridge | Prompt 3 (Verify in Studio) |
-| 5 | **Ambient aerial drones / helicopters** | `NOT STARTED` | No airborne drones or helicopters in the skyline | Prompt 8 |
-| 6 | **Black sports car (detailed mesh, headlights, reflections)** | `NOT STARTED` | Ambient cars are simple 7-part box primitives; no sleek low-poly/mesh black sports car with bright LED DRLs on the boulevard | Prompt 7 |
-| 7 | **Wet reflective asphalt road** | `PARTIAL` *(Prompt 2 built — Studio screenshot pending)* | Added darkened charcoal asphalt base + `WetAsphaltReflectiveGlaze` (`Reflectance = 0.78`) + 8 organic `RainPuddle` sheets (`Reflectance = 0.92`) + `PlazaWetStoneSheen` | Prompt 2 & 5 (Verify in Studio) |
-| 8 | **Zebra crossing (crisp white bars in foreground)** | `PARTIAL` *(Prompt 4 built — Studio screenshot pending)* | Upgraded zebra crossings (`6.0x1.85` bars) with white stop lines, painted lane direction arrows, solid edge lines, tyre-wear tracks, asphalt patches, concrete gutters & yellow tactile paving | Prompt 4 (Verify in Studio) |
-| 9 | **Lit central plaza fountain (electric-blue uplighting, tall spray)** | `PARTIAL` *(Prompt 5 built — Studio screenshot pending)* | Built 2-tier `AveronShowpieceFountain` at `(-22, 0, 0)` with glossy wet circular apron (`Reflectance = 0.88`), stepped seating ring, electric-blue & white neon rings, 2 underwater `PointLight`s, 10 budgeted `ParticleEmitter` jets (scaled across `High = 206/s`, `Med = 104/s`, `Low = 48/s`), spatial water sound, radial stone walkways, 4 inward-facing glowing benches & toggleable City Music Festival stage | Prompt 5 (Verify in Studio) |
-| 10 | **Business Centre colonnade building (behind fountain)** | `NOT STARTED` | No curved/colonnaded `"BUSINESS CENTRE"` mid-rise with warm illuminated ground-floor windows directly behind the fountain | Prompt 6 |
-| 11 | **Shopping District neon storefront (right midground)** | `NOT STARTED` | No glowing purple/violet `"SHOPPING DISTRICT"` neon facade and glass retail arcade on the right side of the plaza | Prompt 6 |
-| 12 | **Outdoor cafe umbrellas & tables** | `PARTIAL` | Cafe terrace exists on the SE plaza with 3 umbrellas, needs higher visual polish, chairs, warm bistro string lights, and closer placement beside Shopping District | Prompt 6 |
-| 13 | **Ambient pedestrians (varied outfits, standing/walking/chatting)** | `PARTIAL` | 12 simple 3-part CFrame walkers exist; need articulated R15/stylized silhouettes, varied outfits, idle/chatting clusters around the fountain & cafe | Prompt 8 |
-| 14 | **Clipped manicured hedges (foreground right)** | `PARTIAL` *(Prompt 5 built — Studio screenshot pending)* | Upgraded all planters with marble stone coping, two-tone clipped `LeafyGrass` hedges, colorful flower clusters, and textured pocket lawns across the plaza | Prompt 5 (Verify in Studio) |
-| 15 | **Bollard lights (warm metallic cylinder bollards)** | `PARTIAL` *(Prompt 4 built — Studio screenshot pending)* | Built dark metallic cylindrical bollards with warm-amber `Neon` glow bands along sidewalk splines + foreground hero trio (`StreetFurnitureConfig`) | Prompt 4 (Verify in Studio) |
-| 16 | **Modern slatted litter bin (foreground right)** | `PARTIAL` *(Prompt 4 built — Studio screenshot pending)* | Built architectural dark-metal vertical-slatted litter bins (`SlattedLitterBin`), including foreground hero placement at `(-31.0, 0, 17.4)` | Prompt 4 (Verify in Studio) |
-| 17 | **Wooden bench with warm under-glow strip (foreground right)** | `PARTIAL` *(Prompt 4 & 5 built — Studio screenshot pending)* | Built multi-slat warm cedar timber benches (`GlowingWoodenBench`) with steel frames and warm-amber under-glow `Neon` LED strips, including foreground hero at `(-26.2, 0, 18.0)` and 4 benches facing the fountain | Prompt 4 & 5 (Verify in Studio) |
-| 18 | **Glass bus stop with lit vertical ad panel (foreground left)** | `PARTIAL` *(Prompt 4 built — Studio screenshot pending)* | Relocated glass bus shelter to `(-49.0, 0, -18.8)` framed on the left of `HERO`, with animated glowing vertical advert panel cycling 4 fictional AVERON brand ads | Prompt 4 (Verify in Studio) |
-| 19 | **Modern street lamp posts (warm downward glow)** | `PARTIAL` *(Prompt 4 built — Studio screenshot pending)* | Config-driven evenly-spaced streetlamps along `LampSplines` with warm `SpotLight`s + dusk/night neon luminaires | Prompt 4 (Verify in Studio) |
-| 20 | **Uplit lush trees (canopy foliage with warm uplights)** | `PARTIAL` *(Prompt 5 built — Studio screenshot pending)* | Upgraded to 4 multi-branch layered `LeafyGrass` tree species (`oak`, `cypress`, `flowering`, `maple`) with root flares & warm amber ground uplight rings (all foliage `Decorative` + tagged `Vegetation`) | Prompt 5 (Verify in Studio) |
-| 21 | **Stone tile plaza & sidewalk paving (subtle wet reflection)** | `PARTIAL` *(Prompt 4 built — Studio screenshot pending)* | Added `12x12` large-format stone mortar joint grid + dark granite borders + warm inset edge LEDs on Plaza, distinct `14`-stud linear stone joints on Sidewalks, and sandstone Cobblestone on Raised Promenade | Prompt 4 (Verify in Studio) |
-| 22 | **HUD (floating dark-glass stat tiles with coloured left bars, market pill, Phone/Photo, slim bottom nav)** | `PARTIAL` -> **UPDATED IN PROMPT 1** | Restyled in Prompt 1 to match target (`CASH ON HAND` green bar, `PROFIT / SEC` blue bar, `NET WORTH` gold bar, `EMPIRE RANK` purple bar, centred market pill, Phone/Photo top-right, slim bottom nav, zero overlapping GFX button). Pending live Studio PC & Mobile verification (`Studio test NOT RUN`). | Prompt 1 (Verify in Studio) |
+| 1 | **Orange-pink sunset sky & low sun** | `NOT STARTED` | `EventService` advances `ClockTime` by `+0.03/s`, plunging the game into plain dark night within ~30s | Phase 2 |
+| 2 | **Blue-lit glass towers (varied silhouettes, blue edge lights)** | `NOT STARTED` | 9 generic dark box towers; no blue vertical LED edge lighting, no stepped skyscraper, unreadable at night | Phase 4 |
+| 3 | **AVERON billboard tower (left skyline)** | `NOT STARTED` | Does not exist | Phase 4 |
+| 4 | **Elevated road flyover (left midground)** | `NOT STARTED` | Built in code at `Z = -118, Y = 16`, unverified in Studio `HERO` shot | Phase 5 |
+| 5 | **Ambient aerial drones** | `NOT STARTED` | Does not exist | Phase 7 |
+| 6 | **Sleek black sports car (left road)** | `NOT STARTED` | Only 7-part box cars exist; no sleek black sports car | Phase 7 |
+| 7 | **Wet reflective dark asphalt (NO flat black slab)** | `NOT STARTED` | **BROKEN (P1):** `WetAsphaltReflectiveGlaze` (`Glass`, `Reflectance = 0.78`) hides all road markings and reads as a flat black mirror slab; outer avenues have zero markings | Phase 1 |
+| 8 | **Crisp white zebra crossing (HERO foreground)** | `NOT STARTED` | Swallowed/obscured by `WetAsphaltReflectiveGlaze` glass sheet; unverified in Studio | Phase 1 |
+| 9 | **Lit circular central plaza fountain (tall blue-white jets)** | `NOT STARTED` | Built in code at `(-22, 0, 0)`, unverified in Studio; obscured by `PlazaWetStoneSheen` glass slab | Phase 3 |
+| 10 | **BUSINESS CENTRE colonnade building (behind fountain)** | `NOT STARTED` | Does not exist | Phase 4 |
+| 11 | **SHOPPING DISTRICT purple/blue neon building (right)** | `NOT STARTED` | Does not exist | Phase 4 & 6 |
+| 12 | **Outdoor cafe umbrellas, tables & chairs** | `NOT STARTED` | Basic 3-umbrella timber deck exists, no chairs/string lights/shopfront tie-in | Phase 6 |
+| 13 | **Ambient pedestrians (varied outfits, walking & sitting)** | `NOT STARTED` | Only 12 rigid 3-part walkers; no crowds, no sitting/chatting | Phase 7 |
+| 14 | **Clipped manicured hedges in stone planters** | `NOT STARTED` | Basic rectangular `LeafyGrass` blocks; unverified in Studio | Phase 3 |
+| 15 | **Warm glowing cylindrical bollards (foreground & plaza)** | `NOT STARTED` | Placed in code, unverified in Studio `HERO`/`PLAZA` shots | Phase 1 |
+| 16 | **Modern slatted litter bin (foreground right)** | `NOT STARTED` | Placed in code at `(-31, 0, 17.4)`, unverified in Studio | Phase 1 |
+| 17 | **Wooden bench with warm glowing LED strip (foreground right)** | `NOT STARTED` | Placed in code at `(-26.2, 0, 18.0)`, unverified in Studio | Phase 1 |
+| 18 | **Glass bus stop with lit vertical ad panel (foreground left)** | `NOT STARTED` | Placed in code at `(-49, 0, -18.8)`, unverified in Studio | Phase 1 |
+| 19 | **Modern street lamp posts (even spacing, warm glow)** | `NOT STARTED` | Placed in code along `LampSplines`, unverified in Studio | Phase 1 & 2 |
+| 20 | **Uplit lush trees (varied species, detailed trunks)** | `NOT STARTED` | Still `PartType.Ball` sphere clusters (lumpy silhouette); no `MeshPart` foliage | Phase 3 |
+| 21 | **Large-format stone tile paving & borders** | `NOT STARTED` | Covered by `PlazaWetStoneSheen` glass slab (`Reflectance = 0.55`), reading as dark blank surface | Phase 1 |
+| 22 | **HUD (translucent dark glass, thin borders, NO world sign overlap)** | `NOT STARTED` | **BROKEN (P4):** Top-center Market/Festival pill overlaps `AVERON STOCK EXCHANGE (ASX)` world `BillboardGui` | Phase 8 |
+| 23 | **AVERON Stock Exchange building (readable, restyled)** | `NOT STARTED` | Plain box civic building at `(0, 0, -152)` whose sign collides with the HUD pill | Phase 4 & 8 |
