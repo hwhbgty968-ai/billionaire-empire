@@ -112,10 +112,11 @@ function EventService.Init()
 		end
 	end)
 
-	-- Smooth Day/Night & atmospheric lighting cycle
+	-- Smooth Day/Night & atmospheric lighting cycle (slow, realistic pace so Golden Hour lasts ~8-10 real min!)
+	local LightingPresets = require(ReplicatedStorage.Shared.Config.LightingPresets)
 	task.spawn(function()
 		while true do
-			Lighting.ClockTime = (Lighting.ClockTime + 0.03) % 24
+			Lighting.ClockTime = (Lighting.ClockTime + LightingPresets.CycleStepPerSec) % 24
 			task.wait(1)
 		end
 	end)
