@@ -84,12 +84,23 @@ function DistrictPlazaAndRoadsBuilder.BuildTree(parent: Instance, pos: Vector3, 
 	m.Name = "Tree_" .. species
 	m.Parent = parent
 
-	-- Warm architectural ground uplight ring at the base of every street/plaza tree (emissive Neon, zero extra light cost)
+	-- Cast-iron sidewalk tree grate & warm architectural ground uplight ring
+	part({
+		Name = "CastIronTreeGrate",
+		Size = Vector3.new(3.4 * sc, 0.08, 3.4 * sc),
+		Position = pos + Vector3.new(0, 0.04, 0),
+		Color = Color3.fromRGB(44, 50, 60),
+		Material = Enum.Material.DiamondPlate,
+		Decorative = true,
+		CastShadow = false,
+		Tag = StreamingTags.Vegetation,
+		Parent = m,
+	})
 	local uplight = part({
 		Name = "TreeGroundUplight",
 		Shape = Enum.PartType.Cylinder,
 		Size = Vector3.new(0.14, 2.8 * sc, 2.8 * sc),
-		CFrame = CFrame.new(pos + Vector3.new(0, 0.08, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+		CFrame = CFrame.new(pos + Vector3.new(0, 0.09, 0)) * CFrame.Angles(0, 0, math.rad(90)),
 		Color = Color3.fromRGB(255, 204, 128),
 		Material = Enum.Material.Neon,
 		Decorative = true,

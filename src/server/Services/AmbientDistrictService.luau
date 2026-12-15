@@ -99,54 +99,136 @@ local function createPedestrianModel(parent: Instance, idx: number): Model
 end
 
 local function createHeroBlackSportsCar(parent: Instance, pos: Vector3, yawDeg: number): Model
-	-- Sleek low-slung glossy black sports coupe with crisp white LED DRLs (matches target left-road hero car!)
+	-- Sculpted hyper-detailed glossy black supercar coupe (matches target left-road hero car!)
 	local m = Instance.new("Model")
 	m.Name = "HeroBlackSportsCar"
 	m.Parent = parent
 
 	local cf = CFrame.new(pos) * CFrame.Angles(0, math.rad(yawDeg), 0)
 	local bodyColor = Color3.fromRGB(16, 20, 28)
+	local carbon = Color3.fromRGB(28, 32, 40)
 
-	local chassis = makePart("Chassis", Vector3.new(7.4, 1.35, 15.2), bodyColor, Enum.Material.Metal, m)
-	chassis.Reflectance = 0.58
-	chassis.CFrame = cf * CFrame.new(0, 1.35, 0)
+	-- Lower aerodynamic monocoque chassis + carbon front splitter & side skirts
+	local chassis = makePart("Chassis", Vector3.new(7.4, 1.25, 15.6), bodyColor, Enum.Material.Metal, m)
+	chassis.Reflectance = 0.62
+	chassis.CFrame = cf * CFrame.new(0, 1.32, 0)
 
-	local hood = makePart("SculptedHood", Vector3.new(6.8, 0.6, 5.4), bodyColor, Enum.Material.Metal, m)
-	hood.Reflectance = 0.62
-	hood.CFrame = cf * CFrame.new(0, 2.05, 4.2) * CFrame.Angles(math.rad(7), 0, 0)
+	local splitter = makePart("CarbonFrontSplitter", Vector3.new(7.7, 0.22, 1.8), carbon, Enum.Material.Metal, m)
+	splitter.CFrame = cf * CFrame.new(0, 0.72, 7.2)
 
-	local cabin = makePart("GlassCanopy", Vector3.new(5.8, 1.45, 6.2), Color3.fromRGB(32, 46, 68), Enum.Material.Glass, m)
-	cabin.Transparency = 0.18
-	cabin.Reflectance = 0.65
-	cabin.CFrame = cf * CFrame.new(0, 2.65, -0.8)
+	local diffuser = makePart("RearDiffuser", Vector3.new(7.2, 0.45, 1.2), carbon, Enum.Material.Metal, m)
+	diffuser.CFrame = cf * CFrame.new(0, 0.85, -7.5)
 
-	local spoiler = makePart("RearSpoiler", Vector3.new(6.8, 0.22, 1.1), bodyColor, Enum.Material.Metal, m)
-	spoiler.Reflectance = 0.5
-	spoiler.CFrame = cf * CFrame.new(0, 2.65, -6.9)
-
-	-- Bright white LED DRL headlights + red tail light bar
-	for _, xOff in ipairs({ -2.4, 2.4 }) do
-		local drl = makePart("SportsCarDRL", Vector3.new(1.5, 0.35, 0.28), Color3.fromRGB(238, 248, 255), Enum.Material.Neon, m)
-		drl.CFrame = cf * CFrame.new(xOff, 1.45, 7.62)
-		CollectionService:AddTag(drl, DistrictAtmosphereBuilder.TAG_NIGHT_LIGHT)
+	-- Dual chrome exhaust tips
+	for _, ex in ipairs({ -1.8, -1.2, 1.2, 1.8 }) do
+		local tip = makePart("ExhaustTip", Vector3.new(0.45, 0.42, 0.42), Color3.fromRGB(204, 210, 220), Enum.Material.Metal, m)
+		tip.Shape = Enum.PartType.Cylinder
+		tip.Reflectance = 0.7
+		tip.CFrame = cf * CFrame.new(ex, 0.9, -7.95) * CFrame.Angles(0, math.rad(90), 0)
 	end
-	local tailBar = makePart("SportsCarTailBar", Vector3.new(6.4, 0.32, 0.25), Color3.fromRGB(239, 44, 44), Enum.Material.Neon, m)
-	tailBar.CFrame = cf * CFrame.new(0, 1.6, -7.62)
 
-	-- 4 dark sport alloy wheels
+	-- Sculpted sloped hood + front carbon mesh grille + side aero intakes
+	local hood = makePart("SculptedHood", Vector3.new(6.6, 0.55, 5.6), bodyColor, Enum.Material.Metal, m)
+	hood.Reflectance = 0.68
+	hood.CFrame = cf * CFrame.new(0, 2.02, 4.1) * CFrame.Angles(math.rad(8), 0, 0)
+
+	local grille = makePart("FrontGrille", Vector3.new(4.4, 0.65, 0.25), Color3.fromRGB(12, 14, 18), Enum.Material.DiamondPlate, m)
+	grille.CFrame = cf * CFrame.new(0, 1.15, 7.82)
+
+	for _, sx in ipairs({ -3.72, 3.72 }) do
+		local intake = makePart("SideAeroIntake", Vector3.new(0.22, 0.85, 3.6), carbon, Enum.Material.Metal, m)
+		intake.CFrame = cf * CFrame.new(sx, 1.35, -1.2)
+		-- Sculpted side wing mirrors
+		local mirror = makePart("WingMirror", Vector3.new(0.85, 0.35, 0.55), bodyColor, Enum.Material.Metal, m)
+		mirror.Reflectance = 0.6
+		mirror.CFrame = cf * CFrame.new(sx * 1.06, 2.35, 1.8)
+	end
+
+	-- Fastback glass canopy + sloped windshield & dark roof cap
+	local cabin = makePart("GlassCanopy", Vector3.new(5.6, 1.38, 6.0), Color3.fromRGB(26, 40, 62), Enum.Material.Glass, m)
+	cabin.Transparency = 0.16
+	cabin.Reflectance = 0.72
+	cabin.CFrame = cf * CFrame.new(0, 2.6, -0.8)
+
+	local roofCap = makePart("RoofCap", Vector3.new(5.3, 0.18, 4.2), bodyColor, Enum.Material.Metal, m)
+	roofCap.Reflectance = 0.65
+	roofCap.CFrame = cf * CFrame.new(0, 3.3, -1.0)
+
+	-- Carbon GT rear wing with twin stanchions
+	local spoiler = makePart("RearSpoiler", Vector3.new(7.0, 0.2, 1.25), carbon, Enum.Material.Metal, m)
+	spoiler.Reflectance = 0.5
+	spoiler.CFrame = cf * CFrame.new(0, 2.75, -7.1)
+	for _, sx in ipairs({ -2.1, 2.1 }) do
+		local strut = makePart("SpoilerStrut", Vector3.new(0.22, 0.85, 0.6), carbon, Enum.Material.Metal, m)
+		strut.CFrame = cf * CFrame.new(sx, 2.3, -7.0)
+	end
+
+	-- Angular twin-blade white LED DRL headlights + subtle road-facing SpotLight cone
+	for idx, xOff in ipairs({ -2.45, 2.45 }) do
+		local drl = makePart("SportsCarDRL", Vector3.new(1.75, 0.28, 0.28), Color3.fromRGB(242, 250, 255), Enum.Material.Neon, m)
+		drl.CFrame = cf * CFrame.new(xOff, 1.48, 7.82) * CFrame.Angles(0, 0, math.rad(if xOff < 0 then -10 else 10))
+		CollectionService:AddTag(drl, DistrictAtmosphereBuilder.TAG_NIGHT_LIGHT)
+		if idx == 1 then
+			local beam = Instance.new("SpotLight")
+			beam.Face = Enum.NormalId.Front
+			beam.Angle = 55
+			beam.Range = 28
+			beam.Brightness = 1.8
+			beam.Color = Color3.fromRGB(238, 246, 255)
+			beam.Shadows = false
+			beam.Parent = drl
+			CollectionService:AddTag(beam, DistrictAtmosphereBuilder.TAG_NIGHT_LIGHT)
+		end
+	end
+	local tailBar = makePart("SportsCarTailBar", Vector3.new(6.8, 0.28, 0.25), Color3.fromRGB(245, 38, 48), Enum.Material.Neon, m)
+	tailBar.CFrame = cf * CFrame.new(0, 1.65, -7.82)
+
+	-- 4 deep-dish sport wheels with silver alloy hubs & red brake calipers
 	for wi, off in ipairs({
-		Vector3.new(-3.5, 0.9, -4.5),
-		Vector3.new(3.5, 0.9, -4.5),
-		Vector3.new(-3.5, 0.9, 4.5),
-		Vector3.new(3.5, 0.9, 4.5),
+		Vector3.new(-3.55, 0.95, -4.7),
+		Vector3.new(3.55, 0.95, -4.7),
+		Vector3.new(-3.55, 0.95, 4.7),
+		Vector3.new(3.55, 0.95, 4.7),
 	}) do
-		local w = makePart("SportWheel_" .. tostring(wi), Vector3.new(1.0, 1.9, 1.9), Color3.fromRGB(22, 24, 28), Enum.Material.Rubber, m)
+		local w = makePart("SportWheel_" .. tostring(wi), Vector3.new(1.05, 2.0, 2.0), Color3.fromRGB(20, 22, 26), Enum.Material.Rubber, m)
 		w.Shape = Enum.PartType.Cylinder
 		w.CFrame = cf * CFrame.new(off)
+		local rim = makePart("AlloyRim_" .. tostring(wi), Vector3.new(1.1, 1.35, 1.35), Color3.fromRGB(168, 176, 190), Enum.Material.Metal, m)
+		rim.Shape = Enum.PartType.Cylinder
+		rim.Reflectance = 0.55
+		rim.CFrame = cf * CFrame.new(off)
+		local caliper = makePart("BrakeCaliper_" .. tostring(wi), Vector3.new(0.45, 0.55, 0.45), Color3.fromRGB(220, 38, 38), Enum.Material.Metal, m)
+		caliper.CFrame = cf * CFrame.new(off + Vector3.new(0, 0.15, -0.35))
 	end
 
 	m.PrimaryPart = chassis
 	return m
+end
+
+local function createGlidingBird(parent: Instance, idx: number): Model
+	local m = Instance.new("Model")
+	m.Name = "SkylineBird_" .. tostring(idx)
+	m.Parent = parent
+
+	local body = makePart("BirdBody", Vector3.new(0.45, 0.35, 1.4), Color3.fromRGB(238, 240, 244), Enum.Material.SmoothPlastic, m)
+	body.CFrame = CFrame.new(0, 0, 0)
+	local wL = makePart("WingL", Vector3.new(1.9, 0.12, 0.65), Color3.fromRGB(224, 228, 234), Enum.Material.SmoothPlastic, m)
+	wL.CFrame = CFrame.new(-1.05, 0.12, 0) * CFrame.Angles(0, 0, math.rad(12))
+	local wR = makePart("WingR", Vector3.new(1.9, 0.12, 0.65), Color3.fromRGB(224, 228, 234), Enum.Material.SmoothPlastic, m)
+	wR.CFrame = CFrame.new(1.05, 0.12, 0) * CFrame.Angles(0, 0, math.rad(-12))
+	m.PrimaryPart = body
+	return m
+end
+
+local function createPlazaFlagpole(parent: Instance, pos: Vector3): Part
+	local pole = makePart("Flagpole", Vector3.new(0.32, 18.0, 0.32), Color3.fromRGB(196, 202, 212), Enum.Material.Metal, parent)
+	pole.CFrame = CFrame.new(pos + Vector3.new(0, 9.0, 0))
+	local finial = makePart("FlagFinial", Vector3.new(0.65, 0.65, 0.65), Color3.fromRGB(238, 188, 68), Enum.Material.Metal, parent)
+	finial.Shape = Enum.PartType.Ball
+	finial.CFrame = CFrame.new(pos + Vector3.new(0, 18.2, 0))
+	local flag = makePart("AveronBannerFlag", Vector3.new(4.6, 2.6, 0.12), Color3.fromRGB(22, 48, 92), Enum.Material.Fabric, parent)
+	flag.CFrame = CFrame.new(pos + Vector3.new(2.4, 16.2, 0))
+	return flag
 end
 
 local function createAerialDrone(parent: Instance, idx: number): Model
@@ -291,6 +373,37 @@ function AmbientDistrictService.Init()
 		{ Model = createAerialDrone(ambientFolder, 3), Center = Vector3.new(-8, 74, -140), RadiusX = 42, RadiusZ = 16, Speed = 0.15, Phase = 4.2 },
 	}
 
+	-- 4. 4 Kerbside Parked Luxury Sedans along Starter Boulevard
+	local parkedSpecs = {
+		{ pos = Vector3.new(-92, 1.5, -10.8), yaw = -90, idx = 7 },
+		{ pos = Vector3.new(-108, 1.5, 10.8), yaw = 90, idx = 8 },
+		{ pos = Vector3.new(92, 1.5, -10.8), yaw = -90, idx = 9 },
+		{ pos = Vector3.new(108, 1.5, 10.8), yaw = 90, idx = 10 },
+	}
+	for _, pk in ipairs(parkedSpecs) do
+		local car = createCarModel(ambientFolder, pk.idx)
+		car.Name = "ParkedLuxurySedan_" .. tostring(pk.idx)
+		car:PivotTo(CFrame.new(pk.pos) * CFrame.Angles(0, math.rad(pk.yaw), 0))
+	end
+
+	-- 5. 5 Gliding Skyline Birds circling peacefully high above the plaza
+	local birds = {}
+	for bi = 1, 5 do
+		table.insert(birds, {
+			Model = createGlidingBird(ambientFolder, bi),
+			Center = Vector3.new(-10 + bi * 12, 42 + bi * 5, -38 - bi * 8),
+			Radius = 26 + bi * 6,
+			Speed = 0.34 + (bi % 3) * 0.06,
+			Phase = bi * 1.25,
+		})
+	end
+
+	-- 6. 2 Animated Plaza Flagpoles flanking Business Centre Colonnade
+	local flags = {
+		{ Part = createPlazaFlagpole(ambientFolder, Vector3.new(-14, 0, -16)), BasePos = Vector3.new(-14, 16.2, -16), Phase = 0 },
+		{ Part = createPlazaFlagpole(ambientFolder, Vector3.new(22, 0, -16)), BasePos = Vector3.new(22, 16.2, -16), Phase = 1.6 },
+	}
+
 	-- Lightweight stepped heartbeat (~15 Hz CFrame updates to keep CPU/network budget tiny!)
 	local accum = 0
 	local simTime = 0
@@ -359,6 +472,19 @@ function AmbientDistrictService.Init()
 			local curPos = d.Center + Vector3.new(math.cos(ang) * d.RadiusX, math.sin(ang * 2) * 2.2, math.sin(ang) * d.RadiusZ)
 			local nxtPos = d.Center + Vector3.new(math.cos(nextAng) * d.RadiusX, math.sin(nextAng * 2) * 2.2, math.sin(nextAng) * d.RadiusZ)
 			d.Model:PivotTo(CFrame.lookAt(curPos, nxtPos))
+		end
+
+		for _, b in ipairs(birds) do
+			local ang = simTime * b.Speed + b.Phase
+			local nextAng = ang + 0.1
+			local curPos = b.Center + Vector3.new(math.cos(ang) * b.Radius, math.sin(ang * 3) * 1.4, math.sin(ang) * b.Radius)
+			local nxtPos = b.Center + Vector3.new(math.cos(nextAng) * b.Radius, math.sin(nextAng * 3) * 1.4, math.sin(nextAng) * b.Radius)
+			b.Model:PivotTo(CFrame.lookAt(curPos, nxtPos))
+		end
+
+		for _, f in ipairs(flags) do
+			local sway = math.sin(simTime * 2.4 + f.Phase) * math.rad(14)
+			f.Part.CFrame = CFrame.new(f.BasePos) * CFrame.Angles(0, sway, 0) * CFrame.new(2.3, 0, 0)
 		end
 	end)
 end
