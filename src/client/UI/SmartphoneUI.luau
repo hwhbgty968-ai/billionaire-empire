@@ -111,6 +111,7 @@ function SmartphoneUI.Mount(screenGui: ScreenGui, onOpenMainPanel: (string) -> (
 	body.Parent = phone
 
 	local activeApp = "Launcher"
+	local activeStockTicker: string? = nil
 	local busy = false
 
 	local function clearBody()
@@ -124,6 +125,9 @@ function SmartphoneUI.Mount(screenGui: ScreenGui, onOpenMainPanel: (string) -> (
 	local function openApp(appName: string)
 		AudioController.Play("click")
 		activeApp = appName
+		if appName ~= "Stocks" then
+			activeStockTicker = nil
+		end
 		renderApp(ClientState.Get())
 	end
 
@@ -633,11 +637,12 @@ function SmartphoneUI.Mount(screenGui: ScreenGui, onOpenMainPanel: (string) -> (
 			end
 		elseif activeApp == "Stocks" then
 			local function renderStocks(ticker: string?)
+				activeStockTicker = ticker
 				task.spawn(function()
-					StockExchangeApp.Render(body, ticker, renderStocks)
+					StockExchangeApp.Render(body, activeStockTicker, renderStocks)
 				end)
 			end
-			renderStocks(nil)
+			renderStocks(activeStockTicker)
 		elseif activeApp == "Biz Ops" then
 			local function renderOps()
 				task.spawn(function()
@@ -663,10 +668,16 @@ function SmartphoneUI.Mount(screenGui: ScreenGui, onOpenMainPanel: (string) -> (
 		end
 	end)
 
-	-- Live 15s ASX tick refresh when Stocks app is open
+	-- Live 15s ASX tick refresh when Stocks app is open (keeps activeStockTicker open!)
 	Remotes.GetEvent(Remotes.Events.StockMarketUpdated).OnClientEvent:Connect(function()
 		if phone.Visible and activeApp == "Stocks" then
-			renderApp(ClientState.Get())
+			local function renderStocks(ticker: string?)
+				activeStockTicker = ticker
+				task.spawn(function()
+					StockExchangeApp.Render(body, activeStockTicker, renderStocks)
+				end)
+			end
+			renderStocks(activeStockTicker)
 		end
 	end)
 

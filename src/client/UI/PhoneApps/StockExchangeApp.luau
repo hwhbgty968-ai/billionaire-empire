@@ -3,7 +3,8 @@
 	StockExchangeApp.luau
 	Modular AVERON Smartphone app for the AVERON Stock Exchange (ASX).
 	Displays 10 fictional companies, 30-point price history sparkline charts,
-	financial reports, Market Buy/Sell, Limit Orders, Dividends, Portfolio P&L, and ASX News.
+	financial reports, Market Buy/Sell, Limit Orders (with cancel), Dividends,
+	Portfolio P&L, Buying Power, and ASX News.
 	All trading uses fictional in-game currency only.
 ]]
 
@@ -12,10 +13,14 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Formatters = require(ReplicatedStorage.Shared.Utils.Formatters)
 local Remotes = require(ReplicatedStorage.Shared.Network.Remotes)
 
-local Theme = require(script.Parent.Parent.Theme)
-local AudioController = require(script.Parent.Parent.Parent.Controllers.AudioController)
+local Theme = require(script.Parent.Theme)
+local AudioController = require(script.Parent.Parent.Controllers.AudioController)
+local ClientState = require(script.Parent.Parent.State.ClientState)
 
 local StockExchangeApp = {}
+
+local _renderSeq = 0
+local _tradeBusy = false
 
 local function clearList(container: ScrollingFrame)
 	for _, child in ipairs(container:GetChildren()) do
@@ -25,12 +30,43 @@ local function clearList(container: ScrollingFrame)
 	end
 end
 
-function StockExchangeApp.Render(scroll: ScrollingFrame, selectedTicker: string?, onSelectTicker: (string?) -> ())
-	clearList(scroll)
+local function notifyTradeResult(title: string, ok: boolean, res: any)
+	if not ok then
+		AudioController.Play("error")
+		ClientState.ToastReceived:Fire({
+			Title = title,
+			Message = "Trade request failed. Please try again.",
+			Kind = "error",
+		})
+		return
+	end
+	if type(res) == "table" and res.Success then
+		AudioController.Play("success")
+	else
+		AudioController.Play("error")
+		local msg = if type(res) == "table" and type(res.Message) == "string" then res.Message else "Order could not be completed."
+		ClientState.ToastReceived:Fire({
+			Title = title,
+			Message = msg,
+			Kind = "warning",
+		})
+	end
+end
 
+function StockExchangeApp.Render(scroll: ScrollingFrame, selectedTicker: string?, onSelectTicker: (string?) -> ())
+	_renderSeq += 1
+	local mySeq = _renderSeq
+
+	-- Fetch BEFORE clearing UI so overlapping refreshes never flash blank or duplicate rows
 	local ok, overview = pcall(function()
 		return Remotes.GetFunction(Remotes.Functions.GetMarketOverview):InvokeServer()
 	end)
+	if mySeq ~= _renderSeq or not scroll.Parent then
+		return
+	end
+
+	clearList(scroll)
+
 	if not ok or type(overview) ~= "table" then
 		Theme.CreateLabel({
 			Parent = scroll,
@@ -47,39 +83,51 @@ function StockExchangeApp.Render(scroll: ScrollingFrame, selectedTicker: string?
 	local portfolioValue = overview.PortfolioValue or 0
 	local realizedPnL = if portfolio then (portfolio.RealizedPnL or 0) else 0
 	local totalDivs = if portfolio then (portfolio.TotalDividendsEarned or 0) else 0
+	local cash = overview.Cash or 0
+	local bank = overview.BankBalance or 0
+	local buyingPower = cash + bank
 
-	-- Portfolio Summary Card
-	local sumCard = Theme.CreateCard(scroll, "AsxSummary", UDim2.new(1, 0, 0, 74), Theme.Colors.NavySurface)
+	-- Portfolio Summary Card (includes Buying Power so player sees exactly what they can afford)
+	local sumCard = Theme.CreateCard(scroll, "AsxSummary", UDim2.new(1, 0, 0, 88), Theme.Colors.NavySurface)
 	sumCard.LayoutOrder = 1
 	Theme.AddPadding(sumCard, 8, 8, 10, 10)
 	Theme.CreateLabel({
 		Parent = sumCard,
 		Text = "ASX Portfolio: " .. Formatters.Currency(portfolioValue),
-		Size = UDim2.new(1, 0, 0, 20),
+		Size = UDim2.new(1, 0, 0, 18),
 		Color = Theme.Colors.Gold,
 		Font = Theme.Fonts.Heading,
 		TextSize = 13,
 	})
 	Theme.CreateLabel({
 		Parent = sumCard,
-		Text = string.format("Realized P&L: %s | Dividends: %s", Formatters.Currency(realizedPnL), Formatters.Currency(totalDivs)),
+		Text = string.format("Buying Power: %s (Cash %s + Bank %s)", Formatters.Currency(buyingPower), Formatters.Currency(cash), Formatters.Currency(bank)),
 		Size = UDim2.new(1, 0, 0, 16),
-		Position = UDim2.fromOffset(0, 22),
-		Color = Theme.Colors.EmeraldGreen,
-		Font = Theme.Fonts.Body,
-		TextSize = 11,
+		Position = UDim2.fromOffset(0, 20),
+		Color = Theme.Colors.ElectricBlue,
+		Font = Theme.Fonts.Subheading,
+		TextSize = 10,
 	})
 	Theme.CreateLabel({
 		Parent = sumCard,
-		Text = "Fictional in-game currency only. Prices rise & fall (0.5% fee).",
+		Text = string.format("Realized P&L: %s | Dividends: %s", Formatters.Currency(realizedPnL), Formatters.Currency(totalDivs)),
 		Size = UDim2.new(1, 0, 0, 16),
-		Position = UDim2.fromOffset(0, 42),
-		Color = Theme.Colors.MutedSlate,
+		Position = UDim2.fromOffset(0, 38),
+		Color = if realizedPnL >= 0 then Theme.Colors.EmeraldGreen else Theme.Colors.DangerRed,
 		Font = Theme.Fonts.Body,
 		TextSize = 10,
 	})
+	Theme.CreateLabel({
+		Parent = sumCard,
+		Text = "Fictional in-game currency only. Prices move every 15s (0.5% fee).",
+		Size = UDim2.new(1, 0, 0, 14),
+		Position = UDim2.fromOffset(0, 56),
+		Color = Theme.Colors.MutedSlate,
+		Font = Theme.Fonts.Body,
+		TextSize = 9,
+	})
 
-	-- Selected Stock Detail View (Chart + Trade + Report)
+	-- Selected Stock Detail View (Chart + Trade + Limit Orders + Report)
 	if selectedTicker then
 		local stock = nil
 		for _, s in ipairs(overview.Stocks or {}) do
@@ -109,7 +157,7 @@ function StockExchangeApp.Render(scroll: ScrollingFrame, selectedTicker: string?
 			local ownedShares = if pos then pos.Shares else 0
 			local avgCost = if pos then pos.AvgCost else 0
 
-			local det = Theme.CreateCard(scroll, "StockDetail", UDim2.new(1, 0, 0, 255), Theme.Colors.NavySurface)
+			local det = Theme.CreateCard(scroll, "StockDetail", UDim2.new(1, 0, 0, 258), Theme.Colors.NavySurface)
 			det.LayoutOrder = 3
 			Theme.AddPadding(det, 8, 8, 10, 10)
 
@@ -195,15 +243,18 @@ function StockExchangeApp.Render(scroll: ScrollingFrame, selectedTicker: string?
 				Wrapped = true,
 			})
 
-			local function bindTrade(btn: TextButton, fnName: string, qty: number)
-				btn.MouseButton1Click:Connect(function()
-					AudioController.Play("click")
-					local res = Remotes.GetFunction(fnName):InvokeServer(stock.Ticker, qty)
-					if res and res.Success then
-						AudioController.Play("success")
-					else
-						AudioController.Play("error")
-					end
+			local function runTrade(title: string, fnName: string, ...: any)
+				if _tradeBusy then
+					return
+				end
+				_tradeBusy = true
+				local args = { ... }
+				task.spawn(function()
+					local callOk, res = pcall(function()
+						return Remotes.GetFunction(fnName):InvokeServer(table.unpack(args))
+					end)
+					_tradeBusy = false
+					notifyTradeResult(title, callOk, res)
 					onSelectTicker(stock.Ticker)
 				end)
 			end
@@ -212,10 +263,22 @@ function StockExchangeApp.Render(scroll: ScrollingFrame, selectedTicker: string?
 			local b10 = Theme.CreateButton({ Parent = det, Name = "Buy10", Text = "Buy 10", Size = UDim2.new(0.24, -3, 0, 28), Position = UDim2.new(0.25, 0, 0, 170), Color = Theme.Colors.ElectricBlue, TextColor = Theme.Colors.DeepNavy, TextSize = 11 })
 			local s1 = Theme.CreateButton({ Parent = det, Name = "Sell1", Text = "Sell 1", Size = UDim2.new(0.24, -3, 0, 28), Position = UDim2.new(0.50, 0, 0, 170), Color = Theme.Colors.Gold, TextColor = Theme.Colors.DeepNavy, TextSize = 11 })
 			local s10 = Theme.CreateButton({ Parent = det, Name = "Sell10", Text = "Sell 10", Size = UDim2.new(0.24, -3, 0, 28), Position = UDim2.new(0.75, 0, 0, 170), Color = Theme.Colors.DangerRed, TextColor = Theme.Colors.CrispWhite, TextSize = 11 })
-			bindTrade(b1, Remotes.Functions.BuyStock, 1)
-			bindTrade(b10, Remotes.Functions.BuyStock, 10)
-			bindTrade(s1, Remotes.Functions.SellStock, 1)
-			bindTrade(s10, Remotes.Functions.SellStock, 10)
+			b1.MouseButton1Click:Connect(function()
+				AudioController.Play("click")
+				runTrade("ASX Buy", Remotes.Functions.BuyStock, stock.Ticker, 1)
+			end)
+			b10.MouseButton1Click:Connect(function()
+				AudioController.Play("click")
+				runTrade("ASX Buy", Remotes.Functions.BuyStock, stock.Ticker, 10)
+			end)
+			s1.MouseButton1Click:Connect(function()
+				AudioController.Play("click")
+				runTrade("ASX Sell", Remotes.Functions.SellStock, stock.Ticker, 1)
+			end)
+			s10.MouseButton1Click:Connect(function()
+				AudioController.Play("click")
+				runTrade("ASX Sell", Remotes.Functions.SellStock, stock.Ticker, 10)
+			end)
 
 			-- Quick Limit Buy (-5% dip) & Limit Sell (+5% gain)
 			local dipTarget = math.floor(stock.Price * 0.95 * 100 + 0.5) / 100
@@ -232,8 +295,7 @@ function StockExchangeApp.Render(scroll: ScrollingFrame, selectedTicker: string?
 			})
 			limBuy.MouseButton1Click:Connect(function()
 				AudioController.Play("click")
-				Remotes.GetFunction(Remotes.Functions.PlaceLimitOrder):InvokeServer(stock.Ticker, "buy", 5, dipTarget)
-				onSelectTicker(stock.Ticker)
+				runTrade("ASX Limit Order", Remotes.Functions.PlaceLimitOrder, stock.Ticker, "buy", 5, dipTarget)
 			end)
 			local limSell = Theme.CreateButton({
 				Parent = det,
@@ -247,9 +309,42 @@ function StockExchangeApp.Render(scroll: ScrollingFrame, selectedTicker: string?
 			})
 			limSell.MouseButton1Click:Connect(function()
 				AudioController.Play("click")
-				Remotes.GetFunction(Remotes.Functions.PlaceLimitOrder):InvokeServer(stock.Ticker, "sell", 5, gainTarget)
-				onSelectTicker(stock.Ticker)
+				runTrade("ASX Limit Order", Remotes.Functions.PlaceLimitOrder, stock.Ticker, "sell", 5, gainTarget)
 			end)
+
+			-- Show open Limit Orders for this ticker with Cancel buttons
+			local openOrders = if portfolio and portfolio.LimitOrders then portfolio.LimitOrders else {}
+			local ordLayout = 4
+			for _, ord in ipairs(openOrders) do
+				if ord.Ticker == stock.Ticker then
+					local ordCard = Theme.CreateCard(scroll, "Ord_" .. ord.Id, UDim2.new(1, 0, 0, 34), Theme.Colors.NavyElevated)
+					ordCard.LayoutOrder = ordLayout
+					ordLayout += 1
+					Theme.AddPadding(ordCard, 5, 5, 8, 8)
+					Theme.CreateLabel({
+						Parent = ordCard,
+						Text = string.format("LIMIT %s %d %s @ $%.2f", string.upper(ord.Side), ord.Shares, ord.Ticker, ord.TargetPrice),
+						Size = UDim2.new(0.72, 0, 1, 0),
+						Color = if ord.Side == "buy" then Theme.Colors.EmeraldGreen else Theme.Colors.Gold,
+						Font = Theme.Fonts.Subheading,
+						TextSize = 10,
+					})
+					local cancelBtn = Theme.CreateButton({
+						Parent = ordCard,
+						Name = "CancelOrdBtn",
+						Text = "Cancel",
+						Size = UDim2.fromOffset(54, 22),
+						Position = UDim2.new(1, -54, 0, 1),
+						Color = Theme.Colors.DangerRed,
+						TextColor = Theme.Colors.CrispWhite,
+						TextSize = 10,
+					})
+					cancelBtn.MouseButton1Click:Connect(function()
+						AudioController.Play("click")
+						runTrade("Cancel Order", Remotes.Functions.CancelLimitOrder, ord.Id)
+					end)
+				end
+			end
 			return
 		end
 	end

@@ -109,6 +109,26 @@ function StockExchangeService.ComputePortfolioValue(data: PlayerData): number
 	return math.floor(total + 0.5)
 end
 
+local function ensurePortfolio(data: PlayerData)
+	if not data.StockPortfolio then
+		data.StockPortfolio = {
+			Positions = {},
+			LimitOrders = {},
+			Watchlist = {},
+			RecentTrades = {},
+			RealizedPnL = 0,
+			TotalDividendsEarned = 0,
+		}
+	else
+		data.StockPortfolio.Positions = data.StockPortfolio.Positions or {}
+		data.StockPortfolio.LimitOrders = data.StockPortfolio.LimitOrders or {}
+		data.StockPortfolio.Watchlist = data.StockPortfolio.Watchlist or {}
+		data.StockPortfolio.RecentTrades = data.StockPortfolio.RecentTrades or {}
+		data.StockPortfolio.RealizedPnL = data.StockPortfolio.RealizedPnL or 0
+		data.StockPortfolio.TotalDividendsEarned = data.StockPortfolio.TotalDividendsEarned or 0
+	end
+end
+
 local function executeBuyInternal(player: Player, ticker: string, shares: number, isLimitFill: boolean): ActionResult
 	local def = StockCatalog.Get(ticker)
 	local st = _stocks[ticker]
@@ -116,9 +136,10 @@ local function executeBuyInternal(player: Player, ticker: string, shares: number
 		return { Success = false, Message = "Unknown stock ticker." }
 	end
 	local data = PlayerDataService.GetData(player)
-	if not data or not data.StockPortfolio then
+	if not data then
 		return { Success = false, Message = "Profile not loaded." }
 	end
+	ensurePortfolio(data)
 
 	local existing = data.StockPortfolio.Positions[ticker]
 	local currentShares = if existing then existing.Shares else 0
@@ -185,9 +206,10 @@ local function executeSellInternal(player: Player, ticker: string, shares: numbe
 		return { Success = false, Message = "Unknown stock ticker." }
 	end
 	local data = PlayerDataService.GetData(player)
-	if not data or not data.StockPortfolio then
+	if not data then
 		return { Success = false, Message = "Profile not loaded." }
 	end
+	ensurePortfolio(data)
 
 	local pos = data.StockPortfolio.Positions[ticker]
 	if not pos or pos.Shares < shares then
@@ -294,6 +316,7 @@ function StockExchangeService.PlaceLimitOrder(player: Player, ticker: any, side:
 	if not data then
 		return { Success = false, Message = "Profile not loaded." }
 	end
+	ensurePortfolio(data)
 	if #data.StockPortfolio.LimitOrders >= StockCatalog.MaxOpenLimitOrders then
 		return { Success = false, Message = "Max open limit orders reached (10)." }
 	end
@@ -334,6 +357,7 @@ function StockExchangeService.CancelLimitOrder(player: Player, orderId: any): Ac
 	if not data then
 		return { Success = false, Message = "Profile not loaded." }
 	end
+	ensurePortfolio(data)
 	for i, ord in ipairs(data.StockPortfolio.LimitOrders) do
 		if ord.Id == orderId then
 			table.remove(data.StockPortfolio.LimitOrders, i)
@@ -359,6 +383,7 @@ function StockExchangeService.ToggleWatchlist(player: Player, ticker: any): Acti
 	if not data then
 		return { Success = false, Message = "Profile not loaded." }
 	end
+	ensurePortfolio(data)
 	if data.StockPortfolio.Watchlist[tUp] then
 		data.StockPortfolio.Watchlist[tUp] = nil
 	else
@@ -370,6 +395,9 @@ end
 
 function StockExchangeService.GetMarketOverview(player: Player): any
 	local data = PlayerDataService.GetData(player)
+	if data then
+		ensurePortfolio(data)
+	end
 	local stocksList = {}
 	for _, ticker in ipairs(StockCatalog.OrderedTickers) do
 		local def = StockCatalog.Items[ticker]
@@ -403,6 +431,8 @@ function StockExchangeService.GetMarketOverview(player: Player): any
 		Stocks = stocksList,
 		Portfolio = if data then data.StockPortfolio else nil,
 		PortfolioValue = portfolioValue,
+		Cash = if data then (data.Cash or 0) else 0,
+		BankBalance = if data then (data.BankBalance or 0) else 0,
 		BrokerageFeePct = StockCatalog.BrokerageFeeRate * 100,
 		News = NewsService.GetFeed(),
 	}
