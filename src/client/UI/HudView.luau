@@ -166,6 +166,19 @@ function HudView.Mount(screenGui: ScreenGui)
 				end
 			end
 		end
+
+		-- Scale ambient crowd density (walkers, drones, skyline birds) for High / Med / Low presets
+		for _, crowdModel in ipairs(CollectionService:GetTagged("AveronAmbientCrowd")) do
+			local tier = crowdModel:GetAttribute("CrowdTier") or "Core"
+			local visible = (tier == "Core")
+				or (tier == "Med" and (mode == "High" or mode == "Med"))
+				or (tier == "High" and mode == "High")
+			for _, desc in ipairs(crowdModel:GetDescendants()) do
+				if desc:IsA("BasePart") then
+					desc.LocalTransparencyModifier = if visible then 0 else 1
+				end
+			end
+		end
 	end
 
 	qualityBtn = Theme.CreateButton({

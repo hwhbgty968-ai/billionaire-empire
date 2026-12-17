@@ -12,6 +12,7 @@
 
 local CollectionService = game:GetService("CollectionService")
 local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
 local Workspace = game:GetService("Workspace")
 
 local DistrictAtmosphereBuilder = require(script.Parent.Parent.Builders.DistrictAtmosphereBuilder)
@@ -20,11 +21,16 @@ local AmbientDistrictService = {}
 
 type WalkerAgent = {
 	Model: Model,
+	LeftArm: Part?,
+	RightArm: Part?,
+	LeftLeg: Part?,
+	RightLeg: Part?,
 	Waypoints: { Vector3 },
 	CurrentIdx: number,
 	Speed: number,
 	Pos: Vector3,
 	Phase: number,
+	IsCrosswalkRoute: boolean,
 }
 
 type CarAgent = {
@@ -49,16 +55,20 @@ local function makePart(name: string, size: Vector3, color: Color3, mat: Enum.Ma
 	p.Material = mat
 	p.Anchored = true
 	p.CanCollide = false
+	p.CanTouch = false
+	p.CanQuery = false
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
 	p.Parent = parent
 	return p
 end
 
-local function createPedestrianModel(parent: Instance, idx: number): Model
+local function createPedestrianModel(parent: Instance, idx: number, seated: boolean?): (Model, Part, Part, Part, Part)
 	local m = Instance.new("Model")
-	m.Name = "AmbientWalker_" .. tostring(idx)
+	m.Name = (if seated then "SeatedVisitor_" else "AmbientWalker_") .. tostring(idx)
 	m.Parent = parent
+	CollectionService:AddTag(m, "AveronAmbientCrowd")
+	m:SetAttribute("CrowdTier", if idx <= 10 then "Core" elseif idx <= 18 then "Med" else "High")
 
 	local shirtColors = {
 		Color3.fromRGB(56, 118, 168),
@@ -78,24 +88,38 @@ local function createPedestrianModel(parent: Instance, idx: number): Model
 	}
 	local shirt = shirtColors[(idx % #shirtColors) + 1]
 	local skin = skinTones[(idx % #skinTones) + 1]
+	local pants = Color3.fromRGB(38, 46, 62)
 
-	local root = makePart("Root", Vector3.new(1.5, 2.1, 0.85), shirt, Enum.Material.Fabric, m)
-	local head = makePart("Head", Vector3.new(1.25, 1.25, 1.25), skin, Enum.Material.SmoothPlastic, m)
+	local root = makePart("Root", Vector3.new(1.5, 2.05, 0.82), shirt, Enum.Material.Fabric, m)
+	local head = makePart("Head", Vector3.new(1.22, 1.22, 1.22), skin, Enum.Material.SmoothPlastic, m)
 	head.Shape = Enum.PartType.Ball
-	local hair = makePart("Hair", Vector3.new(1.3, 0.7, 1.3), Color3.fromRGB(36, 30, 28), Enum.Material.SmoothPlastic, m)
+	local hair = makePart("Hair", Vector3.new(1.28, 0.68, 1.28), Color3.fromRGB(36, 30, 28), Enum.Material.SmoothPlastic, m)
 	hair.Shape = Enum.PartType.Ball
-	local legs = makePart("Legs", Vector3.new(1.35, 2.2, 0.8), Color3.fromRGB(38, 46, 62), Enum.Material.Fabric, m)
-	local leftArm = makePart("LeftArm", Vector3.new(0.42, 1.9, 0.45), shirt, Enum.Material.Fabric, m)
-	local rightArm = makePart("RightArm", Vector3.new(0.42, 1.9, 0.45), shirt, Enum.Material.Fabric, m)
+	local leftArm = makePart("LeftArm", Vector3.new(0.42, 1.85, 0.44), shirt, Enum.Material.Fabric, m)
+	local rightArm = makePart("RightArm", Vector3.new(0.42, 1.85, 0.44), shirt, Enum.Material.Fabric, m)
+	local leftLeg = makePart("LeftLeg", Vector3.new(0.6, 2.1, 0.62), pants, Enum.Material.Fabric, m)
+	local rightLeg = makePart("RightLeg", Vector3.new(0.6, 2.1, 0.62), pants, Enum.Material.Fabric, m)
 
-	root.CFrame = CFrame.new(0, 3.2, 0)
-	head.CFrame = CFrame.new(0, 4.95, 0)
-	hair.CFrame = CFrame.new(0, 5.3, -0.05)
-	legs.CFrame = CFrame.new(0, 1.1, 0)
-	leftArm.CFrame = CFrame.new(-0.98, 3.15, 0)
-	rightArm.CFrame = CFrame.new(0.98, 3.15, 0)
+	if seated then
+		-- Natural seated posture resting cleanly on wooden benches!
+		root.CFrame = CFrame.new(0, 2.75, 0)
+		head.CFrame = CFrame.new(0, 4.45, 0)
+		hair.CFrame = CFrame.new(0, 4.78, -0.05)
+		leftArm.CFrame = CFrame.new(-0.96, 2.65, 0.25) * CFrame.Angles(math.rad(-22), 0, 0)
+		rightArm.CFrame = CFrame.new(0.96, 2.65, 0.25) * CFrame.Angles(math.rad(-22), 0, 0)
+		leftLeg.CFrame = CFrame.new(-0.38, 1.45, 0.72) * CFrame.Angles(math.rad(-78), 0, 0)
+		rightLeg.CFrame = CFrame.new(0.38, 1.45, 0.72) * CFrame.Angles(math.rad(-78), 0, 0)
+	else
+		root.CFrame = CFrame.new(0, 3.15, 0)
+		head.CFrame = CFrame.new(0, 4.88, 0)
+		hair.CFrame = CFrame.new(0, 5.22, -0.05)
+		leftArm.CFrame = CFrame.new(-0.96, 3.1, 0)
+		rightArm.CFrame = CFrame.new(0.96, 3.1, 0)
+		leftLeg.CFrame = CFrame.new(-0.38, 1.05, 0)
+		rightLeg.CFrame = CFrame.new(0.38, 1.05, 0)
+	end
 	m.PrimaryPart = root
-	return m
+	return m, leftArm, rightArm, leftLeg, rightLeg
 end
 
 local function createHeroBlackSportsCar(parent: Instance, pos: Vector3, yawDeg: number): Model
@@ -209,6 +233,8 @@ local function createGlidingBird(parent: Instance, idx: number): Model
 	local m = Instance.new("Model")
 	m.Name = "SkylineBird_" .. tostring(idx)
 	m.Parent = parent
+	CollectionService:AddTag(m, "AveronAmbientCrowd")
+	m:SetAttribute("CrowdTier", "High")
 
 	local body = makePart("BirdBody", Vector3.new(0.45, 0.35, 1.4), Color3.fromRGB(238, 240, 244), Enum.Material.SmoothPlastic, m)
 	body.CFrame = CFrame.new(0, 0, 0)
@@ -235,6 +261,8 @@ local function createAerialDrone(parent: Instance, idx: number): Model
 	local m = Instance.new("Model")
 	m.Name = "SkylineDrone_" .. tostring(idx)
 	m.Parent = parent
+	CollectionService:AddTag(m, "AveronAmbientCrowd")
+	m:SetAttribute("CrowdTier", "Med")
 
 	local body = makePart("DroneBody", Vector3.new(3.2, 0.85, 3.2), Color3.fromRGB(32, 38, 48), Enum.Material.Metal, m)
 	body.CFrame = CFrame.new(0, 0, 0)
@@ -248,6 +276,86 @@ local function createAerialDrone(parent: Instance, idx: number): Model
 	navLed.CFrame = CFrame.new(0, -0.55, 0)
 	m.PrimaryPart = body
 	return m
+end
+
+local function createStreetSteamVent(parent: Instance, pos: Vector3, idx: number)
+	local grate = makePart("StreetSteamGrate_" .. tostring(idx), Vector3.new(2.2, 0.14, 1.4), Color3.fromRGB(36, 40, 48), Enum.Material.DiamondPlate, parent)
+	grate.CFrame = CFrame.new(pos + Vector3.new(0, 0.1, 0))
+	local steam = Instance.new("ParticleEmitter")
+	steam.Name = "StreetSteamEmitter"
+	steam.Color = ColorSequence.new(Color3.fromRGB(238, 224, 214), Color3.fromRGB(255, 242, 232))
+	steam.LightEmission = 0.15
+	steam.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.6),
+		NumberSequenceKeypoint.new(0.5, 2.1),
+		NumberSequenceKeypoint.new(1, 3.6),
+	})
+	steam.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.72),
+		NumberSequenceKeypoint.new(0.5, 0.84),
+		NumberSequenceKeypoint.new(1, 1.0),
+	})
+	steam.Lifetime = NumberRange.new(2.4, 3.8)
+	steam.Rate = 5
+	steam.Speed = NumberRange.new(1.4, 2.6)
+	steam.SpreadAngle = Vector2.new(14, 14)
+	steam.Acceleration = Vector3.new(0.6, 0.5, 0)
+	steam.EmissionDirection = Enum.NormalId.Top
+	steam.Parent = grate
+	-- Tagged as Mist tier so GFX: Low disables steam cleanly
+	steam:SetAttribute("Tier", "Mist")
+	CollectionService:AddTag(steam, "AveronFountainEmitter")
+end
+
+local function setupAmbientSoundscape(parent: Instance)
+	local existingGroup = SoundService:FindFirstChild("AveronAmbientSoundGroup")
+	local group: SoundGroup
+	if existingGroup and existingGroup:IsA("SoundGroup") then
+		group = existingGroup
+	else
+		group = Instance.new("SoundGroup")
+		group.Name = "AveronAmbientSoundGroup"
+		group.Volume = 0.45
+		group.Parent = SoundService
+	end
+
+	local soundSpecs = {
+		{
+			name = "BoulevardTrafficEmitter",
+			pos = Vector3.new(-42, 2.5, 0),
+			soundId = "rbxassetid://9112854440",
+			volume = 0.18,
+			minDist = 18,
+			maxDist = 115,
+		},
+		{
+			name = "PlazaCafeMurmurEmitter",
+			pos = Vector3.new(18, 2.5, 14),
+			soundId = "rbxassetid://9113420772",
+			volume = 0.16,
+			minDist = 14,
+			maxDist = 85,
+		},
+	}
+
+	for _, spec in ipairs(soundSpecs) do
+		local anchor = makePart(spec.name, Vector3.new(1, 1, 1), Color3.fromRGB(255, 255, 255), Enum.Material.SmoothPlastic, parent)
+		anchor.Transparency = 1
+		anchor.CastShadow = false
+		anchor.CFrame = CFrame.new(spec.pos)
+
+		local s = Instance.new("Sound")
+		s.Name = spec.name .. "_Sound"
+		s.SoundId = spec.soundId
+		s.Volume = spec.volume
+		s.Looped = true
+		s.RollOffMode = Enum.RollOffMode.InverseTapered
+		s.RollOffMinDistance = spec.minDist
+		s.RollOffMaxDistance = spec.maxDist
+		s.SoundGroup = group
+		s.Parent = anchor
+		s:Play()
+	end
 end
 
 local function createCarModel(parent: Instance, idx: number): Model
@@ -315,45 +423,70 @@ function AmbientDistrictService.Init()
 	-- 0. Hero Sleek Black Sports Car positioned on the wet left road framed in HERO shot!
 	createHeroBlackSportsCar(ambientFolder, Vector3.new(-58, 0, 5.8), 96)
 
-	-- 1. Pooled Pedestrians (16 walkers + 6 stationary chatting plaza/cafe visitors = 22 total!)
+	-- 1. Pooled Pedestrians (16 walkers + 4 seated bench visitors + 4 spaced chatting visitors = 24 total!)
 	local routes: { { Vector3 } } = {
 		{ Vector3.new(-135, 0, -18), Vector3.new(135, 0, -18), Vector3.new(135, 0, -22), Vector3.new(-135, 0, -22) },
 		{ Vector3.new(135, 0, 18), Vector3.new(-135, 0, 18), Vector3.new(-135, 0, 22), Vector3.new(135, 0, 22) },
-		{ Vector3.new(-34, 0, -14), Vector3.new(18, 0, -14), Vector3.new(18, 0, 14), Vector3.new(-34, 0, 14) },
+		{ Vector3.new(-34, 0, -15), Vector3.new(18, 0, -15), Vector3.new(18, 0, 15), Vector3.new(-34, 0, 15) },
 		{ Vector3.new(-44, 0, -18), Vector3.new(-44, 0, 18), Vector3.new(-28, 0, 18), Vector3.new(-28, 0, -18) },
 	}
 
 	local walkers: { WalkerAgent } = {}
 	for i = 1, 16 do
-		local route = routes[((i - 1) % #routes) + 1]
+		local routeIdx = ((i - 1) % #routes) + 1
+		local route = routes[routeIdx]
 		local startIdx = ((i - 1) % #route) + 1
 		local nextIdx = (startIdx % #route) + 1
 		local t = ((i * 37) % 100) / 100
 		local startPos = route[startIdx]:Lerp(route[nextIdx], t)
-		local m = createPedestrianModel(ambientFolder, i)
+		-- Ensure crosswalk-route walkers never spawn mid-street
+		if routeIdx == 4 and math.abs(startPos.Z) < 15.5 then
+			startPos = route[startIdx]
+		end
+		local m, la, ra, ll, rl = createPedestrianModel(ambientFolder, i, false)
 		table.insert(walkers, {
 			Model = m,
+			LeftArm = la,
+			RightArm = ra,
+			LeftLeg = ll,
+			RightLeg = rl,
 			Waypoints = route,
 			CurrentIdx = nextIdx,
 			Speed = 5.8 + (i % 4) * 1.1,
 			Pos = startPos,
 			Phase = i * 1.3,
+			IsCrosswalkRoute = (routeIdx == 4),
 		})
 	end
 
-	-- 6 Stationary chatting visitors around the Fountain & Outdoor Cafe Terrace
+	-- 4 Seated visitors resting naturally on the plaza & fountain benches
+	local seatedVisitors = {
+		{ pos = Vector3.new(-22, 0, 14.5), look = Vector3.new(-22, 0, 0) },
+		{ pos = Vector3.new(-22, 0, -14.5), look = Vector3.new(-22, 0, 0) },
+		{ pos = Vector3.new(-12, 0, 19.0), look = Vector3.new(-12, 0, 0) },
+		{ pos = Vector3.new(12, 0, 19.0), look = Vector3.new(12, 0, 0) },
+	}
+	for si, sv in ipairs(seatedVisitors) do
+		local m = createPedestrianModel(ambientFolder, 16 + si, true)
+		m:PivotTo(CFrame.lookAt(sv.pos + Vector3.new(0, 2.75, 0), sv.look + Vector3.new(0, 2.75, 0)))
+	end
+
+	-- 4 Well-spaced chatting visitors (>= 3.5 studs apart, zero clumping!) around Fountain & Cafe Terrace
 	local staticVisitors = {
-		{ pos = Vector3.new(-11, 0, 5), look = Vector3.new(-22, 0, 0) },
-		{ pos = Vector3.new(-9, 0, 3), look = Vector3.new(-11, 0, 5) },
-		{ pos = Vector3.new(15, 0, 11), look = Vector3.new(22, 0, 13) },
-		{ pos = Vector3.new(18, 0, 16), look = Vector3.new(15, 0, 11) },
-		{ pos = Vector3.new(-26, 0, -12), look = Vector3.new(-22, 0, 0) },
-		{ pos = Vector3.new(25, 0, 8), look = Vector3.new(22, 0, 13) },
+		{ pos = Vector3.new(-10.5, 0, 6.0), look = Vector3.new(-22, 0, 0) },
+		{ pos = Vector3.new(-7.0, 0, 4.0), look = Vector3.new(-10.5, 0, 6.0) },
+		{ pos = Vector3.new(16.0, 0, 11.5), look = Vector3.new(20.5, 0, 14.5) },
+		{ pos = Vector3.new(20.5, 0, 14.5), look = Vector3.new(16.0, 0, 11.5) },
 	}
 	for si, sv in ipairs(staticVisitors) do
-		local m = createPedestrianModel(ambientFolder, 16 + si)
-		m:PivotTo(CFrame.lookAt(sv.pos + Vector3.new(0, 3.2, 0), sv.look + Vector3.new(0, 3.2, 0)))
+		local m = createPedestrianModel(ambientFolder, 20 + si, false)
+		m:PivotTo(CFrame.lookAt(sv.pos + Vector3.new(0, 3.15, 0), sv.look + Vector3.new(0, 3.15, 0)))
 	end
+
+	-- 2 Subtle rising street-grate steam vents + spatial ambient soundscape
+	createStreetSteamVent(ambientFolder, Vector3.new(-40, 0, -13.2), 1)
+	createStreetSteamVent(ambientFolder, Vector3.new(38, 0, 13.2), 2)
+	setupAmbientSoundscape(ambientFolder)
 
 	-- 2. Pooled Ambient Traffic (Boulevard East/West lanes + Hero Skyline Flyover)
 	local cars: { CarAgent } = {
@@ -427,10 +560,42 @@ function AmbientDistrictService.Init()
 				w.CurrentIdx = (w.CurrentIdx % #w.Waypoints) + 1
 			else
 				local dir = delta.Unit
-				w.Pos += dir * (w.Speed * stepDt)
-				local bob = math.abs(math.sin(simTime * 6 + w.Phase)) * 0.22
-				local cf = CFrame.lookAt(w.Pos + Vector3.new(0, 3.2 + bob, 0), w.Pos + dir * 4 + Vector3.new(0, 3.2 + bob, 0))
+				local isWaiting = false
+				local speedMult = 1.0
+				if w.IsCrosswalkRoute then
+					local absZ = math.abs(w.Pos.Z)
+					local headingIntoRoad = (math.abs(target.Z) < 14.0) or (w.Pos.Z * target.Z < 0)
+					if absZ >= 14.5 and absZ <= 18.2 and headingIntoRoad and not redLight then
+						-- Wait politely at the kerb while cars have the green light!
+						isWaiting = true
+					elseif absZ < 14.5 then
+						-- Briskly finish crossing so nobody stalls in the street
+						speedMult = 1.35
+					end
+				end
+
+				if not isWaiting then
+					w.Pos += dir * (w.Speed * speedMult * stepDt)
+				end
+
+				local bob = if isWaiting then 0 else math.abs(math.sin(simTime * 7 + w.Phase)) * 0.18
+				local cf = CFrame.lookAt(w.Pos + Vector3.new(0, 3.15 + bob, 0), w.Pos + dir * 4 + Vector3.new(0, 3.15 + bob, 0))
 				w.Model:PivotTo(cf)
+
+				-- Natural shoulder/hip limb swing animation (zero detachment!)
+				local swing = if isWaiting then 0 else math.sin(simTime * 7 + w.Phase) * math.rad(24)
+				if w.LeftArm then
+					w.LeftArm.CFrame = cf * CFrame.new(-0.96, 0.80, 0) * CFrame.Angles(swing, 0, 0) * CFrame.new(0, -0.85, 0)
+				end
+				if w.RightArm then
+					w.RightArm.CFrame = cf * CFrame.new(0.96, 0.80, 0) * CFrame.Angles(-swing, 0, 0) * CFrame.new(0, -0.85, 0)
+				end
+				if w.LeftLeg then
+					w.LeftLeg.CFrame = cf * CFrame.new(-0.38, -1.05, 0) * CFrame.Angles(-swing, 0, 0) * CFrame.new(0, -1.05, 0)
+				end
+				if w.RightLeg then
+					w.RightLeg.CFrame = cf * CFrame.new(0.38, -1.05, 0) * CFrame.Angles(swing, 0, 0) * CFrame.new(0, -1.05, 0)
+				end
 			end
 		end
 
