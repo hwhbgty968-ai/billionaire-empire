@@ -106,7 +106,7 @@ function StockExchangeService.ComputePortfolioValue(data: PlayerData): number
 			total += pos.Shares * StockExchangeService.GetPrice(ticker)
 		end
 	end
-	return math.floor(total + 0.5)
+	return StockCatalog.RoundPrice(total)
 end
 
 local function ensurePortfolio(data: PlayerData)
@@ -663,6 +663,15 @@ local function stepMarketTick()
 
 	if _tickCount % StockCatalog.DividendIntervalTicks == 0 then
 		distributeDividends()
+	end
+
+	-- Live-update Net Worth & leaderstats for every player holding stock positions
+	for _, player in ipairs(Players:GetPlayers()) do
+		local data = PlayerDataService.GetData(player)
+		if data and data.StockPortfolio and data.StockPortfolio.Positions and next(data.StockPortfolio.Positions) ~= nil then
+			EconomyService.SyncLeaderstats(player)
+			EconomyService.BroadcastState(player)
+		end
 	end
 
 	local marketEv = Remotes.GetEvent(Remotes.Events.StockMarketUpdated)
