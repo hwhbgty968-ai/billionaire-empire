@@ -126,153 +126,171 @@ function DistrictPlazaAndRoadsBuilder.BuildTree(parent: Instance, pos: Vector3, 
 	})
 	CollectionService:AddTag(uplight, DistrictAtmosphereBuilder.TAG_NIGHT_LIGHT)
 
-	-- Flared root collar
+	-- Helper for organically flattened, rotated foliage boughs (uses SpecialMesh Sphere so it's NEVER a bowling ball!)
+	local function addLeafPad(name: string, offset: Vector3, size: Vector3, rotDeg: Vector3, col: Color3)
+		local p = part({
+			Name = name,
+			Size = size * sc,
+			CFrame = CFrame.new(pos + offset * sc) * CFrame.Angles(math.rad(rotDeg.X), math.rad(rotDeg.Y), math.rad(rotDeg.Z)),
+			Color = col,
+			Material = Enum.Material.LeafyGrass,
+			Decorative = true,
+			Tag = StreamingTags.Vegetation,
+			Parent = m,
+		})
+		local mesh = Instance.new("SpecialMesh")
+		mesh.MeshType = Enum.MeshType.Sphere
+		mesh.Parent = p
+		return p
+	end
+
+	-- Helper for angled organic bark branches
+	local function addBranch(name: string, offset: Vector3, length: number, radius: number, rotDeg: Vector3, barkCol: Color3)
+		return part({
+			Name = name,
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(length * sc, radius * sc, radius * sc),
+			CFrame = CFrame.new(pos + offset * sc) * CFrame.Angles(math.rad(rotDeg.X), math.rad(rotDeg.Y), math.rad(90 + rotDeg.Z)),
+			Color = barkCol,
+			Material = Enum.Material.Wood,
+			Decorative = true,
+			Tag = StreamingTags.Vegetation,
+			Parent = m,
+		})
+	end
+
+	-- Flared root collar & textured lower trunk
 	part({
 		Name = "RootFlare",
 		Shape = Enum.PartType.Cylinder,
-		Size = Vector3.new(1.2 * sc, 1.85 * sc, 1.85 * sc),
-		CFrame = CFrame.new(pos + Vector3.new(0, 0.6 * sc, 0)) * CFrame.Angles(0, 0, math.rad(90)),
-		Color = Color3.fromRGB(78, 56, 38),
+		Size = Vector3.new(1.3 * sc, 1.9 * sc, 1.9 * sc),
+		CFrame = CFrame.new(pos + Vector3.new(0, 0.65 * sc, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = Color3.fromRGB(74, 52, 36),
 		Material = Enum.Material.Wood,
 		Tag = StreamingTags.Vegetation,
 		Parent = m,
 	})
 
 	if species == "oak" then
+		local bark = Color3.fromRGB(84, 58, 38)
 		part({
 			Name = "Trunk",
 			Shape = Enum.PartType.Cylinder,
-			Size = Vector3.new(9.2 * sc, 1.35 * sc, 1.35 * sc),
-			CFrame = CFrame.new(pos + Vector3.new(0, 4.6 * sc, 0)) * CFrame.Angles(0, 0, math.rad(90)),
-			Color = Color3.fromRGB(88, 62, 42),
+			Size = Vector3.new(7.4 * sc, 1.32 * sc, 1.32 * sc),
+			CFrame = CFrame.new(pos + Vector3.new(0, 3.7 * sc, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Color = bark,
 			Material = Enum.Material.Wood,
 			Tag = StreamingTags.Vegetation,
 			Parent = m,
 		})
-		-- 2 angled upper boughs
-		for _, b in ipairs({ { off = Vector3.new(1.4, 7.6, 0.8), rz = -28 }, { off = Vector3.new(-1.3, 7.8, -0.7), rz = 26 } }) do
-			part({
-				Name = "TreeBough",
-				Shape = Enum.PartType.Cylinder,
-				Size = Vector3.new(4.2 * sc, 0.65 * sc, 0.65 * sc),
-				CFrame = CFrame.new(pos + b.off * sc) * CFrame.Angles(0, 0, math.rad(90 + b.rz)),
-				Color = Color3.fromRGB(84, 58, 40),
-				Material = Enum.Material.Wood,
-				Decorative = true,
-				Tag = StreamingTags.Vegetation,
-				Parent = m,
-			})
-		end
-		local clusters = {
-			{ off = Vector3.new(0, 11.2, 0), sz = 7.8, col = Color3.fromRGB(46, 106, 58) },
-			{ off = Vector3.new(3.2, 9.8, 1.5), sz = 5.8, col = Color3.fromRGB(58, 124, 68) },
-			{ off = Vector3.new(-3.0, 10.0, -1.7), sz = 5.6, col = Color3.fromRGB(40, 94, 52) },
-			{ off = Vector3.new(1.4, 13.0, -1.3), sz = 5.2, col = Color3.fromRGB(74, 140, 76) },
-			{ off = Vector3.new(-1.8, 9.4, 2.8), sz = 5.0, col = Color3.fromRGB(52, 116, 64) },
-			{ off = Vector3.new(2.2, 11.8, -2.2), sz = 4.6, col = Color3.fromRGB(64, 132, 70) },
-			{ off = Vector3.new(-2.4, 12.2, 1.4), sz = 4.4, col = Color3.fromRGB(82, 146, 78) },
+		-- 4 forked organic limbs radiating out into the crown
+		addBranch("Limb_NE", Vector3.new(1.6, 7.6, -1.2), 5.0, 0.62, Vector3.new(-22, 0, -32), bark)
+		addBranch("Limb_NW", Vector3.new(-1.7, 7.8, -1.0), 4.8, 0.58, Vector3.new(-18, 0, 34), bark)
+		addBranch("Limb_SE", Vector3.new(1.4, 7.4, 1.5), 4.6, 0.56, Vector3.new(24, 0, -28), bark)
+		addBranch("Limb_SW", Vector3.new(-1.5, 7.5, 1.3), 4.8, 0.58, Vector3.new(22, 0, 30), bark)
+
+		-- 10 layered, wide, flattened natural foliage boughs (rich dark-to-sunlit forest greens)
+		local oakPads = {
+			{ off = Vector3.new(0, 10.6, 0), sz = Vector3.new(8.8, 3.6, 8.2), rot = Vector3.new(4, 12, -3), col = Color3.fromRGB(36, 82, 44) },
+			{ off = Vector3.new(3.6, 9.6, -2.0), sz = Vector3.new(6.8, 3.2, 6.2), rot = Vector3.new(-8, 25, -10), col = Color3.fromRGB(48, 104, 54) },
+			{ off = Vector3.new(-3.8, 9.8, -1.8), sz = Vector3.new(6.6, 3.1, 6.0), rot = Vector3.new(-6, -20, 12), col = Color3.fromRGB(42, 94, 48) },
+			{ off = Vector3.new(3.2, 9.4, 2.8), sz = Vector3.new(6.4, 3.0, 5.8), rot = Vector3.new(10, 18, -8), col = Color3.fromRGB(54, 114, 58) },
+			{ off = Vector3.new(-3.2, 9.5, 2.6), sz = Vector3.new(6.2, 3.0, 5.8), rot = Vector3.new(8, -28, 10), col = Color3.fromRGB(46, 100, 52) },
+			{ off = Vector3.new(0.4, 12.2, -1.4), sz = Vector3.new(7.4, 3.2, 6.8), rot = Vector3.new(-5, 8, 4), col = Color3.fromRGB(62, 126, 64) },
+			{ off = Vector3.new(-1.2, 12.0, 1.6), sz = Vector3.new(7.0, 3.0, 6.4), rot = Vector3.new(6, -15, -5), col = Color3.fromRGB(58, 120, 62) },
+			{ off = Vector3.new(2.2, 11.4, 0.8), sz = Vector3.new(5.8, 2.8, 5.4), rot = Vector3.new(4, 32, -9), col = Color3.fromRGB(72, 138, 68) },
+			{ off = Vector3.new(-2.4, 11.6, -0.6), sz = Vector3.new(5.6, 2.8, 5.2), rot = Vector3.new(-4, -36, 8), col = Color3.fromRGB(68, 132, 66) },
+			{ off = Vector3.new(0, 13.4, 0.2), sz = Vector3.new(5.4, 2.4, 5.0), rot = Vector3.new(2, 20, -2), col = Color3.fromRGB(82, 148, 74) },
 		}
-		for i, cl in ipairs(clusters) do
-			part({
-				Name = "Canopy_" .. tostring(i),
-				Shape = Enum.PartType.Ball,
-				Size = Vector3.new(cl.sz * sc, cl.sz * 0.78 * sc, cl.sz * sc),
-				Position = pos + cl.off * sc,
-				Color = cl.col,
-				Material = Enum.Material.LeafyGrass,
-				Decorative = true,
-				Tag = StreamingTags.Vegetation,
-				Parent = m,
-			})
+		for i, cl in ipairs(oakPads) do
+			addLeafPad("OakCanopy_" .. tostring(i), cl.off, cl.sz, cl.rot, cl.col)
 		end
 	elseif species == "cypress" then
+		-- Tapered Mediterranean Evergreen / Pine (overlapping organic tiered boughs — ZERO snowman balls!)
+		local bark = Color3.fromRGB(76, 54, 36)
 		part({
 			Name = "Trunk",
 			Shape = Enum.PartType.Cylinder,
-			Size = Vector3.new(4.8 * sc, 0.85 * sc, 0.85 * sc),
-			CFrame = CFrame.new(pos + Vector3.new(0, 2.4 * sc, 0)) * CFrame.Angles(0, 0, math.rad(90)),
-			Color = Color3.fromRGB(82, 58, 40),
+			Size = Vector3.new(11.5 * sc, 0.92 * sc, 0.92 * sc),
+			CFrame = CFrame.new(pos + Vector3.new(0, 5.75 * sc, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Color = bark,
 			Material = Enum.Material.Wood,
 			Tag = StreamingTags.Vegetation,
 			Parent = m,
 		})
-		for i = 1, 5 do
-			local r = (4.3 - i * 0.62) * sc
-			part({
-				Name = "FoliageTier_" .. tostring(i),
-				Shape = Enum.PartType.Ball,
-				Size = Vector3.new(r, r * 1.48, r),
-				Position = pos + Vector3.new(0, (3.8 + i * 2.3) * sc, 0),
-				Color = Color3.fromRGB(34 + i * 6, 88 + i * 8, 52 + i * 5),
-				Material = Enum.Material.LeafyGrass,
-				Decorative = true,
-				Tag = StreamingTags.Vegetation,
-				Parent = m,
-			})
+		local tiers = 6
+		for t = 1, tiers do
+			local frac = (t - 1) / (tiers - 1)
+			local y = 4.2 + t * 1.75
+			local rad = 4.6 * (1 - frac * 0.68)
+			local col = Color3.fromRGB(28 + t * 5, 76 + t * 8, 44 + t * 5)
+			for k = 0, 2 do
+				local ang = t * 38 + k * 120
+				local dx = math.cos(math.rad(ang)) * (rad * 0.22)
+				local dz = math.sin(math.rad(ang)) * (rad * 0.22)
+				addLeafPad(
+					"EvergreenBough_" .. tostring(t) .. "_" .. tostring(k),
+					Vector3.new(dx, y, dz),
+					Vector3.new(rad * 1.45, 1.95 - frac * 0.45, rad * 1.15),
+					Vector3.new(6, ang, -8),
+					col
+				)
+			end
 		end
+		addLeafPad("EvergreenTip", Vector3.new(0, 15.8, 0), Vector3.new(1.6, 2.8, 1.6), Vector3.new(0, 0, 0), Color3.fromRGB(58, 122, 68))
 	elseif species == "maple" then
-		-- Warm golden-amber autumn maple (harmonizes with sunset sky!)
+		local bark = Color3.fromRGB(82, 58, 42)
 		part({
 			Name = "Trunk",
 			Shape = Enum.PartType.Cylinder,
-			Size = Vector3.new(8.2 * sc, 1.15 * sc, 1.15 * sc),
-			CFrame = CFrame.new(pos + Vector3.new(0, 4.1 * sc, 0)) * CFrame.Angles(0, 0, math.rad(90)),
-			Color = Color3.fromRGB(86, 60, 44),
+			Size = Vector3.new(6.8 * sc, 1.12 * sc, 1.12 * sc),
+			CFrame = CFrame.new(pos + Vector3.new(0, 3.4 * sc, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Color = bark,
 			Material = Enum.Material.Wood,
 			Tag = StreamingTags.Vegetation,
 			Parent = m,
 		})
+		addBranch("MapleLimb_1", Vector3.new(1.5, 6.8, 0.8), 4.4, 0.52, Vector3.new(16, 0, -30), bark)
+		addBranch("MapleLimb_2", Vector3.new(-1.5, 7.0, -0.9), 4.4, 0.52, Vector3.new(-18, 0, 32), bark)
+		addBranch("MapleLimb_3", Vector3.new(0.2, 7.2, -1.4), 4.0, 0.48, Vector3.new(-28, 0, -6), bark)
+
 		local autumn = {
-			{ off = Vector3.new(0, 9.8, 0), sz = 6.8, col = Color3.fromRGB(204, 118, 48) },
-			{ off = Vector3.new(2.6, 8.8, 1.4), sz = 5.2, col = Color3.fromRGB(224, 146, 56) },
-			{ off = Vector3.new(-2.4, 9.0, -1.5), sz = 5.0, col = Color3.fromRGB(186, 94, 42) },
-			{ off = Vector3.new(0.8, 11.6, -1.0), sz = 4.6, col = Color3.fromRGB(238, 168, 68) },
-			{ off = Vector3.new(-1.4, 8.6, 2.2), sz = 4.4, col = Color3.fromRGB(212, 128, 52) },
+			{ off = Vector3.new(0, 9.6, 0), sz = Vector3.new(7.8, 3.2, 7.2), rot = Vector3.new(3, 10, -4), col = Color3.fromRGB(184, 88, 38) },
+			{ off = Vector3.new(3.1, 8.8, 1.6), sz = Vector3.new(6.0, 2.8, 5.4), rot = Vector3.new(8, 22, -10), col = Color3.fromRGB(214, 128, 48) },
+			{ off = Vector3.new(-3.0, 9.0, -1.6), sz = Vector3.new(5.8, 2.8, 5.4), rot = Vector3.new(-8, -24, 10), col = Color3.fromRGB(172, 76, 36) },
+			{ off = Vector3.new(1.4, 11.2, -1.4), sz = Vector3.new(6.2, 2.6, 5.6), rot = Vector3.new(-5, 16, 6), col = Color3.fromRGB(232, 156, 62) },
+			{ off = Vector3.new(-1.8, 8.8, 2.4), sz = Vector3.new(5.4, 2.6, 5.0), rot = Vector3.new(10, -18, 8), col = Color3.fromRGB(204, 114, 46) },
+			{ off = Vector3.new(2.2, 10.6, -2.0), sz = Vector3.new(5.2, 2.4, 4.8), rot = Vector3.new(-6, 30, -8), col = Color3.fromRGB(224, 142, 54) },
+			{ off = Vector3.new(-0.4, 12.2, 0.4), sz = Vector3.new(4.8, 2.2, 4.6), rot = Vector3.new(2, -12, -3), col = Color3.fromRGB(242, 174, 74) },
 		}
 		for i, cl in ipairs(autumn) do
-			part({
-				Name = "MapleCanopy_" .. tostring(i),
-				Shape = Enum.PartType.Ball,
-				Size = Vector3.new(cl.sz * sc, cl.sz * 0.8 * sc, cl.sz * sc),
-				Position = pos + cl.off * sc,
-				Color = cl.col,
-				Material = Enum.Material.LeafyGrass,
-				Decorative = true,
-				Tag = StreamingTags.Vegetation,
-				Parent = m,
-			})
+			addLeafPad("MapleCanopy_" .. tostring(i), cl.off, cl.sz, cl.rot, cl.col)
 		end
 	else
-		-- Flowering ornamental courtyard tree (warm sunset blossom accents)
+		local bark = Color3.fromRGB(92, 66, 50)
 		part({
 			Name = "Trunk",
 			Shape = Enum.PartType.Cylinder,
-			Size = Vector3.new(7.5 * sc, 1.0 * sc, 1.0 * sc),
-			CFrame = CFrame.new(pos + Vector3.new(0, 3.75 * sc, 0)) * CFrame.Angles(0, 0, math.rad(90)),
-			Color = Color3.fromRGB(96, 70, 52),
+			Size = Vector3.new(6.4 * sc, 1.0 * sc, 1.0 * sc),
+			CFrame = CFrame.new(pos + Vector3.new(0, 3.2 * sc, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Color = bark,
 			Material = Enum.Material.Wood,
 			Tag = StreamingTags.Vegetation,
 			Parent = m,
 		})
+		addBranch("BloomLimb_1", Vector3.new(1.4, 6.4, 1.0), 4.0, 0.46, Vector3.new(18, 0, -28), bark)
+		addBranch("BloomLimb_2", Vector3.new(-1.4, 6.5, -1.0), 4.0, 0.46, Vector3.new(-18, 0, 30), bark)
+
 		local blooms = {
-			{ off = Vector3.new(0, 8.8, 0), sz = 6.4, col = Color3.fromRGB(238, 174, 188) },
-			{ off = Vector3.new(2.4, 7.9, 1.3), sz = 4.9, col = Color3.fromRGB(246, 198, 206) },
-			{ off = Vector3.new(-2.3, 8.1, -1.5), sz = 4.8, col = Color3.fromRGB(224, 156, 174) },
-			{ off = Vector3.new(0.5, 10.4, -0.8), sz = 4.4, col = Color3.fromRGB(252, 214, 220) },
-			{ off = Vector3.new(-1.2, 7.6, 2.0), sz = 4.2, col = Color3.fromRGB(232, 166, 182) },
+			{ off = Vector3.new(0, 8.8, 0), sz = Vector3.new(7.2, 3.0, 6.8), rot = Vector3.new(4, 14, -3), col = Color3.fromRGB(224, 152, 172) },
+			{ off = Vector3.new(2.8, 8.1, 1.5), sz = Vector3.new(5.6, 2.6, 5.2), rot = Vector3.new(8, 24, -9), col = Color3.fromRGB(242, 184, 198) },
+			{ off = Vector3.new(-2.8, 8.3, -1.5), sz = Vector3.new(5.4, 2.6, 5.0), rot = Vector3.new(-7, -22, 9), col = Color3.fromRGB(214, 142, 164) },
+			{ off = Vector3.new(0.8, 10.4, -1.0), sz = Vector3.new(5.6, 2.4, 5.2), rot = Vector3.new(-4, 12, 5), col = Color3.fromRGB(250, 206, 216) },
+			{ off = Vector3.new(-1.5, 8.0, 2.2), sz = Vector3.new(5.0, 2.4, 4.8), rot = Vector3.new(9, -16, 7), col = Color3.fromRGB(234, 168, 186) },
+			{ off = Vector3.new(0, 11.2, 0.4), sz = Vector3.new(4.4, 2.0, 4.2), rot = Vector3.new(2, -10, -2), col = Color3.fromRGB(254, 220, 228) },
 		}
 		for i, bl in ipairs(blooms) do
-			part({
-				Name = "Blossom_" .. tostring(i),
-				Shape = Enum.PartType.Ball,
-				Size = Vector3.new(bl.sz * sc, bl.sz * 0.78 * sc, bl.sz * sc),
-				Position = pos + bl.off * sc,
-				Color = bl.col,
-				Material = Enum.Material.LeafyGrass,
-				Decorative = true,
-				Tag = StreamingTags.Vegetation,
-				Parent = m,
-			})
+			addLeafPad("BlossomCanopy_" .. tostring(i), bl.off, bl.sz, bl.rot, bl.col)
 		end
 	end
 end

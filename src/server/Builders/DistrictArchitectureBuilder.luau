@@ -966,62 +966,158 @@ function DistrictArchitectureBuilder.Build(parent: Instance)
 		pink = Color3.fromRGB(244, 114, 182),
 	}
 
+	local function addSkyscraperWindows(targetPart: Part, seed: number, cols: number, rows: number, litRatio: number)
+		for faceIdx, face in ipairs({ Enum.NormalId.Front, Enum.NormalId.Back, Enum.NormalId.Left, Enum.NormalId.Right }) do
+			local sg = Instance.new("SurfaceGui")
+			sg.Name = "WindowGrid_" .. tostring(faceIdx)
+			sg.Face = face
+			sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+			sg.PixelsPerStud = 4
+			sg.LightInfluence = 0.25
+			sg.Brightness = 1.35
+			sg.Parent = targetPart
+
+			local bg = Instance.new("Frame")
+			bg.Size = UDim2.fromScale(1, 1)
+			bg.BackgroundTransparency = 1
+			bg.Parent = sg
+
+			local padX = 0.06
+			local padY = 0.04
+			local cellW = (1 - padX * 2) / cols
+			local cellH = (1 - padY * 2) / rows
+
+			for r = 0, rows - 1 do
+				for c = 0, cols - 1 do
+					-- Deterministic realistic office occupancy hash (clusters of lit/unlit floors)
+					local h = ((seed * 73 + faceIdx * 31 + r * 19 + c * 47 + (r % 3) * 13) % 100) / 100
+					local isLit = h < litRatio
+					local pane = Instance.new("Frame")
+					pane.BorderSizePixel = 0
+					pane.Size = UDim2.fromScale(cellW * 0.72, cellH * 0.56)
+					pane.Position = UDim2.fromScale(padX + c * cellW + cellW * 0.14, padY + r * cellH + cellH * 0.22)
+					if isLit then
+						-- Natural mix of warm interior office light and cool crisp daylight fluorescent
+						if ((seed + r * 5 + c * 3) % 3) == 0 then
+							pane.BackgroundColor3 = Color3.fromRGB(196, 228, 255)
+						else
+							pane.BackgroundColor3 = Color3.fromRGB(255, 224, 156)
+						end
+						pane.BackgroundTransparency = 0.12
+					else
+						pane.BackgroundColor3 = Color3.fromRGB(16, 24, 38)
+						pane.BackgroundTransparency = 0.32
+					end
+					pane.Parent = bg
+				end
+			end
+		end
+	end
+
 	for i, ft in ipairs(cityBlocks) do
 		local bodyCol = toneColors[ft.tone] or toneColors.cobalt
 		local accCol = accentColors[ft.accent] or accentColors.cyan
 		local isGlass = (ft.tone ~= "limestone")
 
-		-- Solid main tower shaft (CanCollide = true so player can never walk through buildings!)
-		part({
+		-- 1. Solid main skyscraper shaft with real 4-sided multi-floor architectural window grid!
+		local mainH = ft.h * 0.84
+		local shaft = part({
 			Name = "CitySkylineTower_" .. tostring(i),
-			Size = Vector3.new(ft.w, ft.h, ft.d),
-			Position = Vector3.new(ft.x, ft.h / 2, ft.z),
+			Size = Vector3.new(ft.w, mainH, ft.d),
+			Position = Vector3.new(ft.x, mainH / 2, ft.z),
 			Color = bodyCol,
 			Material = if isGlass then Enum.Material.Glass else Enum.Material.Concrete,
-			Reflectance = if isGlass then 0.48 else 0.05,
+			Reflectance = if isGlass then 0.36 else 0.04,
 			CanCollide = true,
 			Parent = folder,
 		})
-		-- Ground-floor illuminated podium base
+		local cols = math.clamp(math.floor(ft.w / 5.5), 4, 7)
+		local rows = math.clamp(math.floor(mainH / 9.5), 8, 18)
+		addSkyscraperWindows(shaft, i, cols, rows, 0.46)
+
+		-- 2. Architectural stone/concrete ground-floor podium + warm-lit glass lobby entrance
 		part({
 			Name = "CityTowerPodium_" .. tostring(i),
-			Size = Vector3.new(ft.w + 3.5, 14, ft.d + 3.5),
-			Position = Vector3.new(ft.x, 7, ft.z),
-			Color = Color3.fromRGB(48, 54, 66),
+			Size = Vector3.new(ft.w + 3.2, 13, ft.d + 3.2),
+			Position = Vector3.new(ft.x, 6.5, ft.z),
+			Color = Color3.fromRGB(54, 60, 72),
 			Material = Enum.Material.Concrete,
 			CanCollide = true,
 			Parent = folder,
 		})
-		-- Crisp glowing horizontal architectural window bands (arcade-grade skyline legibility!)
-		local bandLevels = { 0.28, 0.52, 0.76 }
-		for bi, frac in ipairs(bandLevels) do
-			local winBand = part({
-				Name = "CityTowerWinBand_" .. tostring(i) .. "_" .. tostring(bi),
-				Size = Vector3.new(ft.w + 0.45, 2.2, ft.d + 0.45),
-				Position = Vector3.new(ft.x, ft.h * frac, ft.z),
-				Color = if (i + bi) % 2 == 0 then Color3.fromRGB(255, 226, 168) else Color3.fromRGB(162, 224, 255),
-				Material = Enum.Material.Neon,
-				Transparency = 0.28,
-				CanCollide = false,
-				Parent = folder,
-			})
-			CollectionService:AddTag(winBand, DistrictAtmosphereBuilder.TAG_WINDOW_GLOW)
-		end
-		-- Glowing neon rooftop crown band + red aircraft warning beacon
 		part({
-			Name = "CityTowerCrown_" .. tostring(i),
-			Size = Vector3.new(ft.w + 0.7, 1.6, ft.d + 0.7),
-			Position = Vector3.new(ft.x, ft.h - 2, ft.z),
-			Color = accCol,
-			Material = Enum.Material.Neon,
+			Name = "CityTowerLobbyGlass_" .. tostring(i),
+			Size = Vector3.new(ft.w + 3.5, 6.2, ft.d + 3.5),
+			Position = Vector3.new(ft.x, 4.2, ft.z),
+			Color = Color3.fromRGB(255, 224, 168),
+			Material = Enum.Material.Glass,
+			Transparency = 0.35,
+			Reflectance = 0.25,
 			CanCollide = false,
 			Parent = folder,
 		})
-		if ft.h >= 135 then
+		-- Architectural cornice ledge separating podium from tower shaft
+		part({
+			Name = "CityTowerCornice_" .. tostring(i),
+			Size = Vector3.new(ft.w + 4.4, 1.4, ft.d + 4.4),
+			Position = Vector3.new(ft.x, 13.4, ft.z),
+			Color = Color3.fromRGB(162, 168, 178),
+			Material = Enum.Material.Concrete,
+			CanCollide = false,
+			Parent = folder,
+		})
+
+		-- 3. Stepped upper architectural setback tier + rooftop mechanical penthouse
+		local upperH = ft.h - mainH
+		local upperW = ft.w * 0.74
+		local upperD = ft.d * 0.74
+		local upperShaft = part({
+			Name = "CityTowerUpperTier_" .. tostring(i),
+			Size = Vector3.new(upperW, upperH, upperD),
+			Position = Vector3.new(ft.x, mainH + upperH / 2, ft.z),
+			Color = bodyCol:Lerp(Color3.fromRGB(22, 30, 44), 0.18),
+			Material = if isGlass then Enum.Material.Glass else Enum.Material.Concrete,
+			Reflectance = if isGlass then 0.42 else 0.05,
+			CanCollide = true,
+			Parent = folder,
+		})
+		addSkyscraperWindows(upperShaft, i + 100, math.max(3, cols - 2), math.max(2, math.floor(upperH / 9)), 0.52)
+
+		-- Subtle thin parapet accent (NOT a thick glowing Tron block!) + rooftop HVAC mechanical box
+		part({
+			Name = "CityTowerParapet_" .. tostring(i),
+			Size = Vector3.new(upperW + 0.8, 0.75, upperD + 0.8),
+			Position = Vector3.new(ft.x, ft.h + 0.35, ft.z),
+			Color = Color3.fromRGB(42, 48, 60),
+			Material = Enum.Material.Metal,
+			CanCollide = false,
+			Parent = folder,
+		})
+		part({
+			Name = "CityTowerHVAC_" .. tostring(i),
+			Size = Vector3.new(upperW * 0.45, 4.2, upperD * 0.45),
+			Position = Vector3.new(ft.x + upperW * 0.12, ft.h + 2.4, ft.z - upperD * 0.10),
+			Color = Color3.fromRGB(72, 78, 88),
+			Material = Enum.Material.Metal,
+			CanCollide = false,
+			Parent = folder,
+		})
+		-- Thin subtle architectural roofline trim only on tall signature towers
+		if ft.h >= 150 then
+			part({
+				Name = "CityTowerCrownTrim_" .. tostring(i),
+				Size = Vector3.new(upperW + 0.3, 0.38, upperD + 0.3),
+				Position = Vector3.new(ft.x, ft.h - 0.4, ft.z),
+				Color = accCol,
+				Material = Enum.Material.Neon,
+				Transparency = 0.25,
+				CanCollide = false,
+				Parent = folder,
+			})
 			part({
 				Name = "CityTowerSpire_" .. tostring(i),
-				Size = Vector3.new(2.2, 18, 2.2),
-				Position = Vector3.new(ft.x, ft.h + 9, ft.z),
+				Size = Vector3.new(1.4, 22, 1.4),
+				Position = Vector3.new(ft.x, ft.h + 11, ft.z),
 				Color = Color3.fromRGB(186, 196, 210),
 				Material = Enum.Material.Metal,
 				CanCollide = false,
@@ -1030,8 +1126,8 @@ function DistrictArchitectureBuilder.Build(parent: Instance)
 			part({
 				Name = "CityTowerBeacon_" .. tostring(i),
 				Shape = Enum.PartType.Ball,
-				Size = Vector3.new(2.2, 2.2, 2.2),
-				Position = Vector3.new(ft.x, ft.h + 18.5, ft.z),
+				Size = Vector3.new(1.8, 1.8, 1.8),
+				Position = Vector3.new(ft.x, ft.h + 22.4, ft.z),
 				Color = Color3.fromRGB(255, 42, 42),
 				Material = Enum.Material.Neon,
 				CanCollide = false,
