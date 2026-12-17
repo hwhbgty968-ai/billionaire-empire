@@ -63,6 +63,22 @@ local function makePart(name: string, size: Vector3, color: Color3, mat: Enum.Ma
 	return p
 end
 
+local function makeWedge(name: string, size: Vector3, color: Color3, material: Enum.Material, parent: Instance): WedgePart
+	local w = Instance.new("WedgePart")
+	w.Name = name
+	w.Size = size
+	w.Color = color
+	w.Material = material
+	w.Anchored = true
+	w.CanCollide = false
+	w.CanTouch = false
+	w.CanQuery = false
+	w.TopSurface = Enum.SurfaceType.Smooth
+	w.BottomSurface = Enum.SurfaceType.Smooth
+	w.Parent = parent
+	return w
+end
+
 local function createPedestrianModel(parent: Instance, idx: number, seated: boolean?): (Model, Part, Part, Part, Part)
 	local m = Instance.new("Model")
 	m.Name = (if seated then "SeatedVisitor_" else "AmbientWalker_") .. tostring(idx)
@@ -70,53 +86,165 @@ local function createPedestrianModel(parent: Instance, idx: number, seated: bool
 	CollectionService:AddTag(m, "AveronAmbientCrowd")
 	m:SetAttribute("CrowdTier", if idx <= 10 then "Core" elseif idx <= 18 then "Med" else "High")
 
-	local shirtColors = {
-		Color3.fromRGB(56, 118, 168),
-		Color3.fromRGB(184, 78, 72),
-		Color3.fromRGB(48, 134, 98),
-		Color3.fromRGB(214, 168, 72),
-		Color3.fromRGB(118, 86, 168),
-		Color3.fromRGB(228, 232, 238),
-		Color3.fromRGB(36, 44, 58),
-		Color3.fromRGB(204, 112, 86),
+	local jacketColors = {
+		Color3.fromRGB(28, 34, 46), -- Charcoal blazer
+		Color3.fromRGB(168, 52, 56), -- Crimson bomber
+		Color3.fromRGB(36, 98, 78), -- Emerald trench
+		Color3.fromRGB(196, 154, 86), -- Camel coat
+		Color3.fromRGB(48, 76, 126), -- Navy suit jacket
+		Color3.fromRGB(224, 228, 234), -- Crisp white resort shirt
+		Color3.fromRGB(88, 54, 118), -- Plum streetwear hoodie
+		Color3.fromRGB(186, 98, 68), -- Sunset linen jacket
+	}
+	local innerShirtColors = {
+		Color3.fromRGB(238, 240, 245),
+		Color3.fromRGB(26, 30, 38),
+		Color3.fromRGB(218, 198, 172),
+		Color3.fromRGB(192, 214, 236),
+	}
+	local pantsColors = {
+		Color3.fromRGB(28, 34, 48),
+		Color3.fromRGB(46, 58, 78),
+		Color3.fromRGB(24, 24, 28),
+		Color3.fromRGB(132, 118, 98),
 	}
 	local skinTones = {
-		Color3.fromRGB(238, 202, 174),
-		Color3.fromRGB(212, 168, 134),
-		Color3.fromRGB(168, 118, 86),
-		Color3.fromRGB(118, 78, 54),
+		Color3.fromRGB(236, 198, 168),
+		Color3.fromRGB(214, 166, 130),
+		Color3.fromRGB(166, 114, 82),
+		Color3.fromRGB(116, 76, 52),
 	}
-	local shirt = shirtColors[(idx % #shirtColors) + 1]
-	local skin = skinTones[(idx % #skinTones) + 1]
-	local pants = Color3.fromRGB(38, 46, 62)
+	local hairColors = {
+		Color3.fromRGB(28, 24, 22),
+		Color3.fromRGB(68, 46, 32),
+		Color3.fromRGB(162, 122, 68),
+		Color3.fromRGB(42, 34, 30),
+		Color3.fromRGB(122, 62, 42),
+	}
 
-	local root = makePart("Root", Vector3.new(1.5, 2.05, 0.82), shirt, Enum.Material.Fabric, m)
-	local head = makePart("Head", Vector3.new(1.22, 1.22, 1.22), skin, Enum.Material.SmoothPlastic, m)
+	local jacket = jacketColors[(idx % #jacketColors) + 1]
+	local innerShirt = innerShirtColors[(idx % #innerShirtColors) + 1]
+	local pants = pantsColors[(idx % #pantsColors) + 1]
+	local skin = skinTones[(idx % #skinTones) + 1]
+	local hairCol = hairColors[(idx % #hairColors) + 1]
+	local hairStyle = idx % 5
+	local hasShades = (idx % 3 == 0)
+	local hasBackpack = (idx % 4 == 1) and not seated
+
+	local rootY = if seated then 2.75 else 3.15
+
+	-- Layered torso: inner shirt + open jacket lapels + collar + belt with buckle
+	local root = makePart("Root", Vector3.new(1.36, 1.92, 0.72), innerShirt, Enum.Material.Fabric, m)
+	root.CFrame = CFrame.new(0, rootY, 0)
+
+	local jacketBack = makePart("JacketBack", Vector3.new(1.48, 1.94, 0.42), jacket, Enum.Material.Fabric, m)
+	jacketBack.CFrame = CFrame.new(0, rootY, 0.18)
+	local lapelL = makePart("JacketLapelL", Vector3.new(0.46, 1.90, 0.36), jacket, Enum.Material.Fabric, m)
+	lapelL.CFrame = CFrame.new(-0.48, rootY, -0.22)
+	local lapelR = makePart("JacketLapelR", Vector3.new(0.46, 1.90, 0.36), jacket, Enum.Material.Fabric, m)
+	lapelR.CFrame = CFrame.new(0.48, rootY, -0.22)
+	local collar = makePart("Collar", Vector3.new(0.92, 0.24, 0.78), jacket, Enum.Material.Fabric, m)
+	collar.CFrame = CFrame.new(0, rootY + 0.94, 0.04)
+
+	local belt = makePart("Belt", Vector3.new(1.44, 0.20, 0.78), Color3.fromRGB(32, 26, 22), Enum.Material.Leather, m)
+	belt.CFrame = CFrame.new(0, rootY - 0.88, 0)
+	local buckle = makePart("BeltBuckle", Vector3.new(0.26, 0.18, 0.08), Color3.fromRGB(218, 186, 98), Enum.Material.Metal, m)
+	buckle.Reflectance = 0.5
+	buckle.CFrame = CFrame.new(0, rootY - 0.88, -0.40)
+
+	-- Optional urban backpack
+	if hasBackpack then
+		local pack = makePart("UrbanBackpack", Vector3.new(1.06, 1.38, 0.56), Color3.fromRGB(36, 42, 54), Enum.Material.Fabric, m)
+		pack.CFrame = CFrame.new(0, rootY + 0.04, 0.62)
+		local packZip = makePart("BackpackAccent", Vector3.new(0.84, 0.14, 0.10), Color3.fromRGB(196, 154, 72), Enum.Material.Metal, m)
+		packZip.CFrame = CFrame.new(0, rootY + 0.32, 0.90)
+	end
+
+	-- Neck & sculpted head facing -Z (forward in CFrame.lookAt!)
+	local neck = makePart("Neck", Vector3.new(0.44, 0.38, 0.44), skin, Enum.Material.SmoothPlastic, m)
+	neck.Shape = Enum.PartType.Cylinder
+	neck.CFrame = CFrame.new(0, rootY + 1.12, 0) * CFrame.Angles(0, 0, math.rad(90))
+
+	local headY = rootY + 1.64
+	local head = makePart("Head", Vector3.new(1.02, 1.14, 1.04), skin, Enum.Material.SmoothPlastic, m)
 	head.Shape = Enum.PartType.Ball
-	local hair = makePart("Hair", Vector3.new(1.28, 0.68, 1.28), Color3.fromRGB(36, 30, 28), Enum.Material.SmoothPlastic, m)
-	hair.Shape = Enum.PartType.Ball
-	local leftArm = makePart("LeftArm", Vector3.new(0.42, 1.85, 0.44), shirt, Enum.Material.Fabric, m)
-	local rightArm = makePart("RightArm", Vector3.new(0.42, 1.85, 0.44), shirt, Enum.Material.Fabric, m)
-	local leftLeg = makePart("LeftLeg", Vector3.new(0.6, 2.1, 0.62), pants, Enum.Material.Fabric, m)
-	local rightLeg = makePart("RightLeg", Vector3.new(0.6, 2.1, 0.62), pants, Enum.Material.Fabric, m)
+	head.CFrame = CFrame.new(0, headY, 0)
+
+	-- Subtle facial features facing -Z (eyes/sunglasses + brows + nose)
+	if hasShades then
+		local lensL = makePart("ShadeL", Vector3.new(0.32, 0.18, 0.10), Color3.fromRGB(14, 18, 26), Enum.Material.Glass, m)
+		lensL.Reflectance = 0.75
+		lensL.CFrame = CFrame.new(-0.20, headY + 0.08, -0.49)
+		local lensR = makePart("ShadeR", Vector3.new(0.32, 0.18, 0.10), Color3.fromRGB(14, 18, 26), Enum.Material.Glass, m)
+		lensR.Reflectance = 0.75
+		lensR.CFrame = CFrame.new(0.20, headY + 0.08, -0.49)
+		local bridge = makePart("ShadeBridge", Vector3.new(0.86, 0.06, 0.10), Color3.fromRGB(28, 30, 36), Enum.Material.Metal, m)
+		bridge.CFrame = CFrame.new(0, headY + 0.12, -0.48)
+	else
+		for _, ex in ipairs({ -0.18, 0.18 }) do
+			local eye = makePart("Eye", Vector3.new(0.11, 0.11, 0.06), Color3.fromRGB(24, 24, 28), Enum.Material.SmoothPlastic, m)
+			eye.CFrame = CFrame.new(ex, headY + 0.08, -0.49)
+			local brow = makePart("Brow", Vector3.new(0.18, 0.05, 0.06), hairCol, Enum.Material.SmoothPlastic, m)
+			brow.CFrame = CFrame.new(ex, headY + 0.20, -0.48)
+		end
+	end
+	local nose = makePart("Nose", Vector3.new(0.12, 0.16, 0.12), skin, Enum.Material.SmoothPlastic, m)
+	nose.CFrame = CFrame.new(0, headY - 0.04, -0.52)
+
+	-- 5 Distinct Hairstyles (cleanly shaped, never a floating black dot!)
+	if hairStyle == 0 then
+		-- Modern fade / swept top
+		local top = makePart("HairTop", Vector3.new(1.04, 0.42, 1.08), hairCol, Enum.Material.SmoothPlastic, m)
+		top.CFrame = CFrame.new(0, headY + 0.42, 0.04)
+		local back = makePart("HairBack", Vector3.new(1.02, 0.62, 0.42), hairCol, Enum.Material.SmoothPlastic, m)
+		back.CFrame = CFrame.new(0, headY + 0.08, 0.36)
+	elseif hairStyle == 1 then
+		-- Shoulder-length bob
+		local cap = makePart("HairCap", Vector3.new(1.12, 0.46, 1.14), hairCol, Enum.Material.SmoothPlastic, m)
+		cap.CFrame = CFrame.new(0, headY + 0.38, 0.04)
+		local back = makePart("HairBack", Vector3.new(1.14, 1.18, 0.52), hairCol, Enum.Material.SmoothPlastic, m)
+		back.CFrame = CFrame.new(0, headY - 0.14, 0.34)
+		for _, sx in ipairs({ -0.52, 0.52 }) do
+			local side = makePart("HairSide", Vector3.new(0.18, 0.96, 0.66), hairCol, Enum.Material.SmoothPlastic, m)
+			side.CFrame = CFrame.new(sx, headY - 0.08, 0.12)
+		end
+	elseif hairStyle == 2 then
+		-- High ponytail
+		local cap = makePart("HairCap", Vector3.new(1.08, 0.44, 1.10), hairCol, Enum.Material.SmoothPlastic, m)
+		cap.CFrame = CFrame.new(0, headY + 0.38, 0.05)
+		local pony = makePart("HairPonytail", Vector3.new(0.42, 0.92, 0.42), hairCol, Enum.Material.SmoothPlastic, m)
+		pony.CFrame = CFrame.new(0, headY + 0.06, 0.68) * CFrame.Angles(math.rad(-20), 0, 0)
+	elseif hairStyle == 3 then
+		-- Urban street cap
+		local crown = makePart("CapCrown", Vector3.new(1.08, 0.42, 1.10), jacket, Enum.Material.Fabric, m)
+		crown.CFrame = CFrame.new(0, headY + 0.38, 0.02)
+		local visor = makePart("CapVisor", Vector3.new(1.04, 0.08, 0.62), jacket, Enum.Material.Fabric, m)
+		visor.CFrame = CFrame.new(0, headY + 0.22, -0.58)
+	else
+		-- Sculpted wavy crown
+		local crown = makePart("HairCrown", Vector3.new(1.12, 0.54, 1.14), hairCol, Enum.Material.SmoothPlastic, m)
+		crown.Shape = Enum.PartType.Ball
+		crown.CFrame = CFrame.new(0, headY + 0.36, 0.08)
+		local back = makePart("HairBack", Vector3.new(1.04, 0.74, 0.48), hairCol, Enum.Material.SmoothPlastic, m)
+		back.CFrame = CFrame.new(0, headY + 0.02, 0.36)
+	end
+
+	-- Articulated limbs (animated cleanly in Heartbeat for walkers)
+	local leftArm = makePart("LeftArm", Vector3.new(0.40, 1.78, 0.42), jacket, Enum.Material.Fabric, m)
+	local rightArm = makePart("RightArm", Vector3.new(0.40, 1.78, 0.42), jacket, Enum.Material.Fabric, m)
+	local leftLeg = makePart("LeftLeg", Vector3.new(0.56, 2.08, 0.58), pants, Enum.Material.Fabric, m)
+	local rightLeg = makePart("RightLeg", Vector3.new(0.56, 2.08, 0.58), pants, Enum.Material.Fabric, m)
 
 	if seated then
-		-- Natural seated posture resting cleanly on wooden benches!
-		root.CFrame = CFrame.new(0, 2.75, 0)
-		head.CFrame = CFrame.new(0, 4.45, 0)
-		hair.CFrame = CFrame.new(0, 4.78, -0.05)
-		leftArm.CFrame = CFrame.new(-0.96, 2.65, 0.25) * CFrame.Angles(math.rad(-22), 0, 0)
-		rightArm.CFrame = CFrame.new(0.96, 2.65, 0.25) * CFrame.Angles(math.rad(-22), 0, 0)
-		leftLeg.CFrame = CFrame.new(-0.38, 1.45, 0.72) * CFrame.Angles(math.rad(-78), 0, 0)
-		rightLeg.CFrame = CFrame.new(0.38, 1.45, 0.72) * CFrame.Angles(math.rad(-78), 0, 0)
+		leftArm.CFrame = CFrame.new(-0.94, 2.65, -0.22) * CFrame.Angles(math.rad(22), 0, 0)
+		rightArm.CFrame = CFrame.new(0.94, 2.65, -0.22) * CFrame.Angles(math.rad(22), 0, 0)
+		leftLeg.CFrame = CFrame.new(-0.36, 1.45, -0.72) * CFrame.Angles(math.rad(78), 0, 0)
+		rightLeg.CFrame = CFrame.new(0.36, 1.45, -0.72) * CFrame.Angles(math.rad(78), 0, 0)
 	else
-		root.CFrame = CFrame.new(0, 3.15, 0)
-		head.CFrame = CFrame.new(0, 4.88, 0)
-		hair.CFrame = CFrame.new(0, 5.22, -0.05)
-		leftArm.CFrame = CFrame.new(-0.96, 3.1, 0)
-		rightArm.CFrame = CFrame.new(0.96, 3.1, 0)
-		leftLeg.CFrame = CFrame.new(-0.38, 1.05, 0)
-		rightLeg.CFrame = CFrame.new(0.38, 1.05, 0)
+		leftArm.CFrame = CFrame.new(-0.94, 3.10, 0)
+		rightArm.CFrame = CFrame.new(0.94, 3.10, 0)
+		leftLeg.CFrame = CFrame.new(-0.36, 1.04, 0)
+		rightLeg.CFrame = CFrame.new(0.36, 1.04, 0)
 	end
 	m.PrimaryPart = root
 	return m, leftArm, rightArm, leftLeg, rightLeg
@@ -168,15 +296,25 @@ local function createHeroBlackSportsCar(parent: Instance, pos: Vector3, yawDeg: 
 		mirror.CFrame = cf * CFrame.new(sx * 1.06, 2.35, 1.8)
 	end
 
-	-- Fastback glass canopy + sloped windshield & dark roof cap
-	local cabin = makePart("GlassCanopy", Vector3.new(5.6, 1.38, 6.0), Color3.fromRGB(26, 40, 62), Enum.Material.Glass, m)
+	-- Fastback glass canopy + sloped WedgePart front windshield (+Z front) & rear fastback glass (-Z rear)
+	local cabin = makePart("GlassCanopy", Vector3.new(5.6, 1.38, 3.2), Color3.fromRGB(22, 34, 52), Enum.Material.Glass, m)
 	cabin.Transparency = 0.16
-	cabin.Reflectance = 0.72
+	cabin.Reflectance = 0.76
 	cabin.CFrame = cf * CFrame.new(0, 2.6, -0.8)
 
-	local roofCap = makePart("RoofCap", Vector3.new(5.3, 0.18, 4.2), bodyColor, Enum.Material.Metal, m)
-	roofCap.Reflectance = 0.65
-	roofCap.CFrame = cf * CFrame.new(0, 3.3, -1.0)
+	local frontWind = makeWedge("HeroFrontWindshield", Vector3.new(5.6, 1.38, 3.0), Color3.fromRGB(26, 42, 66), Enum.Material.Glass, m)
+	frontWind.Transparency = 0.16
+	frontWind.Reflectance = 0.78
+	frontWind.CFrame = cf * CFrame.new(0, 2.6, 2.3) * CFrame.Angles(0, math.rad(180), 0)
+
+	local rearFastback = makeWedge("HeroRearFastback", Vector3.new(5.6, 1.38, 3.2), Color3.fromRGB(22, 34, 52), Enum.Material.Glass, m)
+	rearFastback.Transparency = 0.16
+	rearFastback.Reflectance = 0.74
+	rearFastback.CFrame = cf * CFrame.new(0, 2.6, -4.0)
+
+	local roofCap = makePart("RoofCap", Vector3.new(5.3, 0.18, 3.4), bodyColor, Enum.Material.Metal, m)
+	roofCap.Reflectance = 0.68
+	roofCap.CFrame = cf * CFrame.new(0, 3.3, -0.8)
 
 	-- Carbon GT rear wing with twin stanchions
 	local spoiler = makePart("RearSpoiler", Vector3.new(7.0, 0.2, 1.25), carbon, Enum.Material.Metal, m)
@@ -363,44 +501,156 @@ local function createCarModel(parent: Instance, idx: number): Model
 	m.Name = "AmbientCar_" .. tostring(idx)
 	m.Parent = parent
 
+	-- 8 high-gloss metallic GTA-inspired automotive finishes
 	local carColors = {
-		Color3.fromRGB(232, 236, 242),
-		Color3.fromRGB(28, 36, 48),
-		Color3.fromRGB(178, 48, 52),
-		Color3.fromRGB(46, 112, 148),
-		Color3.fromRGB(198, 162, 72),
-		Color3.fromRGB(42, 48, 58),
+		Color3.fromRGB(20, 24, 32), -- Obsidian Black
+		Color3.fromRGB(232, 236, 244), -- Pearl White
+		Color3.fromRGB(178, 32, 42), -- Crimson Metallic
+		Color3.fromRGB(28, 78, 138), -- Midnight Cobalt
+		Color3.fromRGB(168, 174, 184), -- Liquid Titanium
+		Color3.fromRGB(218, 118, 38), -- Sunset Tangerine
+		Color3.fromRGB(26, 86, 68), -- British Racing Emerald
+		Color3.fromRGB(72, 78, 92), -- Satin Gunmetal
 	}
 	local paint = carColors[(idx % #carColors) + 1]
+	local carbon = Color3.fromRGB(24, 28, 34)
+	local chrome = Color3.fromRGB(212, 218, 228)
+	local style = idx % 4 -- 0: Sports Coupe, 1: Executive Sedan, 2: Luxury SUV, 3: Exotic GT
+	local isSUV = (style == 2)
+	local isSports = (style == 0 or style == 3)
 
-	local chassis = makePart("Chassis", Vector3.new(6.8, 1.7, 13.8), paint, Enum.Material.Metal, m)
-	chassis.Reflectance = 0.38
-	local cabin = makePart("Cabin", Vector3.new(5.8, 1.6, 6.8), Color3.fromRGB(88, 124, 152), Enum.Material.Glass, m)
-	cabin.Transparency = 0.22
-	cabin.Reflectance = 0.5
+	-- NOTE: CFrame.lookAt points -Z forward! Front of car = -Z, Rear = +Z.
+	local bodyW = if isSports then 7.2 elseif isSUV then 7.4 else 6.8
+	local bodyH = if isSUV then 1.95 elseif isSports then 1.32 else 1.55
+	local bodyL = if isSports then 14.8 elseif isSUV then 15.2 else 14.4
+	local bodyY = if isSUV then 1.82 else 1.48
 
-	-- Headlights (glow at night) & Taillights
-	local hl = makePart("Headlights", Vector3.new(5.4, 0.45, 0.25), Color3.fromRGB(255, 244, 214), Enum.Material.Neon, m)
-	local tl = makePart("Taillights", Vector3.new(5.4, 0.4, 0.25), Color3.fromRGB(239, 68, 68), Enum.Material.Neon, m)
-	CollectionService:AddTag(hl, DistrictAtmosphereBuilder.TAG_NIGHT_LIGHT)
+	-- Main sculpted monocoque chassis
+	local chassis = makePart("Chassis", Vector3.new(bodyW, bodyH, bodyL), paint, Enum.Material.Metal, m)
+	chassis.Reflectance = 0.62
+	chassis.CFrame = CFrame.new(0, bodyY, 0)
 
-	-- 4 dark wheels
-	local wheelOffsets = {
-		Vector3.new(-3.2, -0.7, -4.0),
-		Vector3.new(3.2, -0.7, -4.0),
-		Vector3.new(-3.2, -0.7, 4.0),
-		Vector3.new(3.2, -0.7, 4.0),
-	}
-	for wi, off in ipairs(wheelOffsets) do
-		local w = makePart("Wheel_" .. tostring(wi), Vector3.new(1.1, 1.8, 1.8), Color3.fromRGB(28, 30, 34), Enum.Material.Rubber, m)
-		w.Shape = Enum.PartType.Cylinder
-		w.CFrame = CFrame.new(off)
+	-- Carbon lower aero splitter, side skirts & rear diffuser
+	local splitter = makePart("FrontSplitter", Vector3.new(bodyW + 0.25, 0.24, 1.8), carbon, Enum.Material.Metal, m)
+	splitter.CFrame = CFrame.new(0, bodyY - bodyH * 0.48, -bodyL * 0.47)
+	local diffuser = makePart("RearDiffuser", Vector3.new(bodyW - 0.1, 0.42, 1.3), carbon, Enum.Material.Metal, m)
+	diffuser.CFrame = CFrame.new(0, bodyY - bodyH * 0.36, bodyL * 0.47)
+	for _, sx in ipairs({ -bodyW * 0.50, bodyW * 0.50 }) do
+		local skirt = makePart("SideSkirt", Vector3.new(0.24, 0.28, bodyL * 0.56), carbon, Enum.Material.Metal, m)
+		skirt.CFrame = CFrame.new(sx, bodyY - bodyH * 0.42, 0)
 	end
 
-	chassis.CFrame = CFrame.new(0, 1.5, 0)
-	cabin.CFrame = CFrame.new(0, 3.05, -0.4)
-	hl.CFrame = CFrame.new(0, 1.6, 6.9)
-	tl.CFrame = CFrame.new(0, 1.6, -6.9)
+	-- Sloped front hood contour + dark mesh grille
+	local hood = makePart("SculptedHood", Vector3.new(bodyW - 0.85, 0.36, 4.6), paint, Enum.Material.Metal, m)
+	hood.Reflectance = 0.68
+	hood.CFrame = CFrame.new(0, bodyY + bodyH * 0.50, -bodyL * 0.28) * CFrame.Angles(math.rad(-6), 0, 0)
+
+	local grille = makePart("FrontGrille", Vector3.new(bodyW * 0.54, 0.58, 0.22), Color3.fromRGB(14, 16, 20), Enum.Material.DiamondPlate, m)
+	grille.CFrame = CFrame.new(0, bodyY - 0.14, -bodyL * 0.50 - 0.04)
+
+	-- Sloped WedgePart front windshield + tinted cabin core + sloped WedgePart rear fastback glass
+	local cabinW = bodyW - 1.15
+	local cabinH = if isSUV then 1.85 elseif isSports then 1.30 else 1.52
+	local cabinMidL = if isSUV then 5.8 elseif isSports then 3.2 else 4.2
+	local cabinY = bodyY + bodyH * 0.50 + cabinH * 0.50 - 0.06
+	local cabinZ = if isSUV then 0.8 else 0.35
+
+	local cabinMid = makePart("CabinGlass", Vector3.new(cabinW, cabinH, cabinMidL), Color3.fromRGB(22, 34, 52), Enum.Material.Glass, m)
+	cabinMid.Transparency = 0.18
+	cabinMid.Reflectance = 0.72
+	cabinMid.CFrame = CFrame.new(0, cabinY, cabinZ)
+
+	-- Front sloped windshield (WedgePart slopes up from -Z toward +Z by default!)
+	local windL = if isSUV then 2.2 else 2.85
+	local windshield = makeWedge("FrontWindshield", Vector3.new(cabinW, cabinH, windL), Color3.fromRGB(26, 42, 66), Enum.Material.Glass, m)
+	windshield.Transparency = 0.18
+	windshield.Reflectance = 0.76
+	windshield.CFrame = CFrame.new(0, cabinY, cabinZ - cabinMidL * 0.5 - windL * 0.5)
+
+	-- Rear sloped fastback window (rotated 180 deg around Y to slope down toward +Z!)
+	local rearGlassL = if isSUV then 1.5 else 3.0
+	local rearGlass = makeWedge("RearGlass", Vector3.new(cabinW, cabinH, rearGlassL), Color3.fromRGB(22, 34, 52), Enum.Material.Glass, m)
+	rearGlass.Transparency = 0.18
+	rearGlass.Reflectance = 0.72
+	rearGlass.CFrame = CFrame.new(0, cabinY, cabinZ + cabinMidL * 0.5 + rearGlassL * 0.5) * CFrame.Angles(0, math.rad(180), 0)
+
+	-- Metallic roof cap + left/right aerodynamic wing mirrors
+	local roof = makePart("RoofCap", Vector3.new(cabinW - 0.16, 0.18, cabinMidL + 0.25), paint, Enum.Material.Metal, m)
+	roof.Reflectance = 0.66
+	roof.CFrame = CFrame.new(0, cabinY + cabinH * 0.50 + 0.05, cabinZ)
+
+	for _, mx in ipairs({ -bodyW * 0.52, bodyW * 0.52 }) do
+		local mirror = makePart("WingMirror", Vector3.new(0.65, 0.34, 0.42), paint, Enum.Material.Metal, m)
+		mirror.Reflectance = 0.6
+		mirror.CFrame = CFrame.new(mx, bodyY + bodyH * 0.55, cabinZ - cabinMidL * 0.5 - 0.45)
+	end
+
+	-- Optional GT rear spoiler on Sports Coupe / Exotic GT
+	if isSports then
+		local wing = makePart("RearSpoiler", Vector3.new(bodyW - 0.35, 0.18, 1.1), carbon, Enum.Material.Metal, m)
+		wing.Reflectance = 0.5
+		wing.CFrame = CFrame.new(0, bodyY + bodyH * 0.5 + 0.62, bodyL * 0.44)
+		for _, wx in ipairs({ -1.85, 1.85 }) do
+			local strut = makePart("SpoilerStrut", Vector3.new(0.18, 0.62, 0.48), carbon, Enum.Material.Metal, m)
+			strut.CFrame = CFrame.new(wx, bodyY + bodyH * 0.5 + 0.28, bodyL * 0.43)
+		end
+	end
+
+	-- Twin angular white LED DRL headlights (at FRONT = -Z) + road beam on primary boulevard cars
+	for hi, hx in ipairs({ -bodyW * 0.33, bodyW * 0.33 }) do
+		local drl = makePart("HeadlightDRL", Vector3.new(1.55, 0.28, 0.22), Color3.fromRGB(246, 252, 255), Enum.Material.Neon, m)
+		drl.CastShadow = false
+		drl.CFrame = CFrame.new(hx, bodyY + 0.16, -bodyL * 0.50 - 0.02) * CFrame.Angles(0, 0, math.rad(if hx < 0 then 8 else -8))
+		CollectionService:AddTag(drl, DistrictAtmosphereBuilder.TAG_NIGHT_LIGHT)
+		if hi == 1 and (idx == 1 or idx == 3) then
+			local beam = Instance.new("SpotLight")
+			beam.Face = Enum.NormalId.Front
+			beam.Angle = 52
+			beam.Range = 28
+			beam.Brightness = 1.6
+			beam.Color = Color3.fromRGB(240, 248, 255)
+			beam.Shadows = false
+			beam.Parent = drl
+			CollectionService:AddTag(beam, DistrictAtmosphereBuilder.TAG_NIGHT_LIGHT)
+		end
+	end
+
+	-- Smoked LED taillight housing + full-width crimson LED bar + dual chrome exhausts (at REAR = +Z)
+	local tailHousing = makePart("TailHousing", Vector3.new(bodyW - 0.5, 0.54, 0.22), Color3.fromRGB(16, 16, 20), Enum.Material.Glass, m)
+	tailHousing.CFrame = CFrame.new(0, bodyY + 0.16, bodyL * 0.50 + 0.01)
+	local tailBar = makePart("TaillightBar", Vector3.new(bodyW - 0.9, 0.22, 0.22), Color3.fromRGB(245, 36, 48), Enum.Material.Neon, m)
+	tailBar.CastShadow = false
+	tailBar.CFrame = CFrame.new(0, bodyY + 0.18, bodyL * 0.50 + 0.05)
+
+	for _, ex in ipairs({ -1.7, 1.7 }) do
+		local tip = makePart("ExhaustTip", Vector3.new(0.45, 0.38, 0.38), chrome, Enum.Material.Metal, m)
+		tip.Shape = Enum.PartType.Cylinder
+		tip.Reflectance = 0.72
+		tip.CFrame = CFrame.new(ex, bodyY - bodyH * 0.35, bodyL * 0.50 + 0.08) * CFrame.Angles(0, math.rad(90), 0)
+	end
+
+	-- 4 Deep-dish sport wheels: rubber tyre + metallic alloy rim + red brake caliper
+	local wheelX = bodyW * 0.49
+	local wheelZ = bodyL * 0.31
+	local wheelD = if isSUV then 2.25 else 1.95
+	local wheelY = wheelD * 0.50
+	for wi, off in ipairs({
+		Vector3.new(-wheelX, wheelY, -wheelZ),
+		Vector3.new(wheelX, wheelY, -wheelZ),
+		Vector3.new(-wheelX, wheelY, wheelZ),
+		Vector3.new(wheelX, wheelY, wheelZ),
+	}) do
+		local tyre = makePart("Wheel_" .. tostring(wi), Vector3.new(1.05, wheelD, wheelD), Color3.fromRGB(20, 22, 26), Enum.Material.Rubber, m)
+		tyre.Shape = Enum.PartType.Cylinder
+		tyre.CFrame = CFrame.new(off)
+		local rim = makePart("AlloyRim_" .. tostring(wi), Vector3.new(1.10, wheelD * 0.66, wheelD * 0.66), chrome, Enum.Material.Metal, m)
+		rim.Shape = Enum.PartType.Cylinder
+		rim.Reflectance = 0.62
+		rim.CFrame = CFrame.new(off)
+		local caliper = makePart("BrakeCaliper_" .. tostring(wi), Vector3.new(0.42, 0.48, 0.42), Color3.fromRGB(220, 38, 38), Enum.Material.Metal, m)
+		caliper.CFrame = CFrame.new(off + Vector3.new(0, 0.12, 0.28))
+	end
+
 	m.PrimaryPart = chassis
 	return m
 end
@@ -424,11 +674,12 @@ function AmbientDistrictService.Init()
 	createHeroBlackSportsCar(ambientFolder, Vector3.new(-58, 0, 5.8), 96)
 
 	-- 1. Pooled Pedestrians (16 walkers + 4 seated bench visitors + 4 spaced chatting visitors = 24 total!)
+	-- Sidewalk lanes kept cleanly at Z = +/-19.2 & +/-22.2 so nobody ever clips Z = +/-15.2 bollards/planters!
 	local routes: { { Vector3 } } = {
-		{ Vector3.new(-135, 0, -18), Vector3.new(135, 0, -18), Vector3.new(135, 0, -22), Vector3.new(-135, 0, -22) },
-		{ Vector3.new(135, 0, 18), Vector3.new(-135, 0, 18), Vector3.new(-135, 0, 22), Vector3.new(135, 0, 22) },
-		{ Vector3.new(-34, 0, -15), Vector3.new(18, 0, -15), Vector3.new(18, 0, 15), Vector3.new(-34, 0, 15) },
-		{ Vector3.new(-44, 0, -18), Vector3.new(-44, 0, 18), Vector3.new(-28, 0, 18), Vector3.new(-28, 0, -18) },
+		{ Vector3.new(-135, 0, -19.2), Vector3.new(135, 0, -19.2), Vector3.new(135, 0, -22.4), Vector3.new(-135, 0, -22.4) },
+		{ Vector3.new(135, 0, 19.2), Vector3.new(-135, 0, 19.2), Vector3.new(-135, 0, 22.4), Vector3.new(135, 0, 22.4) },
+		{ Vector3.new(-34, 0, -17.4), Vector3.new(18, 0, -17.4), Vector3.new(18, 0, 17.4), Vector3.new(-34, 0, 17.4) },
+		{ Vector3.new(-44, 0, -19.2), Vector3.new(-44, 0, 19.2), Vector3.new(-28, 0, 19.2), Vector3.new(-28, 0, -19.2) },
 	}
 
 	local walkers: { WalkerAgent } = {}
