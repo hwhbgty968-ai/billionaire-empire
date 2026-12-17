@@ -232,15 +232,15 @@ end
 
 function StockCatalog.ComputeBuyTotal(price: number, shares: number): (number, number)
 	local gross = price * shares
-	local fee = math.max(1, math.floor(gross * StockCatalog.BrokerageFeeRate + 0.5))
-	local total = math.floor(gross + fee + 0.5)
+	local fee = StockCatalog.RoundPrice(gross * StockCatalog.BrokerageFeeRate)
+	local total = StockCatalog.RoundPrice(gross + fee)
 	return total, fee
 end
 
 function StockCatalog.ComputeSellProceeds(price: number, shares: number): (number, number)
 	local gross = price * shares
-	local fee = math.max(1, math.floor(gross * StockCatalog.BrokerageFeeRate + 0.5))
-	local net = math.max(0, math.floor(gross - fee + 0.5))
+	local fee = StockCatalog.RoundPrice(gross * StockCatalog.BrokerageFeeRate)
+	local net = math.max(0, StockCatalog.RoundPrice(gross - fee))
 	return net, fee
 end
 

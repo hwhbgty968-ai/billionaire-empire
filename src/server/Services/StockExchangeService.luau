@@ -219,16 +219,16 @@ local function executeSellInternal(player: Player, ticker: string, shares: numbe
 	local price = st.Price
 	local netProceeds, fee = StockCatalog.ComputeSellProceeds(price, shares)
 	local costBasis = pos.AvgCost * shares
-	local realizedDelta = math.floor((netProceeds - costBasis) + 0.5)
+	local realizedDelta = StockCatalog.RoundPrice(netProceeds - costBasis)
 
 	pos.Shares -= shares
 	if pos.Shares <= 0 then
 		data.StockPortfolio.Positions[ticker] = nil
 	end
-	data.StockPortfolio.RealizedPnL += realizedDelta
+	data.StockPortfolio.RealizedPnL = StockCatalog.RoundPrice((data.StockPortfolio.RealizedPnL or 0) + realizedDelta)
 
-	-- Credit sale proceeds to Bank Account for clean financial tracking
-	data.BankBalance = math.min(data.BankBalance + netProceeds, 1e15)
+	-- Credit sale proceeds directly to Cash on Hand so HUD Cash updates immediately on sell
+	EconomyService.AddCash(player, netProceeds, false)
 	if realizedDelta > 0 then
 		data.LifetimeEarnings += realizedDelta
 	end
@@ -242,13 +242,14 @@ local function executeSellInternal(player: Player, ticker: string, shares: numbe
 	EconomyService.BroadcastState(player)
 
 	local tag = if isLimitFill then "Limit Sell Filled" else "Stock Sold"
+	local pnlSign = if realizedDelta >= 0 then "+" else "-"
 	EconomyService.SendToast(
 		player,
 		tag,
-		string.format("Sold %d %s @ $%.2f -> +$%d to Bank (Fee: $%d).", shares, ticker, price, netProceeds, fee),
+		string.format("Sold %d %s @ $%.2f -> +$%.2f Cash (P&L: %s$%.2f, Fee: $%.2f).", shares, ticker, price, netProceeds, pnlSign, math.abs(realizedDelta), fee),
 		"success"
 	)
-	return { Success = true, Message = string.format("Sold %d %s for $%d", shares, ticker, netProceeds) }
+	return { Success = true, Message = string.format("Sold %d %s for $%.2f", shares, ticker, netProceeds) }
 end
 
 function StockExchangeService.BuyStock(player: Player, ticker: any, shares: any): ActionResult

@@ -212,12 +212,18 @@ function StockExchangeApp.Render(scroll: ScrollingFrame, selectedTicker: string?
 				bar.Parent = chartBox
 			end
 
+			local unrealized = if ownedShares > 0 then (stock.Price - avgCost) * ownedShares else 0
+			local unrealizedSign = if unrealized >= 0 then "+" else "-"
+			local ownedText = if ownedShares > 0
+				then string.format("Owned: %d (Avg $%.2f) | P&L: %s$%.2f", ownedShares, avgCost, unrealizedSign, math.abs(unrealized))
+				else string.format("Owned: 0 shares | Vol: %d", stock.Volume or 0)
+
 			Theme.CreateLabel({
 				Parent = det,
-				Text = string.format("Owned: %d shares (Avg: $%.2f) | Vol: %d", ownedShares, avgCost, stock.Volume or 0),
+				Text = ownedText,
 				Size = UDim2.new(1, 0, 0, 16),
 				Position = UDim2.fromOffset(0, 104),
-				Color = Theme.Colors.CrispWhite,
+				Color = if ownedShares > 0 then (if unrealized >= 0 then Theme.Colors.EmeraldGreen else Theme.Colors.DangerRed) else Theme.Colors.CrispWhite,
 				Font = Theme.Fonts.Subheading,
 				TextSize = 11,
 			})
@@ -259,10 +265,13 @@ function StockExchangeApp.Render(scroll: ScrollingFrame, selectedTicker: string?
 				end)
 			end
 
+			local sellAllQty = if ownedShares > 0 then ownedShares else 10
+			local sellAllLabel = if ownedShares > 0 then ("Sell All") else "Sell 10"
+
 			local b1 = Theme.CreateButton({ Parent = det, Name = "Buy1", Text = "Buy 1", Size = UDim2.new(0.24, -3, 0, 28), Position = UDim2.new(0, 0, 0, 170), Color = Theme.Colors.EmeraldGreen, TextColor = Theme.Colors.DeepNavy, TextSize = 11 })
 			local b10 = Theme.CreateButton({ Parent = det, Name = "Buy10", Text = "Buy 10", Size = UDim2.new(0.24, -3, 0, 28), Position = UDim2.new(0.25, 0, 0, 170), Color = Theme.Colors.ElectricBlue, TextColor = Theme.Colors.DeepNavy, TextSize = 11 })
 			local s1 = Theme.CreateButton({ Parent = det, Name = "Sell1", Text = "Sell 1", Size = UDim2.new(0.24, -3, 0, 28), Position = UDim2.new(0.50, 0, 0, 170), Color = Theme.Colors.Gold, TextColor = Theme.Colors.DeepNavy, TextSize = 11 })
-			local s10 = Theme.CreateButton({ Parent = det, Name = "Sell10", Text = "Sell 10", Size = UDim2.new(0.24, -3, 0, 28), Position = UDim2.new(0.75, 0, 0, 170), Color = Theme.Colors.DangerRed, TextColor = Theme.Colors.CrispWhite, TextSize = 11 })
+			local sAll = Theme.CreateButton({ Parent = det, Name = "SellAll", Text = sellAllLabel, Size = UDim2.new(0.24, -3, 0, 28), Position = UDim2.new(0.75, 0, 0, 170), Color = Theme.Colors.DangerRed, TextColor = Theme.Colors.CrispWhite, TextSize = 11 })
 			b1.MouseButton1Click:Connect(function()
 				AudioController.Play("click")
 				runTrade("ASX Buy", Remotes.Functions.BuyStock, stock.Ticker, 1)
@@ -275,9 +284,9 @@ function StockExchangeApp.Render(scroll: ScrollingFrame, selectedTicker: string?
 				AudioController.Play("click")
 				runTrade("ASX Sell", Remotes.Functions.SellStock, stock.Ticker, 1)
 			end)
-			s10.MouseButton1Click:Connect(function()
+			sAll.MouseButton1Click:Connect(function()
 				AudioController.Play("click")
-				runTrade("ASX Sell", Remotes.Functions.SellStock, stock.Ticker, 10)
+				runTrade("ASX Sell", Remotes.Functions.SellStock, stock.Ticker, sellAllQty)
 			end)
 
 			-- Quick Limit Buy (-5% dip) & Limit Sell (+5% gain)
