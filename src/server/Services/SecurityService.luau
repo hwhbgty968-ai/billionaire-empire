@@ -63,6 +63,10 @@ function SecurityService.IsFiniteNumber(value: any): boolean
 	return true
 end
 
+function SecurityService.IsValidPositiveNumber(value: any): boolean
+	return SecurityService.IsFiniteNumber(value) and (value :: number) > 0
+end
+
 function SecurityService.IsValidString(value: any, maxLen: number?): boolean
 	if type(value) ~= "string" then
 		return false
