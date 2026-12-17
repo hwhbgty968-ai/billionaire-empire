@@ -13,9 +13,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Formatters = require(ReplicatedStorage.Shared.Utils.Formatters)
 local Remotes = require(ReplicatedStorage.Shared.Network.Remotes)
 
-local Theme = require(script.Parent.Theme)
-local AudioController = require(script.Parent.Parent.Controllers.AudioController)
-local ClientState = require(script.Parent.Parent.State.ClientState)
+local Theme = require(script.Parent.Parent.Theme)
+local AudioController = require(script.Parent.Parent.Parent.Controllers.AudioController)
+local ClientState = require(script.Parent.Parent.Parent.State.ClientState)
 
 local StockExchangeApp = {}
 
