@@ -10,6 +10,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local StockCatalog = require(ReplicatedStorage.Shared.Config.StockCatalog)
 local Formatters = require(ReplicatedStorage.Shared.Utils.Formatters)
 local Remotes = require(ReplicatedStorage.Shared.Network.Remotes)
 
@@ -21,6 +22,8 @@ local StockExchangeApp = {}
 
 local _renderSeq = 0
 local _tradeBusy = false
+local _savedBudgetText = ""
+local _lastBudgetMsg = ""
 
 local function clearList(container: ScrollingFrame)
 	for _, child in ipairs(container:GetChildren()) do
@@ -157,7 +160,7 @@ function StockExchangeApp.Render(scroll: ScrollingFrame, selectedTicker: string?
 			local ownedShares = if pos then pos.Shares else 0
 			local avgCost = if pos then pos.AvgCost else 0
 
-			local det = Theme.CreateCard(scroll, "StockDetail", UDim2.new(1, 0, 0, 258), Theme.Colors.NavySurface)
+			local det = Theme.CreateCard(scroll, "StockDetail", UDim2.new(1, 0, 0, 332), Theme.Colors.NavySurface)
 			det.LayoutOrder = 3
 			Theme.AddPadding(det, 8, 8, 10, 10)
 
@@ -319,6 +322,123 @@ function StockExchangeApp.Render(scroll: ScrollingFrame, selectedTicker: string?
 			limSell.MouseButton1Click:Connect(function()
 				AudioController.Play("click")
 				runTrade("ASX Limit Order", Remotes.Functions.PlaceLimitOrder, stock.Ticker, "sell", 5, gainTarget)
+			end)
+
+			-- Custom Dollar Budget Buy (buys max whole shares within budget & reports exact remainder)
+			local budgetBox = Instance.new("TextBox")
+			budgetBox.Name = "CustomBudgetBox"
+			budgetBox.Size = UDim2.new(0.65, -4, 0, 28)
+			budgetBox.Position = UDim2.new(0, 0, 0, 242)
+			budgetBox.BackgroundColor3 = Theme.Colors.DeepNavy
+			budgetBox.TextColor3 = Theme.Colors.CrispWhite
+			budgetBox.PlaceholderText = "Custom $ amount (e.g. 500)"
+			budgetBox.PlaceholderColor3 = Theme.Colors.MutedSlate
+			budgetBox.Text = _savedBudgetText
+			budgetBox.ClearTextOnFocus = false
+			budgetBox.Font = Theme.Fonts.Body
+			budgetBox.TextSize = 11
+			budgetBox.TextXAlignment = Enum.TextXAlignment.Left
+			budgetBox.BorderSizePixel = 0
+			budgetBox.Parent = det
+			Theme.AddCorner(budgetBox, 6)
+			Theme.AddPadding(budgetBox, 0, 0, 8, 8)
+			Theme.AddStroke(budgetBox, Theme.Colors.ElectricBlue, 1, 0.5)
+
+			local buyBudgetBtn = Theme.CreateButton({
+				Parent = det,
+				Name = "BuyBudgetBtn",
+				Text = "Buy $",
+				Size = UDim2.new(0.35, 0, 0, 28),
+				Position = UDim2.new(0.65, 2, 0, 242),
+				Color = Theme.Colors.EmeraldGreen,
+				TextColor = Theme.Colors.DeepNavy,
+				TextSize = 11,
+			})
+
+			local previewLbl = Theme.CreateLabel({
+				Parent = det,
+				Name = "BudgetPreview",
+				Text = "Enter $ to see max shares & remainder",
+				Size = UDim2.new(1, 0, 0, 16),
+				Position = UDim2.fromOffset(0, 274),
+				Color = Theme.Colors.ElectricBlue,
+				Font = Theme.Fonts.Body,
+				TextSize = 10,
+			})
+
+			local lastResultLbl = Theme.CreateLabel({
+				Parent = det,
+				Name = "LastBudgetResult",
+				Text = _lastBudgetMsg,
+				Size = UDim2.new(1, 0, 0, 24),
+				Position = UDim2.fromOffset(0, 292),
+				Color = Theme.Colors.Gold,
+				Font = Theme.Fonts.Subheading,
+				TextSize = 9,
+				Wrapped = true,
+			})
+
+			local function parseBudget(raw: string): number?
+				local cleaned = string.gsub(raw, "[%$,%s]", "")
+				local n = tonumber(cleaned)
+				if n and n == n and n > 0 and n < math.huge then
+					return n
+				end
+				return nil
+			end
+
+			local function updateBudgetPreview()
+				_savedBudgetText = budgetBox.Text
+				local amt = parseBudget(budgetBox.Text)
+				if not amt then
+					previewLbl.Text = "Enter $ to see max shares & remainder"
+					previewLbl.TextColor3 = Theme.Colors.MutedSlate
+					return
+				end
+				local maxSh, estCost, _, estRem = StockCatalog.ComputeMaxSharesForBudget(stock.Price, amt)
+				if maxSh <= 0 then
+					local oneCost = StockCatalog.ComputeBuyTotal(stock.Price, 1)
+					previewLbl.Text = string.format("Needs $%.2f for 1 share · Remainder: $%.2f", oneCost, amt)
+					previewLbl.TextColor3 = Theme.Colors.DangerRed
+				else
+					previewLbl.Text = string.format("Buys %d sh ($%.2f) · Remainder: $%.2f", maxSh, estCost, estRem)
+					previewLbl.TextColor3 = Theme.Colors.EmeraldGreen
+				end
+			end
+
+			budgetBox:GetPropertyChangedSignal("Text"):Connect(updateBudgetPreview)
+			updateBudgetPreview()
+
+			buyBudgetBtn.MouseButton1Click:Connect(function()
+				AudioController.Play("click")
+				local amt = parseBudget(budgetBox.Text)
+				if not amt then
+					AudioController.Play("error")
+					ClientState.ToastReceived:Fire({
+						Title = "Custom $ Buy",
+						Message = "Enter a valid dollar amount (e.g. 500).",
+						Kind = "warning",
+					})
+					return
+				end
+				if _tradeBusy then
+					return
+				end
+				_tradeBusy = true
+				task.spawn(function()
+					local callOk, res = pcall(function()
+						return Remotes.GetFunction(Remotes.Functions.BuyStockByBudget):InvokeServer(stock.Ticker, amt)
+					end)
+					_tradeBusy = false
+					if callOk and type(res) == "table" and type(res.Message) == "string" then
+						_lastBudgetMsg = res.Message
+						if lastResultLbl.Parent then
+							lastResultLbl.Text = _lastBudgetMsg
+						end
+					end
+					notifyTradeResult("Custom $ Buy", callOk, res)
+					onSelectTicker(stock.Ticker)
+				end)
 			end)
 
 			-- Show open Limit Orders for this ticker with Cancel buttons

@@ -514,6 +514,16 @@ test("StockCatalog defines 10 fictional ASX companies across 6 sectors with vali
 	local sellNet, sellFee = StockCatalog.ComputeSellProceeds(100, 10)
 	assertEq(sellFee, 5, "Sell fee is $5")
 	assertEq(sellNet, 995, "Sell proceeds deduct brokerage fee")
+
+	local bShares, bCost, bFee, bRem = StockCatalog.ComputeMaxSharesForBudget(100, 550)
+	assertEq(bShares, 5, "$550 budget at $100/share buys 5 shares (cost $502.50)")
+	assertEq(bFee, 2.5, "0.5% fee on $500 is $2.50")
+	assertEq(bCost, 502.5, "Total cost for 5 shares is $502.50")
+	assertEq(bRem, 47.5, "Remainder from $550 is $47.50")
+
+	local zeroShares, _, _, fullRem = StockCatalog.ComputeMaxSharesForBudget(100, 50)
+	assertEq(zeroShares, 0, "$50 budget cannot buy a $100 share")
+	assertEq(fullRem, 50, "Full $50 remains unspent when 0 shares affordable")
 end)
 
 test("BusinessChallengeCatalog computes ops multipliers, branch scaling, and valid choices", function()

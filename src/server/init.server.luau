@@ -251,6 +251,10 @@ Remotes.GetFunction(Remotes.Functions.BuyStock).OnServerInvoke = function(player
 	return StockExchangeService.BuyStock(player, ticker, shares)
 end
 
+Remotes.GetFunction(Remotes.Functions.BuyStockByBudget).OnServerInvoke = function(player: Player, ticker: any, budget: any)
+	return StockExchangeService.BuyStockByBudget(player, ticker, budget)
+end
+
 Remotes.GetFunction(Remotes.Functions.SellStock).OnServerInvoke = function(player: Player, ticker: any, shares: any)
 	return StockExchangeService.SellStock(player, ticker, shares)
 end

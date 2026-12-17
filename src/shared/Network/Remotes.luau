@@ -64,6 +64,7 @@ Remotes.Functions = {
 	-- AVERON Prompt 3: Stock Exchange (ASX), Business Ops, Relationships & Family, News
 	GetMarketOverview = "GetMarketOverview", -- Client -> Server -> MarketOverview
 	BuyStock = "BuyStock", -- Client -> Server: (ticker: string, shares: number) -> ActionResult
+	BuyStockByBudget = "BuyStockByBudget", -- Client -> Server: (ticker: string, budget: number) -> ActionResult
 	SellStock = "SellStock", -- Client -> Server: (ticker: string, shares: number) -> ActionResult
 	PlaceLimitOrder = "PlaceLimitOrder", -- Client -> Server: (ticker, side, shares, targetPrice) -> ActionResult
 	CancelLimitOrder = "CancelLimitOrder", -- Client -> Server: (orderId: string) -> ActionResult

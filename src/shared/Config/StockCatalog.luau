@@ -244,4 +244,37 @@ function StockCatalog.ComputeSellProceeds(price: number, shares: number): (numbe
 	return net, fee
 end
 
+function StockCatalog.ComputeMaxSharesForBudget(price: number, budget: number): (number, number, number, number)
+	if price <= 0 or budget <= 0 then
+		return 0, 0, 0, StockCatalog.RoundPrice(math.max(0, budget))
+	end
+	local shares = math.floor(budget / (price * (1 + StockCatalog.BrokerageFeeRate)))
+	shares = math.clamp(shares, 0, StockCatalog.MaxSharesPerOrder)
+
+	-- Adjust up if rounding allows 1 more share within budget
+	while shares < StockCatalog.MaxSharesPerOrder do
+		local nextTotal = StockCatalog.ComputeBuyTotal(price, shares + 1)
+		if nextTotal <= budget + 1e-6 then
+			shares += 1
+		else
+			break
+		end
+	end
+	-- Adjust down if fee rounding pushed total above budget
+	while shares > 0 do
+		local curTotal = StockCatalog.ComputeBuyTotal(price, shares)
+		if curTotal <= budget + 1e-6 then
+			break
+		end
+		shares -= 1
+	end
+
+	if shares <= 0 then
+		return 0, 0, 0, StockCatalog.RoundPrice(budget)
+	end
+	local totalCost, fee = StockCatalog.ComputeBuyTotal(price, shares)
+	local remainder = StockCatalog.RoundPrice(math.max(0, budget - totalCost))
+	return shares, totalCost, fee, remainder
+end
+
 return StockCatalog

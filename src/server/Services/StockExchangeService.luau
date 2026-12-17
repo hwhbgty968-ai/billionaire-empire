@@ -269,6 +269,86 @@ function StockExchangeService.BuyStock(player: Player, ticker: any, shares: any)
 	return executeBuyInternal(player, string.upper(ticker), qty, false)
 end
 
+function StockExchangeService.BuyStockByBudget(player: Player, ticker: any, budget: any): ActionResult
+	if not SecurityService.CheckRateLimit(player, "StockTrade") then
+		return { Success = false, Message = "Trading too fast. Please wait." }
+	end
+	if not SecurityService.IsValidString(ticker, 10) then
+		return { Success = false, Message = "Invalid ticker." }
+	end
+	if not SecurityService.IsValidPositiveNumber(budget) then
+		return { Success = false, Message = "Enter a valid positive dollar amount." }
+	end
+
+	local tUp = string.upper(ticker)
+	local def = StockCatalog.Get(tUp)
+	local st = _stocks[tUp]
+	if not def or not st then
+		return { Success = false, Message = "Unknown stock ticker." }
+	end
+
+	local data = PlayerDataService.GetData(player)
+	if not data then
+		return { Success = false, Message = "Profile not loaded." }
+	end
+	ensurePortfolio(data)
+
+	local cleanBudget = StockCatalog.RoundPrice(budget)
+	local totalAvailable = (data.Cash or 0) + (data.BankBalance or 0)
+	local effectiveBudget = math.min(cleanBudget, totalAvailable)
+	local oneShareCost = StockCatalog.ComputeBuyTotal(st.Price, 1)
+
+	if totalAvailable < oneShareCost then
+		return {
+			Success = false,
+			Message = string.format("Need at least $%.2f for 1 %s (you have $%.2f). Remainder: $%.2f.", oneShareCost, tUp, totalAvailable, totalAvailable),
+		}
+	end
+	if cleanBudget < oneShareCost then
+		return {
+			Success = false,
+			Message = string.format("$%.2f is not enough for 1 %s (needs $%.2f). Remainder: $%.2f.", cleanBudget, tUp, oneShareCost, cleanBudget),
+		}
+	end
+
+	local shares = StockCatalog.ComputeMaxSharesForBudget(st.Price, effectiveBudget)
+
+	-- Respect position cap and 60% Net Worth exposure cap cleanly
+	local existing = data.StockPortfolio.Positions[tUp]
+	local currentShares = if existing then existing.Shares else 0
+	local posRoom = math.max(0, StockCatalog.MaxSharesPerPosition - currentShares)
+	local metrics = EconomyService.ComputeMetrics(data)
+	local currentPortfolioVal = StockExchangeService.ComputePortfolioValue(data)
+	local maxAllowedExposure = math.max(25000, math.floor(metrics.NetWorth * 0.60))
+	local exposureRoomShares = math.max(0, math.floor((maxAllowedExposure - currentPortfolioVal) / st.Price))
+
+	shares = math.min(shares, posRoom, exposureRoomShares)
+	if shares < 1 then
+		return {
+			Success = false,
+			Message = string.format("Risk/position cap reached for %s. Remainder: $%.2f.", tUp, cleanBudget),
+		}
+	end
+
+	local res = executeBuyInternal(player, tUp, shares, false)
+	if not res.Success then
+		return res
+	end
+
+	local spent, fee = StockCatalog.ComputeBuyTotal(st.Price, shares)
+	local budgetRemainder = StockCatalog.RoundPrice(math.max(0, cleanBudget - spent))
+	local msg = string.format(
+		"Bought %d %s for $%.2f (Fee: $%.2f) · Remainder: $%.2f",
+		shares,
+		tUp,
+		spent,
+		fee,
+		budgetRemainder
+	)
+	EconomyService.SendToast(player, "Custom $ Stock Buy", msg, "success")
+	return { Success = true, Message = msg }
+end
+
 function StockExchangeService.SellStock(player: Player, ticker: any, shares: any): ActionResult
 	if not SecurityService.CheckRateLimit(player, "StockTrade") then
 		return { Success = false, Message = "Trading too fast. Please wait." }
