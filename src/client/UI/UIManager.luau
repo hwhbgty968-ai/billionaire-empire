@@ -224,10 +224,10 @@ function UIManager.Init()
 	local photoMode = false
 	local photoBtn: TextButton
 
-	local photoBar = Theme.CreateCard(screenGui, "PhotoModeBar", UDim2.fromOffset(320, 38), Theme.Colors.DeepNavy)
+	local photoBar = Theme.CreateCard(screenGui, "PhotoModeBar", UDim2.fromOffset(540, 38), Theme.Colors.DeepNavy)
 	photoBar.AnchorPoint = Vector2.new(0.5, 1)
 	photoBar.Position = UDim2.new(0.5, 0, 1, -14)
-	photoBar.BackgroundTransparency = 0.25
+	photoBar.BackgroundTransparency = 0.28
 	photoBar.Visible = false
 	Theme.AddCorner(photoBar, 12)
 	Theme.AddStroke(photoBar, Theme.Colors.ElectricBlue, 1, 0.55)
@@ -236,18 +236,18 @@ function UIManager.Init()
 	pbLayout.FillDirection = Enum.FillDirection.Horizontal
 	pbLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	pbLayout.VerticalAlignment = Enum.VerticalAlignment.Center
-	pbLayout.Padding = UDim.new(0, 6)
+	pbLayout.Padding = UDim.new(0, 5)
 	pbLayout.Parent = photoBar
 
 	for _, fov in ipairs({ 42, 58, 70 }) do
 		Theme.CreateButton({
 			Parent = photoBar,
 			Name = "FovBtn_" .. tostring(fov),
-			Text = "FOV " .. tostring(fov) .. "°",
-			Size = UDim2.fromOffset(66, 26),
+			Text = tostring(fov) .. "°",
+			Size = UDim2.fromOffset(42, 26),
 			Color = Theme.Colors.NavyElevated,
 			TextColor = Theme.Colors.CrispWhite,
-			TextSize = 11,
+			TextSize = 10,
 			OnClick = function()
 				local cam = Workspace.CurrentCamera
 				if cam then
@@ -262,10 +262,10 @@ function UIManager.Init()
 		Parent = photoBar,
 		Name = "PhotoDofBtn",
 		Text = "DOF: ON",
-		Size = UDim2.fromOffset(74, 26),
+		Size = UDim2.fromOffset(62, 26),
 		Color = Theme.Colors.NavyElevated,
 		TextColor = Theme.Colors.ElectricBlue,
-		TextSize = 11,
+		TextSize = 10,
 		OnClick = function()
 			local dof = Lighting:FindFirstChild("AveronDepthOfField")
 			if dof and dof:IsA("DepthOfFieldEffect") then
@@ -274,6 +274,26 @@ function UIManager.Init()
 			end
 		end,
 	})
+
+	for _, tod in ipairs({
+		{ label = "Golden", ct = 17.78 },
+		{ label = "Day", ct = 12.0 },
+		{ label = "Dusk", ct = 18.45 },
+		{ label = "Night", ct = 21.25 },
+	}) do
+		Theme.CreateButton({
+			Parent = photoBar,
+			Name = "TodBtn_" .. tod.label,
+			Text = tod.label,
+			Size = UDim2.fromOffset(52, 26),
+			Color = Theme.Colors.NavyElevated,
+			TextColor = Theme.Colors.Gold,
+			TextSize = 10,
+			OnClick = function()
+				Lighting.ClockTime = tod.ct
+			end,
+		})
+	end
 
 	local function togglePhotoMode()
 		photoMode = not photoMode

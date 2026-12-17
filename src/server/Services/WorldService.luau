@@ -337,26 +337,29 @@ function WorldService.Init(): { PlotSlot }
 					Parent = dFolder,
 				})
 
-				-- District Billboard Sign
-				local bb = Instance.new("BillboardGui")
-				bb.Size = UDim2.fromOffset(260, 70)
-				bb.StudsOffset = Vector3.new(0, 26, 0)
-				bb.MaxDistance = 350
-				bb.Parent = spire
+				-- Architectural Spire-Mounted District Plaques (eliminates floating BillboardGui HUD overlap!)
+				for _, face in ipairs({ Enum.NormalId.Front, Enum.NormalId.Back, Enum.NormalId.Left, Enum.NormalId.Right }) do
+					local sgui = Instance.new("SurfaceGui")
+					sgui.Face = face
+					sgui.LightInfluence = 0.12
+					sgui.Brightness = 1.6
+					sgui.Parent = spire
 
-				local lbl = Instance.new("TextLabel")
-				lbl.Size = UDim2.fromScale(1, 1)
-				lbl.BackgroundColor3 = Color3.fromRGB(11, 18, 33)
-				lbl.BackgroundTransparency = 0.15
-				lbl.Text = string.upper(dDef.Name) .. "\n" .. dDef.LandmarkName
-				lbl.TextColor3 = accent
-				lbl.Font = Enum.Font.GothamBold
-				lbl.TextSize = 15
-				lbl.Parent = bb
+					local lbl = Instance.new("TextLabel")
+					lbl.Size = UDim2.fromScale(0.92, 0.28)
+					lbl.Position = UDim2.fromScale(0.04, 0.12)
+					lbl.BackgroundColor3 = Color3.fromRGB(11, 18, 33)
+					lbl.BackgroundTransparency = 0.18
+					lbl.Text = string.upper(dDef.Name) .. "\n" .. dDef.LandmarkName
+					lbl.TextColor3 = accent
+					lbl.Font = Enum.Font.GothamBlack
+					lbl.TextScaled = true
+					lbl.Parent = sgui
 
-				local corner = Instance.new("UICorner")
-				corner.CornerRadius = UDim.new(0, 10)
-				corner.Parent = lbl
+					local corner = Instance.new("UICorner")
+					corner.CornerRadius = UDim.new(0, 8)
+					corner.Parent = lbl
+				end
 
 				-- Park greenery pads flanking the plaza
 				for _, sideX in ipairs({ -22, 22 }) do

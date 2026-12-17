@@ -130,10 +130,10 @@ StreetFurnitureConfig.HeroAndDistrictProps = {
 	{ Kind = "FireHydrant", Position = { -134.0, 0, -15.2 }, YawDeg = 180 },
 	{ Kind = "FireHydrant", Position = { 134.0, 0, 15.2 }, YawDeg = 0 },
 
-	-- ROAD SIGNS MATCHING CROSSINGS & SPEED LIMITS
-	{ Kind = "RoadSign", Position = { -51.0, 0, 15.6 }, YawDeg = 90, Label = "PEDESTRIAN\nCROSSING" },
-	{ Kind = "RoadSign", Position = { 51.0, 0, -15.6 }, YawDeg = -90, Label = "PEDESTRIAN\nCROSSING" },
-	{ Kind = "RoadSign", Position = { -130.0, 0, 15.6 }, YawDeg = 90, Label = "AVERON BLVD\n30 MPH" },
+	-- ROAD SIGNS MATCHING CROSSINGS & SPEED LIMITS (slim, positioned clear of HERO camera sightline!)
+	{ Kind = "RoadSign", Position = { -53.5, 0, 15.2 }, YawDeg = 0, Label = "CROSSING" },
+	{ Kind = "RoadSign", Position = { 53.5, 0, -15.2 }, YawDeg = 180, Label = "CROSSING" },
+	{ Kind = "RoadSign", Position = { -130.0, 0, 15.6 }, YawDeg = 90, Label = "30 MPH" },
 	{ Kind = "RoadSign", Position = { 130.0, 0, -15.6 }, YawDeg = -90, Label = "BUSINESS\nDISTRICT" },
 } :: { PropPlacement }
 

@@ -840,12 +840,13 @@ local function buildRoadSign(parent: Instance, pos: Vector3, yawDeg: number, lab
 	m.Name = "RoadSign"
 	m.Parent = parent
 
+	-- Realistic slim street traffic sign (fixes G3 oversized flat plank blocking street view!)
 	local cf = CFrame.new(pos) * CFrame.Angles(0, math.rad(yawDeg), 0)
 	part({
 		Name = "SignPole",
-		Size = Vector3.new(0.24, 8.2, 0.24),
-		CFrame = cf * CFrame.new(0, 4.1, 0),
-		Color = Color3.fromRGB(132, 140, 152),
+		Size = Vector3.new(0.16, 6.4, 0.16),
+		CFrame = cf * CFrame.new(0, 3.2, 0),
+		Color = Color3.fromRGB(142, 150, 162),
 		Material = Enum.Material.Metal,
 		Decorative = true,
 		Tag = StreamingTags.StreetFurniture,
@@ -853,9 +854,9 @@ local function buildRoadSign(parent: Instance, pos: Vector3, yawDeg: number, lab
 	})
 	local board = part({
 		Name = "SignBoard",
-		Size = Vector3.new(2.6, 1.9, 0.16),
-		CFrame = cf * CFrame.new(0, 7.6, 0),
-		Color = Color3.fromRGB(26, 44, 72),
+		Size = Vector3.new(1.45, 1.15, 0.08),
+		CFrame = cf * CFrame.new(0, 6.1, 0),
+		Color = Color3.fromRGB(24, 42, 72),
 		Material = Enum.Material.Metal,
 		Decorative = true,
 		Tag = StreamingTags.StreetFurniture,
@@ -865,12 +866,13 @@ local function buildRoadSign(parent: Instance, pos: Vector3, yawDeg: number, lab
 	sgui.Face = Enum.NormalId.Front
 	sgui.Parent = board
 	local lbl = Instance.new("TextLabel")
-	lbl.Size = UDim2.fromScale(1, 1)
+	lbl.Size = UDim2.fromScale(0.92, 0.92)
+	lbl.Position = UDim2.fromScale(0.04, 0.04)
 	lbl.BackgroundTransparency = 1
 	lbl.Font = Enum.Font.GothamBold
 	lbl.TextScaled = true
 	lbl.TextColor3 = Color3.fromRGB(248, 250, 252)
-	lbl.Text = labelText or "AVERON\nDISTRICT"
+	lbl.Text = labelText or "AVERON"
 	lbl.Parent = sgui
 end
 
