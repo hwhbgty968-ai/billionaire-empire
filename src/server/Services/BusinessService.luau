@@ -163,6 +163,8 @@ function BusinessService.Init()
 		local wageCycleSec = GameConfig.Economy.WageCycleSeconds or 30
 		local tickCounter = 0
 
+		local unpaidWageThisCycle: { [number]: boolean } = {}
+
 		while true do
 			task.wait(tickSeconds)
 			tickCounter += 1
@@ -188,24 +190,29 @@ function BusinessService.Init()
 						end
 					end
 
-					-- 2. Apply operating net (excluding wages, settled on wage cycle)
-					local opTick = metrics.OperatingNetExclWagesPerSec * tickSeconds
-					if opTick > 0 then
-						EconomyService.AddCash(player, opTick, true)
+					-- 2. Apply true Net Profit/Sec (includes wages so Cash ALWAYS agrees with HUD PROFIT / SEC!)
+					local netTick = metrics.ProfitPerSec * tickSeconds
+					if netTick > 0 then
+						EconomyService.AddCash(player, netTick, true)
 						changed = true
-					elseif opTick < 0 then
+					elseif netTick < 0 then
 						local avail = data.Cash + (data.BankBalance or 0)
-						local deduct = math.min(avail, math.abs(opTick))
+						local needed = math.abs(netTick)
+						if avail < needed and metrics.PayrollPerSec > 0 then
+							unpaidWageThisCycle[player.UserId] = true
+						end
+						local deduct = math.min(avail, needed)
 						if deduct > 0 then
 							EconomyService.SpendFromCashOrBank(player, deduct)
 							changed = true
 						end
 					end
 
-					-- 3. Explicit 30-second Wage Cycle (deducted from Cash/Bank; unpaid wages hurt morale & cause quits)
+					-- 3. 30-second Wage Cycle review (morale boost if wages covered; penalty & 3-strike quit if unable to pay)
 					if isWageCycle and #data.Employees > 0 and metrics.PayrollPerSec > 0 then
-						local cyclePayroll = math.max(1, math.floor(metrics.PayrollPerSec * wageCycleSec + 0.5))
-						if EconomyService.SpendFromCashOrBank(player, cyclePayroll) then
+						local missedWages = unpaidWageThisCycle[player.UserId] == true
+						unpaidWageThisCycle[player.UserId] = nil
+						if not missedWages then
 							for _, emp in ipairs(data.Employees) do
 								emp.UnpaidCycles = 0
 							end
@@ -248,7 +255,7 @@ function BusinessService.Init()
 								EconomyService.SendToast(
 									player,
 									"Missed Payroll!",
-									string.format("Could not pay $%d wages! Staff morale dropped (-15).", cyclePayroll),
+									"Could not cover staff wages! Staff morale dropped (-15). Assign staff or earn cash.",
 									"warning"
 								)
 							end

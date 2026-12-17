@@ -207,6 +207,13 @@ function HudView.Mount(screenGui: ScreenGui)
 		end
 		cashVal.Text = Formatters.Currency(snapshot.Cash)
 		profitVal.Text = Formatters.CurrencyPerSec(snapshot.ProfitPerSec)
+		if snapshot.ProfitPerSec > 0 then
+			profitVal.TextColor3 = Theme.Colors.EmeraldGreen
+		elseif snapshot.ProfitPerSec < 0 then
+			profitVal.TextColor3 = Theme.Colors.DangerRed
+		else
+			profitVal.TextColor3 = Theme.Colors.ElectricBlue
+		end
 		netWorthVal.Text = Formatters.Currency(snapshot.NetWorth)
 		rankVal.Text = snapshot.RankName
 		if snapshot.ActiveEventName then
