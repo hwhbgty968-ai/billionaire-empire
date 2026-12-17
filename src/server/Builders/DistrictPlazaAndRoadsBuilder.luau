@@ -57,8 +57,24 @@ local function part(props: {
 	p.Material = props.Material or Enum.Material.SmoothPlastic
 	p.Transparency = props.Transparency or 0
 	p.Reflectance = props.Reflectance or 0
+
+	local nLower = string.lower(props.Name)
+	local isFlatOrFoliage = (props.Size.Y <= 0.28)
+		or (p.Material == Enum.Material.Neon)
+		or (string.find(nLower, "canopy", 1, true) ~= nil)
+		or (string.find(nLower, "foliage", 1, true) ~= nil)
+		or (string.find(nLower, "flower", 1, true) ~= nil)
+		or (string.find(nLower, "stripe", 1, true) ~= nil)
+		or (string.find(nLower, "puddle", 1, true) ~= nil)
+		or (string.find(nLower, "joint", 1, true) ~= nil)
+		or (string.find(nLower, "arrow", 1, true) ~= nil)
+		or (string.find(nLower, "tactile", 1, true) ~= nil)
+		or (string.find(nLower, "water", 1, true) ~= nil)
+		or (string.find(nLower, "string", 1, true) ~= nil)
+		or (string.find(nLower, "bulb", 1, true) ~= nil)
+
 	if props.Decorative then
-		p.CanCollide = false
+		p.CanCollide = not isFlatOrFoliage
 		p.CanTouch = false
 		p.CanQuery = false
 	else

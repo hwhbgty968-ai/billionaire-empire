@@ -670,8 +670,11 @@ function AmbientDistrictService.Init()
 	ambientFolder.Name = "AveronAmbientLife"
 	ambientFolder.Parent = world
 
-	-- 0. Hero Sleek Black Sports Car positioned on the wet left road framed in HERO shot!
-	createHeroBlackSportsCar(ambientFolder, Vector3.new(-58, 0, 5.8), 96)
+	-- 0. Hero Sleek Black Sports Car positioned on the wet left road framed in HERO shot (solid!)
+	local heroCar = createHeroBlackSportsCar(ambientFolder, Vector3.new(-58, 0, 5.8), 96)
+	if heroCar.PrimaryPart then
+		heroCar.PrimaryPart.CanCollide = true
+	end
 
 	-- 1. Pooled Pedestrians (16 walkers + 4 seated bench visitors + 4 spaced chatting visitors = 24 total!)
 	-- Sidewalk lanes kept cleanly at Z = +/-19.2 & +/-22.2 so nobody ever clips Z = +/-15.2 bollards/planters!
@@ -757,7 +760,7 @@ function AmbientDistrictService.Init()
 		{ Model = createAerialDrone(ambientFolder, 3), Center = Vector3.new(-8, 74, -140), RadiusX = 42, RadiusZ = 16, Speed = 0.15, Phase = 4.2 },
 	}
 
-	-- 4. 4 Kerbside Parked Luxury Sedans along Starter Boulevard
+	-- 4. 4 Kerbside Parked Luxury Sedans along Starter Boulevard (solid so players cannot walk through parked cars)
 	local parkedSpecs = {
 		{ pos = Vector3.new(-92, 1.5, -10.8), yaw = -90, idx = 7 },
 		{ pos = Vector3.new(-108, 1.5, 10.8), yaw = 90, idx = 8 },
@@ -767,6 +770,9 @@ function AmbientDistrictService.Init()
 	for _, pk in ipairs(parkedSpecs) do
 		local car = createCarModel(ambientFolder, pk.idx)
 		car.Name = "ParkedLuxurySedan_" .. tostring(pk.idx)
+		if car.PrimaryPart then
+			car.PrimaryPart.CanCollide = true
+		end
 		car:PivotTo(CFrame.new(pk.pos) * CFrame.Angles(0, math.rad(pk.yaw), 0))
 	end
 

@@ -201,6 +201,13 @@ function HudView.Mount(screenGui: ScreenGui)
 	qualityBtn.BackgroundTransparency = 0.28
 	Theme.AddStroke(qualityBtn, Theme.Colors.MutedSlate, 1, 0.6)
 
+	local function formatCityClock(): string
+		local ct = Lighting.ClockTime % 24
+		local hrs = math.floor(ct)
+		local mins = math.floor((ct - hrs) * 60)
+		return string.format("%02d:%02d", hrs, mins)
+	end
+
 	local function updateHud(snapshot: EconomySnapshot?)
 		if not snapshot then
 			return
@@ -216,21 +223,26 @@ function HudView.Mount(screenGui: ScreenGui)
 		end
 		netWorthVal.Text = Formatters.Currency(snapshot.NetWorth)
 		rankVal.Text = snapshot.RankName
+		local clockStr = formatCityClock()
 		if snapshot.ActiveEventName then
 			eventLbl.Text = string.format(
-				"★ %s (+%d%%)  •  Market %.2fx",
+				"%s  •  ★ %s (+%d%%)  •  Market %.2fx",
+				clockStr,
 				snapshot.ActiveEventName,
 				math.floor((snapshot.ActiveEventMultiplier - 1) * 100 + 0.5),
 				snapshot.WorldMarketIndex or 1
 			)
 			eventLbl.TextColor3 = Theme.Colors.Gold
 		else
-			eventLbl.Text = string.format("Dynamic World Market Index: %.2fx", snapshot.WorldMarketIndex or 1)
+			eventLbl.Text = string.format("%s  •  Dynamic World Market Index: %.2fx", clockStr, snapshot.WorldMarketIndex or 1)
 			eventLbl.TextColor3 = Theme.Colors.ElectricBlue
 		end
 	end
 
 	ClientState.Changed:Connect(updateHud)
+	Lighting:GetPropertyChangedSignal("ClockTime"):Connect(function()
+		updateHud(ClientState.Get())
+	end)
 	updateHud(ClientState.Get())
 
 	-- Active Build Toolbar (visible whenever BuildController.Mode ~= "None")

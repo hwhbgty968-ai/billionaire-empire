@@ -59,11 +59,11 @@ export type TimePresetDef = {
 local LightingPresets = {}
 
 -- Default launch time, day-night speed & reflection toggles
-LightingPresets.DefaultClockTime = 17.78 -- Dramatic low-sun orange-pink Golden Hour (sun 3-5 deg above horizon!)
-LightingPresets.CycleStepPerSec = 0.002 -- Smooth realistic cycle (~8.3 real min per in-game hour)
+LightingPresets.DefaultClockTime = 17.65 -- Vibrant arcade-crisp Golden Hour sunset
+LightingPresets.CycleStepPerSec = 0.05 -- Visibly moving time (~20 real sec per in-game hour; 8-min full day-night cycle)
 LightingPresets.GeographicLatitude = 24.0 -- Aligns low sun azimuth cleanly down the West avenue
-LightingPresets.SunAngularSize = 26
-LightingPresets.EnvironmentDiffuseScale = 0.92
+LightingPresets.SunAngularSize = 24
+LightingPresets.EnvironmentDiffuseScale = 1.0
 LightingPresets.EnvironmentSpecularScale = 1.0 -- Full sky & sun reflections on wet roads, paving & glass
 LightingPresets.RecentRainDefault = true -- Optional wet-street puddles & glossy reflectance switch
 
@@ -80,74 +80,74 @@ LightingPresets.TimePresets = {
 	Day = {
 		Name = "Day",
 		ClockTime = 12.0,
-		Brightness = 3.0,
-		Ambient = { 82, 94, 114 },
-		OutdoorAmbient = { 138, 152, 174 },
-		ColorShiftTop = { 248, 252, 255 },
-		ColorShiftBottom = { 108, 128, 158 },
-		ExposureCompensation = 0.10,
-		ShadowSoftness = 0.35,
+		Brightness = 3.15,
+		Ambient = { 88, 102, 124 },
+		OutdoorAmbient = { 142, 158, 182 },
+		ColorShiftTop = { 250, 252, 255 },
+		ColorShiftBottom = { 112, 134, 168 },
+		ExposureCompensation = 0.14,
+		ShadowSoftness = 0.28,
 		Atmosphere = {
-			Density = 0.22,
-			Offset = 0.18,
-			Color = { 210, 226, 244 },
-			Decay = { 96, 132, 182 },
-			Glare = 0.25,
-			Haze = 1.20,
+			Density = 0.20,
+			Offset = 0.20,
+			Color = { 208, 228, 248 },
+			Decay = { 88, 128, 188 },
+			Glare = 0.22,
+			Haze = 0.95,
 		},
 		Clouds = {
-			Cover = 0.45,
-			Density = 0.38,
-			Color = { 252, 252, 255 },
+			Cover = 0.42,
+			Density = 0.36,
+			Color = { 254, 254, 255 },
 		},
-		SunRays = { Intensity = 0.08, Spread = 0.65 },
-		Bloom = { Intensity = 0.24, Size = 18, Threshold = 1.35 },
+		SunRays = { Intensity = 0.10, Spread = 0.62 },
+		Bloom = { Intensity = 0.28, Size = 18, Threshold = 1.25 },
 		ColorCorrection = {
-			Brightness = 0.02,
-			Contrast = 0.10,
-			Saturation = 0.12,
-			TintColor = { 252, 252, 255 },
+			Brightness = 0.03,
+			Contrast = 0.16,
+			Saturation = 0.20,
+			TintColor = { 252, 253, 255 },
 		},
-		DepthOfField = { FarIntensity = 0.10, FocusDistance = 78, InFocusRadius = 125 },
-		WindowGlowTransparency = 0.86,
+		DepthOfField = { FarIntensity = 0.08, FocusDistance = 88, InFocusRadius = 150 },
+		WindowGlowTransparency = 0.84,
 		LightsEnabled = false,
 		LightBrightnessScale = 0.0,
 	},
 	GoldenHour = {
 		Name = "Golden Hour",
-		ClockTime = 17.78,
-		Brightness = 2.95,
-		Ambient = { 64, 56, 94 }, -- Cool violet-blue shadow fill (cinematic warm/cool contrast!)
-		OutdoorAmbient = { 118, 86, 128 },
-		ColorShiftTop = { 255, 148, 78 }, -- Rich golden-orange directional sunlight
-		ColorShiftBottom = { 58, 72, 132 }, -- Cool blue bounce in shadows
-		ExposureCompensation = 0.22,
-		ShadowSoftness = 0.22, -- Long, crisp-yet-soft sunset shadows
+		ClockTime = 17.65,
+		Brightness = 3.25,
+		Ambient = { 74, 82, 118 }, -- Crisp cool blue-violet shadow fill (arcade warm/cool pop!)
+		OutdoorAmbient = { 128, 114, 148 },
+		ColorShiftTop = { 255, 164, 96 }, -- Rich golden directional sunlight
+		ColorShiftBottom = { 62, 92, 146 }, -- Clean cobalt bounce in shadows
+		ExposureCompensation = 0.24,
+		ShadowSoftness = 0.18, -- Crisp arcade-sharp sunset shadows
 		Atmosphere = {
-			Density = 0.40,
-			Offset = 0.06,
-			Color = { 255, 146, 86 }, -- Deep warm orange-amber horizon
-			Decay = { 196, 82, 138 }, -- Vivid pink-magenta sunset sky
-			Glare = 1.65, -- Strong sunset solar glow on horizon
-			Haze = 4.20, -- Atmospheric depth fading far skyline towers
+			Density = 0.28, -- Clear enough that expanded skyline towers stay crisp & vibrant
+			Offset = 0.12,
+			Color = { 255, 154, 102 }, -- Warm orange-gold horizon
+			Decay = { 188, 86, 148 }, -- Vibrant pink-magenta sunset sky
+			Glare = 0.95, -- Controlled golden horizon glow (no muddy orange washout!)
+			Haze = 1.85, -- Crisp atmospheric depth
 		},
 		Clouds = {
-			Cover = 0.68,
-			Density = 0.56,
-			Color = { 255, 156, 118 }, -- Luminous orange-pink sunset clouds
+			Cover = 0.62,
+			Density = 0.50,
+			Color = { 255, 168, 132 }, -- Luminous coral-pink sunset clouds
 		},
-		SunRays = { Intensity = 0.24, Spread = 0.92 },
-		Bloom = { Intensity = 0.42, Size = 24, Threshold = 1.08 },
+		SunRays = { Intensity = 0.20, Spread = 0.85 },
+		Bloom = { Intensity = 0.48, Size = 22, Threshold = 1.02 },
 		ColorCorrection = {
-			Brightness = 0.03,
-			Contrast = 0.22,
-			Saturation = 0.28,
-			TintColor = { 255, 232, 214 },
+			Brightness = 0.04,
+			Contrast = 0.24,
+			Saturation = 0.30,
+			TintColor = { 255, 240, 228 },
 		},
-		DepthOfField = { FarIntensity = 0.14, FocusDistance = 72, InFocusRadius = 115 },
-		WindowGlowTransparency = 0.30,
+		DepthOfField = { FarIntensity = 0.08, FocusDistance = 86, InFocusRadius = 145 },
+		WindowGlowTransparency = 0.26,
 		LightsEnabled = true,
-		LightBrightnessScale = 0.85,
+		LightBrightnessScale = 0.92,
 	},
 	Dusk = {
 		Name = "Dusk",

@@ -730,7 +730,10 @@ test("LightingPresets blends smoothly across Day, Golden Hour, Dusk, and Night w
 	assertEq(day.LightsEnabled, false, "Streetlights off at midday")
 	assertEq(golden.LightsEnabled, true, "Dusk/golden-hour lights active at 17.78")
 	assertEq(night.LightsEnabled, true, "Night lights active at 21.25")
-	assertTrue(LightingPresets.CycleStepPerSec <= 0.005, "Day-night cycle must not rush out of Golden Hour in seconds")
+	assertTrue(
+		LightingPresets.CycleStepPerSec > 0 and LightingPresets.CycleStepPerSec <= 0.10,
+		"Day-night cycle must move visibly without racing through a full day in under 4 minutes"
+	)
 	assertTrue(
 		LightingPresets.WetSurface.RoadWetReflectance > LightingPresets.WetSurface.RoadDryReflectance,
 		"Wet road reflectance must exceed dry road reflectance"

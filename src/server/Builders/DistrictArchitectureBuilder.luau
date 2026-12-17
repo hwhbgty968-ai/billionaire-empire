@@ -919,48 +919,125 @@ function DistrictArchitectureBuilder.Build(parent: Instance)
 		lbl.Parent = sgui
 	end
 
-	-- FAR SKYLINE SILHOUETTE LAYER (8 cheap low-poly distant towers with emissive windows & red warning beacons)
-	local farTowers = {
-		{ x = -165, z = -225, w = 26, d = 24, h = 155 },
-		{ x = -112, z = -238, w = 30, d = 26, h = 195 },
-		{ x = -58, z = -230, w = 28, d = 24, h = 175 },
-		{ x = -4, z = -242, w = 34, d = 28, h = 215 }, -- Tall stepped central background spire
-		{ x = 52, z = -232, w = 28, d = 24, h = 182 },
-		{ x = 108, z = -240, w = 32, d = 26, h = 165 },
-		{ x = 162, z = -226, w = 26, d = 24, h = 148 },
-		{ x = 218, z = -218, w = 28, d = 24, h = 132 },
+	-- 360-DEGREE METROPOLITAN CITY SKYLINE & SURROUNDING CITY BLOCKS (solid, multi-style, glowing arcade-crisp windows!)
+	local cityBlocks = {
+		-- North Downtown Skyline Wall (behind plaza & ASX)
+		{ x = -225, z = -215, w = 30, d = 26, h = 138, tone = "cobalt", accent = "cyan" },
+		{ x = -165, z = -225, w = 28, d = 26, h = 165, tone = "silver", accent = "cyan" },
+		{ x = -112, z = -238, w = 32, d = 28, h = 205, tone = "cobalt", accent = "gold" },
+		{ x = -58, z = -230, w = 30, d = 26, h = 182, tone = "charcoal", accent = "cyan" },
+		{ x = -4, z = -242, w = 36, d = 30, h = 228, tone = "cobalt", accent = "cyan" },
+		{ x = 52, z = -232, w = 30, d = 26, h = 188, tone = "emerald", accent = "gold" },
+		{ x = 108, z = -240, w = 34, d = 28, h = 172, tone = "silver", accent = "cyan" },
+		{ x = 162, z = -226, w = 28, d = 26, h = 154, tone = "cobalt", accent = "pink" },
+		{ x = 218, z = -218, w = 30, d = 26, h = 136, tone = "charcoal", accent = "cyan" },
+		-- West Commercial & Financial District Blocks (visible down West Starter Blvd!)
+		{ x = -215, z = -118, w = 34, d = 32, h = 118, tone = "silver", accent = "cyan" },
+		{ x = -218, z = -56, w = 32, d = 28, h = 92, tone = "limestone", accent = "gold" },
+		{ x = -222, z = 54, w = 32, d = 30, h = 104, tone = "cobalt", accent = "cyan" },
+		{ x = -216, z = 118, w = 34, d = 30, h = 128, tone = "charcoal", accent = "pink" },
+		{ x = -275, z = -34, w = 36, d = 34, h = 158, tone = "cobalt", accent = "cyan" },
+		{ x = -275, z = 38, w = 34, d = 32, h = 142, tone = "emerald", accent = "gold" },
+		-- East Shopping & Waterfront High-Rises (visible down East Starter Blvd!)
+		{ x = 212, z = -115, w = 34, d = 30, h = 124, tone = "cobalt", accent = "pink" },
+		{ x = 216, z = -54, w = 32, d = 28, h = 88, tone = "limestone", accent = "gold" },
+		{ x = 218, z = 54, w = 34, d = 30, h = 98, tone = "silver", accent = "cyan" },
+		{ x = 214, z = 116, w = 34, d = 30, h = 132, tone = "emerald", accent = "cyan" },
+		{ x = 276, z = -36, w = 36, d = 34, h = 164, tone = "cobalt", accent = "cyan" },
+		{ x = 276, z = 36, w = 34, d = 32, h = 146, tone = "charcoal", accent = "gold" },
+		-- South Residential & Midtown Skyline Ring (behind Oakview & Central Bank)
+		{ x = -182, z = 224, w = 32, d = 28, h = 112, tone = "limestone", accent = "gold" },
+		{ x = -118, z = 232, w = 34, d = 28, h = 144, tone = "cobalt", accent = "cyan" },
+		{ x = -52, z = 236, w = 32, d = 28, h = 126, tone = "silver", accent = "cyan" },
+		{ x = 18, z = 236, w = 34, d = 28, h = 152, tone = "charcoal", accent = "gold" },
+		{ x = 86, z = 232, w = 32, d = 28, h = 134, tone = "emerald", accent = "cyan" },
+		{ x = 152, z = 226, w = 34, d = 28, h = 118, tone = "cobalt", accent = "pink" },
 	}
-	for i, ft in ipairs(farTowers) do
+	local toneColors = {
+		cobalt = Color3.fromRGB(36, 62, 98),
+		silver = Color3.fromRGB(132, 148, 168),
+		charcoal = Color3.fromRGB(34, 40, 52),
+		emerald = Color3.fromRGB(34, 78, 82),
+		limestone = Color3.fromRGB(186, 174, 156),
+	}
+	local accentColors = {
+		cyan = Color3.fromRGB(56, 198, 255),
+		gold = Color3.fromRGB(255, 206, 86),
+		pink = Color3.fromRGB(244, 114, 182),
+	}
+
+	for i, ft in ipairs(cityBlocks) do
+		local bodyCol = toneColors[ft.tone] or toneColors.cobalt
+		local accCol = accentColors[ft.accent] or accentColors.cyan
+		local isGlass = (ft.tone ~= "limestone")
+
+		-- Solid main tower shaft (CanCollide = true so player can never walk through buildings!)
 		part({
-			Name = "FarSkylineTower_" .. tostring(i),
+			Name = "CitySkylineTower_" .. tostring(i),
 			Size = Vector3.new(ft.w, ft.h, ft.d),
 			Position = Vector3.new(ft.x, ft.h / 2, ft.z),
-			Color = Color3.fromRGB(46, 68, 102),
-			Material = Enum.Material.Glass,
-			Reflectance = 0.4,
-			CanCollide = false,
+			Color = bodyCol,
+			Material = if isGlass then Enum.Material.Glass else Enum.Material.Concrete,
+			Reflectance = if isGlass then 0.48 else 0.05,
+			CanCollide = true,
 			Parent = folder,
 		})
-		-- Glowing blue crown band + red aircraft warning light
+		-- Ground-floor illuminated podium base
 		part({
-			Name = "FarTowerCrown_" .. tostring(i),
-			Size = Vector3.new(ft.w + 0.6, 1.4, ft.d + 0.6),
+			Name = "CityTowerPodium_" .. tostring(i),
+			Size = Vector3.new(ft.w + 3.5, 14, ft.d + 3.5),
+			Position = Vector3.new(ft.x, 7, ft.z),
+			Color = Color3.fromRGB(48, 54, 66),
+			Material = Enum.Material.Concrete,
+			CanCollide = true,
+			Parent = folder,
+		})
+		-- Crisp glowing horizontal architectural window bands (arcade-grade skyline legibility!)
+		local bandLevels = { 0.28, 0.52, 0.76 }
+		for bi, frac in ipairs(bandLevels) do
+			local winBand = part({
+				Name = "CityTowerWinBand_" .. tostring(i) .. "_" .. tostring(bi),
+				Size = Vector3.new(ft.w + 0.45, 2.2, ft.d + 0.45),
+				Position = Vector3.new(ft.x, ft.h * frac, ft.z),
+				Color = if (i + bi) % 2 == 0 then Color3.fromRGB(255, 226, 168) else Color3.fromRGB(162, 224, 255),
+				Material = Enum.Material.Neon,
+				Transparency = 0.28,
+				CanCollide = false,
+				Parent = folder,
+			})
+			CollectionService:AddTag(winBand, DistrictAtmosphereBuilder.TAG_WINDOW_GLOW)
+		end
+		-- Glowing neon rooftop crown band + red aircraft warning beacon
+		part({
+			Name = "CityTowerCrown_" .. tostring(i),
+			Size = Vector3.new(ft.w + 0.7, 1.6, ft.d + 0.7),
 			Position = Vector3.new(ft.x, ft.h - 2, ft.z),
-			Color = Color3.fromRGB(56, 189, 248),
+			Color = accCol,
 			Material = Enum.Material.Neon,
 			CanCollide = false,
 			Parent = folder,
 		})
-		part({
-			Name = "FarTowerBeacon_" .. tostring(i),
-			Shape = Enum.PartType.Ball,
-			Size = Vector3.new(2.2, 2.2, 2.2),
-			Position = Vector3.new(ft.x, ft.h + 2.5, ft.z),
-			Color = Color3.fromRGB(255, 42, 42),
-			Material = Enum.Material.Neon,
-			CanCollide = false,
-			Parent = folder,
-		})
+		if ft.h >= 135 then
+			part({
+				Name = "CityTowerSpire_" .. tostring(i),
+				Size = Vector3.new(2.2, 18, 2.2),
+				Position = Vector3.new(ft.x, ft.h + 9, ft.z),
+				Color = Color3.fromRGB(186, 196, 210),
+				Material = Enum.Material.Metal,
+				CanCollide = false,
+				Parent = folder,
+			})
+			part({
+				Name = "CityTowerBeacon_" .. tostring(i),
+				Shape = Enum.PartType.Ball,
+				Size = Vector3.new(2.2, 2.2, 2.2),
+				Position = Vector3.new(ft.x, ft.h + 18.5, ft.z),
+				Color = Color3.fromRGB(255, 42, 42),
+				Material = Enum.Material.Neon,
+				CanCollide = false,
+				Parent = folder,
+			})
+		end
 	end
 end
 
