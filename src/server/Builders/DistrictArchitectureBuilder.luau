@@ -13,8 +13,10 @@
 ]]
 
 local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local DistrictAtmosphereBuilder = require(script.Parent.DistrictAtmosphereBuilder)
+local StreamingTags = require(ReplicatedStorage.Shared.Config.StreamingTags)
 
 local DistrictArchitectureBuilder = {}
 
@@ -46,11 +48,20 @@ local function part(props: {
 	p.Material = props.Material or Enum.Material.Concrete
 	p.Transparency = props.Transparency or 0
 	p.Reflectance = props.Reflectance or 0
-	p.CanCollide = if props.CanCollide == nil then true else props.CanCollide
+	local collide = if props.CanCollide == nil then true else props.CanCollide
+	p.CanCollide = collide
+	if not collide then
+		p.CanTouch = false
+		p.CanQuery = false
+		if props.Material == Enum.Material.Neon then
+			p.CastShadow = false
+		end
+	end
 	p.Anchored = true
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
 	p.Parent = props.Parent
+	CollectionService:AddTag(p, StreamingTags.HeroLandmark)
 	return p
 end
 
