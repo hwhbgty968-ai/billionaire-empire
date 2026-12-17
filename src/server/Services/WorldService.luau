@@ -206,13 +206,13 @@ function WorldService.Init(): { PlotSlot }
 	worldFolder.Name = "BillionaireWorld"
 	worldFolder.Parent = Workspace
 
-	-- Sunlit natural park grass ground surrounding the Central District
+	-- Textured natural LeafyGrass park ground surrounding the Central District (fixes G6 flat green slab)
 	createPart({
 		Name = "DistrictGround",
 		Size = Vector3.new(720, 4, 540),
 		Position = Vector3.new(0, -2.55, 0),
-		Color = Color3.fromRGB(76, 128, 72),
-		Material = Enum.Material.Grass,
+		Color = Color3.fromRGB(62, 110, 56),
+		Material = Enum.Material.LeafyGrass,
 		Parent = worldFolder,
 	})
 

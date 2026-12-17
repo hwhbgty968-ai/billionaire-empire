@@ -953,16 +953,15 @@ local function buildCentralCivicPlaza(parent: Instance)
 	fountainModel.Name = "AveronShowpieceFountain"
 	fountainModel.Parent = plaza
 
-	-- Glossy wet dark-granite circular apron reflecting the blue & white fountain lights
+	-- Glossy wet dark-marble circular apron reflecting the blue & white fountain lights cleanly
 	part({
 		Name = "FountainWetReflectiveApron",
 		Shape = Enum.PartType.Cylinder,
 		Size = Vector3.new(0.08, 25.5, 25.5),
 		CFrame = CFrame.new(fPos + Vector3.new(0, 0.08, 0)) * CFrame.Angles(0, 0, math.rad(90)),
-		Color = Color3.fromRGB(48, 56, 70),
-		Material = Enum.Material.Glass,
-		Transparency = 0.42,
-		Reflectance = 0.88,
+		Color = Color3.fromRGB(66, 76, 94),
+		Material = Enum.Material.Marble,
+		Reflectance = 0.48,
 		Decorative = true,
 		CastShadow = false,
 		Tag = StreamingTags.HeroLandmark,
@@ -1227,6 +1226,39 @@ local function buildCentralCivicPlaza(parent: Instance)
 		})
 		buildPlanterBox(plaza, lawn.pos + Vector3.new(0, 0, if lawn.pos.Z < 0 then -3.5 else 3.5), lawn.sx, 2.6, nil, true)
 	end
+
+	-- Low architectural stone seating walls with warm under-lip LED glow & flower planters (eliminates empty right plaza!)
+	for _, sw in ipairs({
+		{ pos = Vector3.new(4, 0, -8.5), len = 12 },
+		{ pos = Vector3.new(4, 0, 8.5), len = 12 },
+	}) do
+		part({
+			Name = "PlazaSeatingWall",
+			Size = Vector3.new(sw.len, 1.65, 2.1),
+			Position = sw.pos + Vector3.new(0, 0.825, 0),
+			Color = Color3.fromRGB(204, 198, 188),
+			Material = Enum.Material.Marble,
+			Tag = StreamingTags.HeroLandmark,
+			Parent = plaza,
+		})
+		local lipLed = part({
+			Name = "SeatingWallGlow",
+			Size = Vector3.new(sw.len - 0.6, 0.14, 2.2),
+			Position = sw.pos + Vector3.new(0, 1.48, 0),
+			Color = Color3.fromRGB(255, 206, 128),
+			Material = Enum.Material.Neon,
+			Decorative = true,
+			CastShadow = false,
+			Tag = StreamingTags.HeroLandmark,
+			Parent = plaza,
+		})
+		CollectionService:AddTag(lipLed, DistrictAtmosphereBuilder.TAG_NIGHT_LIGHT)
+	end
+	-- Lush uplit feature trees & flower planters framing the East & South-East plaza corridor
+	buildPlanterBox(plaza, Vector3.new(10, 0, 18), 6.5, 5.5, "maple", true)
+	buildPlanterBox(plaza, Vector3.new(-8, 0, -18), 6.5, 5.5, "oak", true)
+	buildPlanterBox(plaza, Vector3.new(14, 0, -2.5), 5.5, 4.0, nil, true)
+	buildPlanterBox(plaza, Vector3.new(14, 0, 2.5), 5.5, 4.0, nil, true)
 
 	-- 2. CITY MUSIC FESTIVAL & CIVIC EVENT STAGE (North-East Plaza: X = 22, Z = -14)
 	-- Permanent timber terrace deck + dynamic show/hide FestivalStageOverlay tied to EventService ("city_festival")!
